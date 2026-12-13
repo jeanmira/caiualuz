@@ -4,7 +4,7 @@
 
 **As quedas de energia do Paraná em dados públicos.**
 
-Um mapa interativo, feito com dados oficiais da ANEEL e do INMET, para qualquer pessoa ver quantas vezes e por quanto tempo falta luz na sua cidade, e se a distribuidora cumpre os limites da ANEEL.
+Um mapa interativo, feito com dados oficiais da ANEEL e do INMET, para qualquer pessoa ver quantas vezes e por quanto tempo falta luz na sua cidade, e como os indicadores de cada conjunto elétrico se comparam aos limites definidos pela ANEEL.
 
 [![Licença: PolyForm Noncommercial](https://img.shields.io/badge/licen%C3%A7a-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE.md)
 [![Status](https://img.shields.io/badge/status-em%20desenvolvimento-yellow)](#%EF%B8%8F-roadmap)
@@ -19,9 +19,9 @@ Um mapa interativo, feito com dados oficiais da ANEEL e do INMET, para qualquer 
 
 ## 💡 Por que este projeto existe
 
-Quem mora no Paraná conhece a cena: o vento aperta, a luz pisca e a casa fica no escuro. Os dados para entender isso existem, mas estão espalhados em arquivos enormes da ANEEL e do INMET, difíceis de ler.
+Falta de energia é uma experiência comum para quem mora no Paraná. Os dados públicos sobre ela existem, mas estão espalhados em arquivos enormes da ANEEL e do INMET, difíceis de ler.
 
-O **Caiu a Luz** junta esses dados, faz as contas e mostra tudo num mapa que abre rápido no celular.
+O **Caiu a Luz** junta esses dados, faz as contas e mostra o resultado num mapa que abre rápido no celular, com a fonte e a data de cada número.
 
 ## 🗺️ O que o site mostra
 
@@ -158,13 +158,15 @@ O código está sob a **[PolyForm Noncommercial License 1.0.0](LICENSE.md)**.
 - ✅ **Livre** para uso pessoal, estudo, pesquisa, ensino, imprensa e organizações sem fins lucrativos.
 - 💼 **Uso comercial** exige uma licença comercial paga. Fale comigo pelo [GitHub](https://github.com/jeanmira).
 
-Os dados em si pertencem às suas fontes oficiais e seguem as condições de cada uma.
+Os dados de origem seguem as condições de cada fonte: os conjuntos da ANEEL usados estão sob a licença ODbL; a BDGD da ANEEL, o INMET e o IBGE não declaram licença nas páginas consultadas e são usados com crédito à fonte, pela regra geral de livre utilização dos dados do Poder Executivo federal (Decreto nº 8.777/2016, arts. 3º, IV, e 4º). A licença PolyForm vale para o código deste repositório, e não para os dados públicos.
 
-## ⚠️ Aviso
+## ⚠️ Aviso legal
 
-Este é um projeto **independente e não oficial**. Não tem vínculo com a ANEEL, o INMET, o IBGE nem com qualquer distribuidora de energia. Os nomes das distribuidoras aparecem só para identificar a quem os dados oficiais se referem.
-
-Os números são calculados a partir de dados abertos e podem conter erros; em caso de dúvida, vale a fonte original. Encontrou um erro? Abra uma [issue](https://github.com/jeanmira/caiualuz/issues) e ele será corrigido.
+- **Independente e não oficial.** Projeto de uma pessoa física, sem vínculo com a ANEEL, o INMET, o IBGE nem com qualquer distribuidora de energia ou empresa do seu grupo.
+- **Uso nominativo das marcas.** Os nomes das distribuidoras aparecem só para identificar a quem os dados oficiais se referem, sem logotipos, cores ou qualquer conotação comercial. Cada distribuidora é identificada pelo CNPJ que consta nos arquivos da ANEEL.
+- **Conteúdo descritivo.** O site mostra o que os dados públicos registram. Não afirma a causa de nenhuma interrupção nem a responsabilidade de ninguém, e não é laudo técnico, perícia, parecer jurídico nem documento oficial.
+- **Erros e correções.** Os números são calculados por um programa e podem conter erros; em caso de divergência, vale a fonte original. Pedidos de correção e manifestações de empresas e órgãos citados vão por [issue](https://github.com/jeanmira/caiualuz/issues), com primeira resposta em até 10 dias úteis; as correções ficam registradas com data na página "Correções e manifestações" do site.
+- **Privacidade.** O site não coleta dados pessoais: não há cadastro, cookies, rastreadores nem recursos de terceiros.
 
 ## 👤 Autor
 
