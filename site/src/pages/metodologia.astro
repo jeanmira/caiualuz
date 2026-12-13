@@ -194,8 +194,10 @@ function descreverAtualizacao(fonte: Fonte): string {
       {limiares.minimo_de_horas_medidas_por_dia} horas medidas. Entram no máximo
       {escolhaDeEstacoes.quantidade_maxima_por_municipio} estações, a até
       {formatarNumero(escolhaDeEstacoes.distancia_maxima_em_quilometros, 0)} km. A página de cada
-      município lista as estações usadas, a distância e em quantos dias cada uma foi usada. A
-      escolha pode ser fixada à mão no arquivo de configuração.
+      município lista as estações usadas, a distância e em quantos dias cada uma foi usada. Se a
+      estação mais próxima mediu poucas horas, mas registrou vento ou chuva acima dos limiares, o
+      registro dela vale: uma estação mais distante não apaga o que foi medido perto. A escolha
+      pode ser fixada à mão no arquivo de configuração.
     </li>
     <li>
       Dia de <strong>clima severo</strong>: rajada de vento de

@@ -578,25 +578,6 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
   .mapa-interativo .painel dt small {
     display: block;
   }
-  /* Na gaveta do celular os valores ficam lado a lado, para sobrar tela para o mapa. */
-  @media (max-width: 47.99rem) {
-    .mapa-interativo .painel dl {
-      grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
-    }
-    .mapa-interativo .painel dd {
-      font-size: 1rem;
-      white-space: nowrap;
-    }
-    .mapa-interativo .painel dt small {
-      display: none;
-    }
-    .mapa-interativo .painel dl div {
-      padding: 0.4rem 0.5rem;
-    }
-    .mapa-interativo .serie-anual {
-      max-width: 14rem;
-    }
-  }
   .mapa-interativo .painel dl div {
     padding: 0.5rem 0.65rem;
     border-radius: 0.6rem;
@@ -615,6 +596,26 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
     font-size: 1.4rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+  }
+  /* Na gaveta do celular os valores ficam lado a lado, para sobrar tela para o mapa.
+     O bloco vem depois das regras gerais para valer sobre elas. */
+  @media (max-width: 47.99rem) {
+    .mapa-interativo .painel dl {
+      grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    }
+    .mapa-interativo .painel dd {
+      font-size: 1rem;
+      white-space: nowrap;
+    }
+    .mapa-interativo .painel dt small {
+      display: none;
+    }
+    .mapa-interativo .painel dl div {
+      padding: 0.4rem 0.5rem;
+    }
+    .mapa-interativo .serie-anual {
+      max-width: 14rem;
+    }
   }
   .mapa-interativo .titulo-da-serie {
     margin: 0.9rem 0 0.2rem;
