@@ -240,7 +240,9 @@ def _converter_para_data_e_hora(valores: pd.Series) -> pd.Series:
     na contagem), mas a quantidade é registrada: se o número for grande, o
     formato do arquivo mudou e a limpeza precisa ser revista.
     """
-    convertidos = pd.to_datetime(valores, errors="coerce")
+    # ISO8601 é o formato dos arquivos ("2026-01-09 18:52:16"); fixá-lo evita que
+    # o pandas adivinhe um formato diferente para cada arquivo.
+    convertidos = pd.to_datetime(valores, errors="coerce", format="ISO8601")
     quantidade_ilegivel = int((valores.notna() & convertidos.isna()).sum())
     if quantidade_ilegivel:
         registro.warning(

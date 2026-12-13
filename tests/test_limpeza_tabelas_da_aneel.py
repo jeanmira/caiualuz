@@ -159,29 +159,18 @@ def test_le_a_populacao_por_codigo_do_municipio(tmp_path: Path) -> None:
     assert populacao["4127700"] == 150470
 
 
-def autos_de_infracao_brutos() -> pd.DataFrame:
-    colunas = {
-        "NumAutoInfracao": ["0023/2020-SFE", "0055/2025-SFT", "0001/2024-X"],
-        "DatLavraturaAutoInfracao": ["2020-06-09", "2025-05-28", "2024-04-04"],
-        "NomNaturezaFiscalizacao": ["Indicadores de Continuidade"] * 3,
-        "NumCPFCNPJAgenteFiscalizado": ["04368898000106", "04368898000106", "04370282000170"],
-        "DscTipoPenalidade": [" Multa", "", "Multa"],
-        "VlrPenalidade": ["1911211,81", "", "10,00"],
-        "VlrMultaAposJuizo": ["1911211,81", "", ""],
-        "VlrMultaAposDiretoria": ["1500000,00", "", ""],
-        "DscEnquadramentoAI": [" Multa do Grupo III Art. 6º", "", ""],
-    }
-    return pd.DataFrame(colunas)
-
-
 def test_autos_de_infracao_ficam_restritos_a_distribuidora() -> None:
-    autos = padronizar_autos_de_infracao(autos_de_infracao_brutos(), amostras.CNPJ_DA_DISTRIBUIDORA)
+    autos = padronizar_autos_de_infracao(
+        amostras.autos_de_infracao_brutos(), amostras.CNPJ_DA_DISTRIBUIDORA
+    )
 
     assert autos["numero_do_auto"].tolist() == ["0023/2020-SFE", "0055/2025-SFT"]
 
 
 def test_auto_de_infracao_traz_valor_inicial_e_valor_apos_recursos() -> None:
-    autos = padronizar_autos_de_infracao(autos_de_infracao_brutos(), amostras.CNPJ_DA_DISTRIBUIDORA)
+    autos = padronizar_autos_de_infracao(
+        amostras.autos_de_infracao_brutos(), amostras.CNPJ_DA_DISTRIBUIDORA
+    )
 
     primeiro_auto = autos.iloc[0]
     assert primeiro_auto["tipo_de_penalidade"] == "Multa"
@@ -190,7 +179,9 @@ def test_auto_de_infracao_traz_valor_inicial_e_valor_apos_recursos() -> None:
 
 
 def test_auto_de_infracao_sem_penalidade_definida_fica_com_valor_ausente() -> None:
-    autos = padronizar_autos_de_infracao(autos_de_infracao_brutos(), amostras.CNPJ_DA_DISTRIBUIDORA)
+    autos = padronizar_autos_de_infracao(
+        amostras.autos_de_infracao_brutos(), amostras.CNPJ_DA_DISTRIBUIDORA
+    )
 
     segundo_auto = autos.iloc[1]
     assert segundo_auto["tipo_de_penalidade"] == "Não informado"

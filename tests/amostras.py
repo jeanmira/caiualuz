@@ -5,6 +5,8 @@ no formato em que a fonte publica os dados, incluindo os defeitos conhecidos
 (linhas duplicadas, espaços sobrando, vírgula decimal).
 """
 
+import csv
+import json
 from datetime import date, datetime
 from pathlib import Path
 
@@ -253,3 +255,100 @@ def gravar_arquivo_do_inmet(caminho: Path, linhas_de_medicao: list[str]) -> Path
     conteudo = CABECALHO_DO_ARQUIVO_DO_INMET + "\n".join(linhas_de_medicao) + "\n"
     caminho.write_bytes(conteudo.encode("latin-1"))
     return caminho
+
+
+def autos_de_infracao_brutos() -> pd.DataFrame:
+    colunas = {
+        "NumAutoInfracao": ["0023/2020-SFE", "0055/2025-SFT", "0001/2024-X"],
+        "DatLavraturaAutoInfracao": ["2020-06-09", "2025-05-28", "2024-04-04"],
+        "NomNaturezaFiscalizacao": ["Indicadores de Continuidade"] * 3,
+        "NumCPFCNPJAgenteFiscalizado": ["04368898000106", "04368898000106", "04370282000170"],
+        "DscTipoPenalidade": [" Multa", "", "Multa"],
+        "VlrPenalidade": ["1911211,81", "", "10,00"],
+        "VlrMultaAposJuizo": ["1911211,81", "", ""],
+        "VlrMultaAposDiretoria": ["1500000,00", "", ""],
+        "DscEnquadramentoAI": [" Multa do Grupo III Art. 6º", "", ""],
+    }
+    return pd.DataFrame(colunas)
+
+
+def compensacoes_brutas() -> pd.DataFrame:
+    """Compensações de 2024 do conjunto 15928: R$ 150,00 pagos em 5 compensações."""
+    valores = [
+        ("PGUCBTU", 1, 100.0),
+        ("PGUCMTU", 2, 50.0),
+        ("QTUCBTU", 1, 4.0),
+        ("QTUCMTU", 2, 1.0),
+    ]
+    return pd.DataFrame(
+        [_linha_de_indicador(2024, mes, indicador, valor) for indicador, mes, valor in valores]
+    )
+
+
+def ligacao_bruta_entre_conjuntos_e_municipios() -> pd.DataFrame:
+    """Ligação conjunto-município como no CSV ``indqual-municipio``."""
+    return pd.DataFrame(
+        {
+            "DatGeracaoConjuntoDados": ["2026-12-05"] * 3,
+            "IdeConjUnidConsumidoras": ["15928", "15928", "15968"],
+            "CodMunicipio": ["4127700", "4117453", "4127700"],
+            "NomMunicipio": ["Toledo", "Ouro Verde do Oeste", "Toledo"],
+            "SigUF": ["PR", "PR", "PR"],
+        }
+    )
+
+
+RESPOSTA_DO_IBGE_COM_A_POPULACAO = [
+    {
+        "id": "93",
+        "resultados": [
+            {"series": [{"localidade": {"id": "4127700"}, "serie": {"2022": "150470"}}]}
+        ],
+    }
+]
+
+
+def gravar_csv_no_formato_da_aneel(tabela: pd.DataFrame, caminho: Path) -> None:
+    """Grava com ponto e vírgula e todos os campos entre aspas, como a ANEEL publica."""
+    tabela.to_csv(caminho, sep=";", index=False, quoting=csv.QUOTE_ALL, lineterminator="\r\n")
+
+
+def montar_pasta_de_dados_brutos(pasta: Path) -> Path:
+    """Cria uma pasta ``raw`` completa e pequena, com a mesma estrutura da real.
+
+    O arquivo do clima registra uma rajada de 20 m/s (72 km/h) na tarde de
+    10/03/2024, dia em que começa a interrupção por vento da amostra.
+    """
+    pasta_da_aneel = pasta / "aneel"
+    pasta_das_estacoes = pasta / "inmet" / "estacoes"
+    pasta_do_ibge = pasta / "ibge"
+    for pasta_nova in (pasta_da_aneel, pasta_das_estacoes, pasta_do_ibge):
+        pasta_nova.mkdir(parents=True)
+
+    indicadores_brutos_de_duas_distribuidoras().to_parquet(
+        pasta_da_aneel / "indicadores-continuidade-coletivos-2020-2029.parquet"
+    )
+    compensacoes_brutas().to_parquet(
+        pasta_da_aneel / "indicadores-continuidade-coletivos-compensacao-2020-2029.parquet"
+    )
+    interrupcoes_brutas_ate_2025().to_parquet(
+        pasta_da_aneel / "interrupcoes-energia-eletrica-2024.parquet"
+    )
+    gravar_csv_no_formato_da_aneel(
+        limites_brutos(), pasta_da_aneel / "indicadores-continuidade-coletivos-limite.csv"
+    )
+    gravar_csv_no_formato_da_aneel(
+        ligacao_bruta_entre_conjuntos_e_municipios(), pasta_da_aneel / "indqual-municipio.csv"
+    )
+    gravar_csv_no_formato_da_aneel(autos_de_infracao_brutos(), pasta_da_aneel / "auto-infracao.csv")
+    gravar_arquivo_do_inmet(
+        pasta_das_estacoes / "A820_2024.csv",
+        [
+            f"2024/03/10;{hora:02d}00 UTC;0;970,9;130;{'20' if hora == 18 else '3'};2;"
+            for hora in range(3, 24)
+        ],
+    )
+    (pasta_do_ibge / "populacao_censo_2022.json").write_text(
+        json.dumps(RESPOSTA_DO_IBGE_COM_A_POPULACAO), encoding="utf-8"
+    )
+    return pasta
