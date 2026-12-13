@@ -68,6 +68,21 @@ def test_carrega_o_arquivo_versionado_no_repositorio(
     assert configuracao.abrangencia.codigo_ibge_da_unidade_federativa == "41"
     assert configuracao.escolha_de_conjuntos.parcela_minima_das_interrupcoes == 0.8
     assert configuracao.escolha_de_estacoes.quantidade_maxima_por_municipio == 3
+    assert configuracao.agentes_fiscalizadores_dos_autos == ("ANEEL",)
+
+
+def test_autos_de_infracao_so_das_distribuidoras_que_atuam_somente_no_estado(
+    caminho_da_configuracao_do_projeto: Path,
+) -> None:
+    configuracao = carregar_configuracao(caminho_da_configuracao_do_projeto)
+
+    # Energisa Sul-Sudeste e CPFL Jaguari também atuam em outros estados, e o
+    # arquivo de autos não diz a que estado cada auto se refere.
+    assert set(configuracao.sigla_por_cnpj_dos_autos_do_estado.values()) == {
+        "COPEL-DIS",
+        "COCEL",
+        "PACTO ENERGIA PR",
+    }
 
 
 def test_le_todas_as_distribuidoras_e_seus_cnpjs_numericos(tmp_path: Path) -> None:
