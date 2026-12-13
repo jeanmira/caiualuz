@@ -32,10 +32,17 @@ let enderecoDoSite: string;
 /** Serve os arquivos da pasta dist, como uma hospedagem de site estático. */
 function criarServidorDeArquivos(): Server {
   return createServer((pedido, resposta) => {
-    const caminhoPedido = decodeURIComponent(new URL(pedido.url ?? "/", "http://localhost").pathname);
-    let arquivo = path.join(PASTA_DO_SITE, caminhoPedido);
+    let arquivo: string;
+    try {
+      const caminhoPedido = decodeURIComponent(new URL(pedido.url ?? "/", "http://localhost").pathname);
+      arquivo = path.join(PASTA_DO_SITE, caminhoPedido);
+    } catch {
+      // Endereço com codificação inválida, como "%E0%A4%A".
+      resposta.writeHead(400).end();
+      return;
+    }
     // Impede que um endereço com ".." leia arquivos de fora da pasta do site.
-    if (!arquivo.startsWith(PASTA_DO_SITE)) {
+    if (arquivo !== PASTA_DO_SITE && !arquivo.startsWith(PASTA_DO_SITE + path.sep)) {
       resposta.writeHead(403).end();
       return;
     }
