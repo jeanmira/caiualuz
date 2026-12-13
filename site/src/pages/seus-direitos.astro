@@ -1,7 +1,18 @@
 ---
 /** Caminho para reclamar da falta de energia, com os endereços oficiais. */
-import { NOME_DA_DISTRIBUIDORA } from "../configuracao_do_site";
+import { carregarMetadados } from "../dados/carregar";
 import Pagina from "../layouts/Pagina.astro";
+
+// A Copel Distribuição atende a maior parte do estado; os endereços das outras
+// distribuidoras não são listados aqui e devem ser conferidos na fatura.
+const SIGLA_DA_DISTRIBUIDORA_COM_ENDERECOS = "COPEL-DIS";
+const { distribuidoras } = carregarMetadados();
+const distribuidoraComEnderecos = distribuidoras.find(
+  (distribuidora) => distribuidora.sigla === SIGLA_DA_DISTRIBUIDORA_COM_ENDERECOS,
+);
+const outrasDistribuidoras = distribuidoras.filter(
+  (distribuidora) => distribuidora.sigla !== SIGLA_DA_DISTRIBUIDORA_COM_ENDERECOS,
+);
 
 const ENDERECOS_OFICIAIS = {
   atendimentoDaDistribuidora: "https://www.copel.com/site/copel-distribuicao/atendimento/",
@@ -28,18 +39,24 @@ const ENDERECOS_OFICIAIS = {
   <h2>1. Registre na distribuidora e guarde o protocolo</h2>
   <p>
     O primeiro registro é sempre na distribuidora. Informe a falta de energia pelos canais de
-    atendimento da {NOME_DA_DISTRIBUIDORA} e anote o número do protocolo, a data e a hora. O
-    protocolo é pedido nas etapas seguintes.
+    atendimento da sua distribuidora e anote o número do protocolo, a data e a hora. O protocolo é
+    pedido nas etapas seguintes. O nome da distribuidora está na fatura e na página do seu
+    município neste site.
+  </p>
+  <p>
+    Os endereços abaixo são os da {distribuidoraComEnderecos?.nome}, que atende a maior parte do
+    Paraná. As outras distribuidoras do estado ({outrasDistribuidoras.map((distribuidora) => distribuidora.nome).join("; ")})
+    têm canais próprios, informados na fatura.
   </p>
   <ul class="lista-de-links">
     <li>
       <a href={ENDERECOS_OFICIAIS.faltaDeEnergiaNaDistribuidora} rel="noopener">
-        Página da distribuidora para informar falta de energia
+        Página da Copel Distribuição para informar falta de energia
       </a>
     </li>
     <li>
       <a href={ENDERECOS_OFICIAIS.atendimentoDaDistribuidora} rel="noopener">
-        Canais de atendimento da distribuidora
+        Canais de atendimento da Copel Distribuição
       </a>
     </li>
   </ul>
@@ -51,7 +68,7 @@ const ENDERECOS_OFICIAIS = {
   </p>
   <ul class="lista-de-links">
     <li>
-      <a href={ENDERECOS_OFICIAIS.ouvidoriaDaDistribuidora} rel="noopener">Ouvidoria da distribuidora</a>
+      <a href={ENDERECOS_OFICIAIS.ouvidoriaDaDistribuidora} rel="noopener">Ouvidoria da Copel Distribuição</a>
     </li>
   </ul>
 
