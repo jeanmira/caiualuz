@@ -25,6 +25,7 @@ def gravar_base_geografica(pasta: Path) -> Path:
         shapely.MultiPolygon([shapely.box(-53.81234567, -24.8, -53.6, -24.6)]),
         shapely.MultiPolygon([shapely.box(-53.6, -24.8, -53.4, -24.6)]),
     ]
+    pasta.mkdir(parents=True, exist_ok=True)
     caminho = pasta / NOME_DA_BASE
     pyogrio.raw.write(
         caminho,
