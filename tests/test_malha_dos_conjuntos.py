@@ -11,6 +11,7 @@ import shapely
 
 from cadealuz.configuracao import carregar_configuracao
 from cadealuz.download import aneel
+from cadealuz.geografia import conjuntos
 from cadealuz.geografia.conjuntos import extrair_malha_dos_conjuntos
 from cadealuz.linha_de_comando import executar
 
@@ -141,3 +142,13 @@ def test_comando_conjuntos_baixa_a_base_e_grava_a_malha(
     assert malha["data_base"] == "2025-12-31"
     # As cinco bases da configuração recebem a mesma cópia; conjunto repetido entra uma vez.
     assert [c["properties"]["codigo_do_conjunto"] for c in malha["features"]] == [15928, 15968]
+
+
+def test_base_que_descompactada_passa_do_teto_e_recusada(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    arquivo_compactado = compactar_base_geografica(tmp_path)
+    monkeypatch.setattr(conjuntos, "TAMANHO_MAXIMO_DA_BASE_DESCOMPACTADA_EM_BYTES", 10)
+
+    with pytest.raises(ValueError, match="descompactad"):
+        extrair_malha_dos_conjuntos([arquivo_compactado], tmp_path / "malha.geojson")
