@@ -239,3 +239,14 @@ def test_sensibilidade_refaz_a_separacao_com_cada_combinacao_de_limiares() -> No
     assert em_uso["dias_de_clima_severo"] == 0
     assert pd.isna(em_uso["interrupcoes_por_dia_em_clima_severo"])
     assert em_uso["dias_de_tempo_bom"] == 3
+
+
+def test_sede_do_conjunto_e_escolhida_so_entre_os_municipios_aceitos() -> None:
+    # O conjunto tem mais interrupções em Ourinhos (SP), mas a análise é do Paraná.
+    interrupcoes = interrupcoes_por_municipio([("3534708", 16246, 90), ("4111803", 16246, 10)])
+
+    sedes = escolher_municipio_sede_de_cada_conjunto(
+        calcular_parcela_de_cada_conjunto(interrupcoes), municipios_aceitos={"4111803"}
+    )
+
+    assert sedes == {16246: "4111803"}
