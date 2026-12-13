@@ -34,7 +34,9 @@ jobs:
           cache: pip
 
       - name: Instalar o pipeline
-        run: pip install -e ".[desenvolvimento]"
+        run: |
+          pip install --require-hashes -r requirements-dev.lock
+          pip install --no-deps -e .
 
       - name: Conferir estilo e testes
         run: |
@@ -56,7 +58,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: site/package-lock.json
 
