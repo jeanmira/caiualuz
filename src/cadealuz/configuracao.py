@@ -85,8 +85,9 @@ class AnaliseDeSensibilidade:
 
 @dataclass(frozen=True)
 class BaseGeografica:
-    """Arquivo da BDGD de onde sai o contorno dos conjuntos elétricos."""
+    """Arquivo da BDGD de uma distribuidora, de onde sai o contorno dos conjuntos elétricos."""
 
+    sigla_da_distribuidora: str
     identificador_do_arquivo: str
     data_base: date
 
@@ -102,7 +103,7 @@ class Configuracao:
     escolha_de_conjuntos: EscolhaDeConjuntos
     escolha_de_estacoes: EscolhaDeEstacoes
     analise_de_sensibilidade: AnaliseDeSensibilidade
-    base_geografica: BaseGeografica
+    bases_geograficas: tuple[BaseGeografica, ...]
 
     @property
     def cnpjs_numericos(self) -> tuple[int, ...]:
@@ -139,7 +140,9 @@ def carregar_configuracao(caminho_do_arquivo: Path) -> Configuracao:
             analise_de_sensibilidade=_montar_analise_de_sensibilidade(
                 conteudo["analise_de_sensibilidade"]
             ),
-            base_geografica=_montar_base_geografica(conteudo["base_geografica_da_distribuidora"]),
+            bases_geograficas=tuple(
+                _montar_base_geografica(dados) for dados in conteudo["bases_geograficas"]
+            ),
         )
     except KeyError as campo_ausente:
         raise ValueError(
@@ -255,7 +258,9 @@ def _montar_base_geografica(dados: dict[str, Any]) -> BaseGeografica:
     if not isinstance(data_base, date):
         raise ValueError("data_base deve ser uma data no formato AAAA-MM-DD, sem aspas.")
     return BaseGeografica(
-        identificador_do_arquivo=str(dados["identificador_do_arquivo"]), data_base=data_base
+        sigla_da_distribuidora=str(dados["sigla_da_distribuidora"]),
+        identificador_do_arquivo=str(dados["identificador_do_arquivo"]),
+        data_base=data_base,
     )
 
 

@@ -9,6 +9,7 @@ Uso::
 """
 
 import argparse
+import json
 import logging
 from collections.abc import Sequence
 from datetime import date
@@ -87,20 +88,34 @@ def _baixar(configuracao: Configuracao, pasta_bruta: Path, hoje: date) -> None:
 def _atualizar_malha_dos_conjuntos(
     configuracao: Configuracao, pasta_bruta: Path, pasta_processada: Path
 ) -> None:
-    """Baixa a base geográfica e grava o contorno dos conjuntos elétricos.
+    """Baixa as bases geográficas e grava o contorno dos conjuntos elétricos.
 
-    Fica fora do comando "tudo" porque o arquivo tem mais de 1 GB e só muda
+    Fica fora do comando "tudo" porque os arquivos passam de 1 GB e só mudam
     uma vez por ano.
     """
     # Importado aqui porque só este comando precisa das bibliotecas geográficas.
     from cadealuz.geografia.conjuntos import extrair_malha_dos_conjuntos
 
-    base = configuracao.base_geografica
     with criar_sessao() as sessao:
-        arquivo_compactado = aneel.baixar_base_geografica(
-            sessao, base.identificador_do_arquivo, pasta_bruta / "aneel" / "bdgd"
-        )
+        arquivos_compactados = [
+            aneel.baixar_base_geografica(
+                sessao, base.identificador_do_arquivo, pasta_bruta / "aneel" / "bdgd"
+            )
+            for base in configuracao.bases_geograficas
+        ]
     destino = extrair_malha_dos_conjuntos(
-        arquivo_compactado, pasta_processada / ARQUIVO_DA_MALHA_DOS_CONJUNTOS, base.data_base
+        arquivos_compactados,
+        pasta_processada / ARQUIVO_DA_MALHA_DOS_CONJUNTOS,
+        data_base=min(base.data_base for base in configuracao.bases_geograficas),
+        codigos_de_interesse=_ler_codigos_dos_conjuntos_do_estado(pasta_processada),
     )
     registro.info("Contorno dos conjuntos gravado em %s", destino)
+
+
+def _ler_codigos_dos_conjuntos_do_estado(pasta_processada: Path) -> set[int] | None:
+    """Conjuntos que o pipeline já listou em mapa.json; sem o arquivo, entram todos."""
+    arquivo_do_mapa = pasta_processada / "mapa.json"
+    if not arquivo_do_mapa.exists():
+        return None
+    mapa = json.loads(arquivo_do_mapa.read_text(encoding="utf-8"))
+    return {conjunto["codigo_do_conjunto"] for conjunto in mapa["conjuntos"]}
