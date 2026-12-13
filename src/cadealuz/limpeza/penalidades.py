@@ -1,6 +1,6 @@
 """Limpeza dos autos de infração lavrados pela ANEEL e por agências conveniadas."""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 
 import pandas as pd
 
@@ -10,7 +10,9 @@ TEXTO_PARA_CAMPO_VAZIO = "Não informado"
 
 
 def padronizar_autos_de_infracao(
-    tabela_bruta: pd.DataFrame, sigla_por_cnpj_numerico: Mapping[int, str]
+    tabela_bruta: pd.DataFrame,
+    sigla_por_cnpj_numerico: Mapping[int, str],
+    agentes_fiscalizadores_aceitos: Collection[str],
 ) -> pd.DataFrame:
     """Devolve os autos de infração das distribuidoras, do mais antigo ao mais recente.
 
@@ -18,12 +20,19 @@ def padronizar_autos_de_infracao(
         tabela_bruta: CSV de autos de infração lido como texto.
         sigla_por_cnpj_numerico: distribuidoras de interesse; a sigla vai para
             a coluna ``sigla_da_distribuidora``.
+        agentes_fiscalizadores_aceitos: órgãos cujos autos entram (coluna
+            ``SigAgenteFiscalizador``). Agências estaduais conveniadas fiscalizam
+            só o seu estado: um auto da ARSESP, por exemplo, trata de fatos em
+            São Paulo.
 
     O valor após recursos é o decidido pela diretoria da ANEEL quando existe;
     senão, o decidido em juízo de reconsideração; senão, fica ausente.
     """
     cnpj_de_cada_auto = pd.to_numeric(tabela_bruta["NumCPFCNPJAgenteFiscalizado"], errors="coerce")
-    das_distribuidoras = cnpj_de_cada_auto.isin(list(sigla_por_cnpj_numerico))
+    agente_aceito = (
+        tabela_bruta["SigAgenteFiscalizador"].str.strip().isin(list(agentes_fiscalizadores_aceitos))
+    )
+    das_distribuidoras = cnpj_de_cada_auto.isin(list(sigla_por_cnpj_numerico)) & agente_aceito
     autos_da_distribuidora = tabela_bruta[das_distribuidoras]
 
     valor_apos_diretoria = converter_texto_com_virgula_decimal(

@@ -19,16 +19,27 @@ cnpj = "75805895000130"
 sigla = "ESS"
 nome = "Energisa Sul-Sudeste"
 cnpj = "07282377000120"
+atua_somente_no_estado = false
 
 [[distribuidoras]]
 sigla = "CPFL JAGUARI"
 nome = "CPFL Santa Cruz (registrada na ANEEL com a sigla CPFL Jaguari)"
 cnpj = "53859112000169"
+atua_somente_no_estado = false
 
 [[distribuidoras]]
 sigla = "PACTO ENERGIA PR"
 nome = "Pacto Energia PR"
 cnpj = "79850574000109"
+
+# Autos de infração: entram só os lavrados pelos órgãos abaixo (coluna
+# SigAgenteFiscalizador) contra distribuidoras que atuam somente no estado.
+# Agências estaduais conveniadas fiscalizam fatos do seu próprio estado; se uma
+# agência do Paraná passar a lavrar autos por convênio com a ANEEL, acrescente
+# a sigla dela aqui. Das distribuidoras com "atua_somente_no_estado = false" não
+# entra nenhum auto, porque o arquivo não diz a que estado cada um se refere.
+[autos_de_infracao]
+agentes_fiscalizadores_aceitos = ["ANEEL"]
 
 [abrangencia]
 # Todos os municípios deste estado com interrupções registradas por alguma das
