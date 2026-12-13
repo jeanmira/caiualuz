@@ -30,6 +30,7 @@ function descreverAtualizacao(fonte: Fonte): string {
   const dataDaAtualizacao = metadados.fontes[fonte.chaveDaAtualizacao]?.atualizado_em ?? null;
   return `dados de ${formatarData(dataDaAtualizacao)}`;
 }
+import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
 ---
 
 <Pagina
@@ -57,14 +58,34 @@ function descreverAtualizacao(fonte: Fonte): string {
     semana. O período analisado começa em {metadados.primeiro_ano}.
   </p>
 
-  <h2>Licenças e condições de uso dos dados</h2>
+  <h2>Licença do código e dos dados deste site</h2>
+  <ul>
+    <li>
+      <strong>Código</strong> (o programa que baixa os arquivos, faz as contas e monta o site):
+      licença PolyForm Noncommercial 1.0.0. Uso livre para fins não comerciais; uso comercial do
+      código depende de licença à parte.
+    </li>
+    <li>
+      <strong>Dados derivados da ANEEL</strong> (os arquivos da pasta <code>data/processed</code> do
+      repositório e os arquivos de dados que o site serve, como os do mapa): banco de dados derivado,
+      publicado sob a mesma licença ODbL 1.0 da ANEEL. A ODbL permite usar, copiar, adaptar e
+      compartilhar esses dados, inclusive para fins comerciais, desde que se dê o crédito, se
+      mantenha a mesma licença em bases derivadas e não se restrinja o acesso a elas. Detalhes no
+      arquivo LICENSE-DATA.md do repositório.
+    </li>
+    <li>
+      <strong>Páginas, mapas e gráficos</strong>: são obras produzidas com esses dados e trazem o
+      aviso "{AVISO_DA_LICENCA_DA_ANEEL}"
+    </li>
+  </ul>
+
+  <h2>Licenças e condições de uso dos dados de origem</h2>
   <ul>
     <li>
       <strong>ANEEL, Portal de Dados Abertos:</strong> os quatro conjuntos usados (indicadores de
       continuidade, interrupções, indicadores por município e autos de infração) são publicados sob
       a licença Open Data Commons Open Database License (ODbL), conforme o cadastro de cada um no
-      portal, consultado em 13/12/2026. A ODbL permite reutilizar os dados com crédito à fonte; as
-      bases derivadas deste site seguem publicadas de forma aberta.
+      portal, consultado em 13/12/2026.
     </li>
     <li>
       <strong>ANEEL, Base de Dados Geográfica da Distribuidora:</strong> o cadastro dos arquivos no
@@ -73,9 +94,12 @@ function descreverAtualizacao(fonte: Fonte): string {
       art. 3º, IV, e art. 4º).
     </li>
     <li>
-      <strong>INMET:</strong> o portal de dados históricos não declara licença nem condições de uso
-      nas páginas consultadas em 13/12/2026. Os dados são usados com crédito à fonte, pela mesma
-      regra geral. As estações automáticas têm períodos sem medição, tratados como descrito em
+      <strong>INMET:</strong> o portal não declara uma licença. Sobre as condições de uso, o INMET
+      informa que "o uso e aplicação desses dados é de responsabilidade do usuário"
+      (<a
+        href="https://portal.inmet.gov.br/noticias/saiba-como-acessar-os-dados-meteorol%C3%B3gicos-dispon%C3%ADveis-no-site-do-inmet"
+        rel="noopener">Saiba como acessar os dados meteorológicos disponíveis no site do Inmet</a>,
+      publicada em 26/06/2024). Os dados são usados com crédito à fonte, pela mesma regra geral. As estações automáticas têm períodos sem medição, tratados como descrito em
       "Clima severo e tempo bom".
     </li>
     <li>
@@ -302,9 +326,11 @@ function descreverAtualizacao(fonte: Fonte): string {
   <p>
     As compensações são os valores e as quantidades que a distribuidora informa à ANEEL como pagos
     aos consumidores por descumprimento dos limites individuais de continuidade, somados nos
-    conjuntos que atendem o Paraná. Os autos de infração são os registrados no conjunto de dados da
-    ANEEL para as distribuidoras incluídas; o arquivo não informa o estado a que cada auto se
-    refere.
+    conjuntos que atendem o Paraná. Os autos de infração são os lavrados pela própria ANEEL contra
+    as distribuidoras que atuam somente no Paraná. Ficam de fora os autos de agências estaduais
+    conveniadas de outros estados, que fiscalizam fatos do seu estado, e todos os autos das
+    distribuidoras que também atuam fora do Paraná, porque o arquivo não informa a que estado cada
+    auto se refere.
   </p>
   <p>
     O total de cada ano soma todos os tipos de compensação publicados: por violação do limite do
