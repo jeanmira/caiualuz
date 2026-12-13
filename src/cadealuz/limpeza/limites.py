@@ -13,9 +13,16 @@ def padronizar_limites(tabela_bruta: pd.DataFrame, cnpj_numerico: int) -> pd.Dat
     Args:
         tabela_bruta: CSV de limites lido como texto.
         cnpj_numerico: CNPJ da distribuidora como número.
+
+    Raises:
+        ValueError: se o arquivo não tiver nenhuma linha da distribuidora.
     """
     cnpj_de_cada_linha = pd.to_numeric(tabela_bruta["NumCNPJ"], errors="coerce")
     linhas_da_distribuidora = tabela_bruta[cnpj_de_cada_linha == cnpj_numerico]
+    if linhas_da_distribuidora.empty:
+        # Sem esta verificação, um CNPJ digitado errado produziria um site
+        # inteiro "sem limite publicado", sem nenhum erro.
+        raise ValueError(f"Nenhum limite encontrado para o CNPJ {cnpj_numerico}.")
 
     limites = pd.DataFrame(
         {

@@ -9,6 +9,7 @@ Este módulo converte os dois formatos para as mesmas colunas, de modo que o
 resto do pipeline não precise saber de qual ano veio cada linha.
 """
 
+import logging
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Literal
@@ -23,6 +24,8 @@ from cadealuz.limpeza.textos import (
     padronizar_nome_proprio,
     remover_acentos_e_passar_para_maiusculas,
 )
+
+registro = logging.getLogger(__name__)
 
 Esquema = Literal["ate_2025", "a_partir_de_2026"]
 
@@ -82,6 +85,7 @@ TRECHOS_QUE_IDENTIFICAM_O_EXPURGO = (
 EXPURGO_NAO_RECONHECIDO = "Outro motivo"
 
 COLUNAS_PADRONIZADAS = [
+    "identificador_da_interrupcao",
     "codigo_do_conjunto",
     "nome_do_conjunto",
     "codigo_ibge_do_municipio",
@@ -150,12 +154,12 @@ def _extrair_colunas_do_esquema_ate_2025(tabela_bruta: pd.DataFrame) -> pd.DataF
     return pd.DataFrame(
         {
             "codigo_do_conjunto": tabela_bruta["IdeConjuntoUnidadeConsumidora"],
+            "identificador_da_interrupcao": tabela_bruta["NumOrdemInterrupcao"],
             "nome_do_conjunto": tabela_bruta["DscConjuntoUnidadeConsumidora"],
             "codigo_ibge_do_municipio": None,
             "inicio": tabela_bruta["DatInicioInterrupcao"],
             "fim": tabela_bruta["DatFimInterrupcao"],
-            "programada": tabela_bruta["DscTipoInterrupcao"].astype("string").str.strip()
-            == "Programada",
+            "programada": _e_programada(tabela_bruta["DscTipoInterrupcao"]),
             "causa": partes_do_fato_gerador.map(_causa_dentro_do_fato_gerador),
             "motivo_do_expurgo": tabela_bruta["IdeMotivoInterrupcao"].map(
                 _rotulo_do_codigo_de_expurgo
@@ -169,12 +173,12 @@ def _extrair_colunas_do_esquema_a_partir_de_2026(tabela_bruta: pd.DataFrame) -> 
     return pd.DataFrame(
         {
             "codigo_do_conjunto": tabela_bruta["CodConjUnidadeConsumidora"],
+            "identificador_da_interrupcao": tabela_bruta["CodInterrupcao"],
             "nome_do_conjunto": tabela_bruta["DscConjuntoUnidadeConsumidora"],
             "codigo_ibge_do_municipio": tabela_bruta["CodMunicipioIBGE"],
             "inicio": tabela_bruta["DatInicioInterrupcao"],
             "fim": tabela_bruta["DatFimInterrupcao"],
-            "programada": tabela_bruta["DscFatoGeradorTipo"].astype("string").str.strip()
-            == "Programada",
+            "programada": _e_programada(tabela_bruta["DscFatoGeradorTipo"]),
             "causa": tabela_bruta["DscFatoGeradorCausa"],
             "motivo_do_expurgo": tabela_bruta["DscMotivoExpurgo"].map(_rotulo_do_texto_de_expurgo),
             "unidades_consumidoras_atingidas": tabela_bruta["QtdConsumidoresAfetados"],
@@ -183,17 +187,24 @@ def _extrair_colunas_do_esquema_a_partir_de_2026(tabela_bruta: pd.DataFrame) -> 
 
 
 def _concluir_padronizacao(tabela: pd.DataFrame) -> pd.DataFrame:
-    """Aplica os tipos finais e as colunas calculadas, iguais para os dois formatos."""
+    """Aplica os tipos finais e as colunas calculadas, iguais para os dois formatos.
+
+    Linhas repetidas são removidas comparando todas as colunas, inclusive o
+    identificador da interrupção: duas falhas simultâneas com os mesmos horários
+    continuam sendo duas interrupções.
+    """
     tabela = tabela.assign(
         codigo_do_conjunto=pd.to_numeric(tabela["codigo_do_conjunto"]).astype("int64"),
         nome_do_conjunto=tabela["nome_do_conjunto"]
         .astype("string")
-        .map(padronizar_nome_proprio)
+        .map(padronizar_nome_proprio, na_action="ignore")
         .astype("object"),
         codigo_ibge_do_municipio=tabela["codigo_ibge_do_municipio"].astype("object"),
         inicio=_converter_para_data_e_hora(tabela["inicio"]),
         fim=_converter_para_data_e_hora(tabela["fim"]),
-        programada=tabela["programada"].fillna(False).astype("bool"),
+        identificador_da_interrupcao=tabela["identificador_da_interrupcao"]
+        .astype("string")
+        .astype("object"),
         causa=tabela["causa"].map(_rotulo_da_causa).astype("object"),
         motivo_do_expurgo=tabela["motivo_do_expurgo"].astype("object"),
         unidades_consumidoras_atingidas=pd.to_numeric(
@@ -214,9 +225,29 @@ def _concluir_padronizacao(tabela: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+def _e_programada(tipos_de_interrupcao: pd.Series) -> pd.Series:
+    """Diz, linha a linha, se o tipo publicado é "Programada", em qualquer grafia."""
+    tipos_comparaveis = tipos_de_interrupcao.map(
+        remover_acentos_e_passar_para_maiusculas, na_action="ignore"
+    )
+    return (tipos_comparaveis == "PROGRAMADA").fillna(False).astype("bool")
+
+
 def _converter_para_data_e_hora(valores: pd.Series) -> pd.Series:
-    """Converte para data e hora com precisão de segundos, a mesma dos arquivos."""
-    return pd.to_datetime(valores, errors="coerce").dt.as_unit("s")
+    """Converte para data e hora com precisão de segundos, a mesma dos arquivos.
+
+    Um valor que não pode ser lido vira ausente (a interrupção deixa de entrar
+    na contagem), mas a quantidade é registrada: se o número for grande, o
+    formato do arquivo mudou e a limpeza precisa ser revista.
+    """
+    convertidos = pd.to_datetime(valores, errors="coerce")
+    quantidade_ilegivel = int((valores.notna() & convertidos.isna()).sum())
+    if quantidade_ilegivel:
+        registro.warning(
+            "%d valor(es) de data e hora de interrupção não puderam ser lidos.",
+            quantidade_ilegivel,
+        )
+    return convertidos.dt.as_unit("s")
 
 
 def _causa_dentro_do_fato_gerador(partes_do_fato_gerador: list[str] | None) -> str:

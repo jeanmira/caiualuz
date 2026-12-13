@@ -108,3 +108,30 @@ def test_recusa_municipio_sem_conjunto_principal(tmp_path: Path) -> None:
 def test_arquivo_inexistente_gera_erro_claro(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         carregar_configuracao(tmp_path / "nao_existe.toml")
+
+
+@pytest.mark.parametrize(
+    ("trecho_original", "trecho_invalido", "texto_esperado_no_erro"),
+    [
+        ("limiar_de_chuva_em_milimetros_por_dia = 50.0",
+         "limiar_de_chuva_em_milimetros_por_dia = nan", "limiar"),
+        ("minimo_de_horas_medidas_por_dia = 18",
+         "minimo_de_horas_medidas_por_dia = 25", "minimo_de_horas"),
+        ("conjuntos_principais = [15928, 15968]",
+         'conjuntos_principais = "15928"', "conjuntos_principais"),
+        ('endereco_da_pagina = "toledo"', 'endereco_da_pagina = "../toledo"',
+         "endereco_da_pagina"),
+        ('codigo_ibge = "4127700"', 'codigo_ibge = "41277"', "codigo_ibge"),
+        ('cnpj = "04368898000106"', "cnpj = 4368898000106", "aspas"),
+        ('sigla = "COPEL-DIS"\n', "", "sigla"),
+    ],
+)  # fmt: skip
+def test_recusa_valores_invalidos_com_mensagem_que_cita_o_campo(
+    tmp_path: Path, trecho_original: str, trecho_invalido: str, texto_esperado_no_erro: str
+) -> None:
+    assert trecho_original in CONFIGURACAO_VALIDA
+    conteudo = CONFIGURACAO_VALIDA.replace(trecho_original, trecho_invalido)
+    caminho = gravar_configuracao(tmp_path, conteudo)
+
+    with pytest.raises(ValueError, match=texto_esperado_no_erro):
+        carregar_configuracao(caminho)

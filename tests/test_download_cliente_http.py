@@ -127,3 +127,34 @@ def test_busca_json_com_nova_tentativa() -> None:
     conteudo = buscar_json(criar_sessao(), "https://exemplo.test/api", esperar=nao_esperar)
 
     assert conteudo == {"success": True}
+
+
+@responses.activate
+def test_excesso_de_requisicoes_e_tentado_de_novo(tmp_path: Path) -> None:
+    responses.get(ENDERECO, status=429)
+    responses.get(ENDERECO, body=b"conteudo")
+
+    baixar_arquivo(criar_sessao(), ENDERECO, tmp_path / "arquivo", esperar=nao_esperar)
+
+    assert len(responses.calls) == 2
+
+
+@responses.activate
+def test_resposta_que_nao_e_json_e_tentada_de_novo() -> None:
+    responses.get("https://exemplo.test/api", body="<html>em manutenção</html>")
+    responses.get("https://exemplo.test/api", json={"success": True})
+
+    conteudo = buscar_json(criar_sessao(), "https://exemplo.test/api", esperar=nao_esperar)
+
+    assert conteudo == {"success": True}
+
+
+@responses.activate
+def test_data_de_alteracao_ilegivel_no_servidor_leva_a_baixar_de_novo(tmp_path: Path) -> None:
+    destino = tmp_path / "arquivo.parquet"
+    destino.write_bytes(b"conteudo antigo")
+    responses.get(ENDERECO, body=b"conteudo novo", headers={"Last-Modified": "ontem"})
+
+    baixar_arquivo(criar_sessao(), ENDERECO, destino)
+
+    assert destino.read_bytes() == b"conteudo novo"

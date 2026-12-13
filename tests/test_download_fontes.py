@@ -8,7 +8,7 @@ import pytest
 import responses
 
 from cadealuz.download import aneel, ibge, inmet
-from cadealuz.download.cliente_http import criar_sessao
+from cadealuz.download.cliente_http import ErroDeDownload, criar_sessao
 
 pytestmark = pytest.mark.unit
 
@@ -174,3 +174,37 @@ def test_baixa_o_arquivo_anual_do_inmet(tmp_path: Path) -> None:
     caminho = inmet.baixar_arquivo_anual(criar_sessao(), 2024, tmp_path)
 
     assert caminho == tmp_path / "2024.zip"
+
+
+@responses.activate
+def test_endereco_que_nao_termina_em_nome_de_arquivo_e_recusado(tmp_path: Path) -> None:
+    recursos = [
+        {"name": nome, "format": "X", "url": "https://exemplo.test/pasta/.."}
+        for nome in (
+            "indicadores-continuidade-coletivos-2020-2029.parquet",
+            "indicadores-continuidade-coletivos-compensacao-2020-2029.parquet",
+            aneel.RECURSO_DE_LIMITES,
+        )
+    ]
+    responses.get(
+        aneel.ENDERECO_DA_CONSULTA_DE_CONJUNTO,
+        json={"success": True, "result": {"resources": recursos}},
+    )
+
+    with pytest.raises(ValueError, match="nome de arquivo"):
+        aneel.baixar_fontes_da_aneel(criar_sessao(), tmp_path / "aneel", anos=[2024])
+
+
+def test_arquivo_anual_corrompido_e_apagado_para_ser_baixado_de_novo(tmp_path: Path) -> None:
+    arquivo_corrompido = tmp_path / "2024.zip"
+    arquivo_corrompido.write_bytes(b"<html>pagina de erro</html>")
+
+    with pytest.raises(ErroDeDownload, match=r"2024\.zip"):
+        inmet.extrair_arquivo_da_estacao(arquivo_corrompido, "A820", 2024, tmp_path / "estacoes")
+
+    assert not arquivo_corrompido.exists()
+
+
+def test_codigo_de_estado_invalido_e_recusado(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="dois dígitos"):
+        ibge.baixar_populacao_dos_municipios(criar_sessao(), "41]|N6[35", tmp_path)

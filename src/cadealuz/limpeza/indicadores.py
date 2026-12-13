@@ -38,7 +38,8 @@ def padronizar_indicadores(tabela_bruta: pd.DataFrame) -> pd.DataFrame:
     """Renomeia as colunas, acerta os tipos e deixa um valor por mês.
 
     O arquivo publicado repete linhas. Quando o mesmo mês aparece com valores
-    diferentes, fica o da geração mais recente, que é a versão corrigida.
+    diferentes, fica o da geração mais recente, que é a versão corrigida; se a
+    data de geração também for igual, fica a última linha do arquivo.
     """
     tabela = tabela_bruta[list(NOMES_PADRONIZADOS_DAS_COLUNAS)].rename(
         columns=NOMES_PADRONIZADOS_DAS_COLUNAS
@@ -47,10 +48,12 @@ def padronizar_indicadores(tabela_bruta: pd.DataFrame) -> pd.DataFrame:
         {"codigo_do_conjunto": "int64", "ano": "int64", "mes": "int64", "valor": "float64"}
     )
     tabela["indicador"] = tabela["indicador"].str.strip()
-    tabela["nome_do_conjunto"] = tabela["nome_do_conjunto"].map(padronizar_nome_proprio)
+    tabela["nome_do_conjunto"] = tabela["nome_do_conjunto"].map(
+        padronizar_nome_proprio, na_action="ignore"
+    )
     tabela["data_de_geracao"] = pd.to_datetime(tabela["data_de_geracao"]).dt.date
     return (
-        tabela.sort_values([*COLUNAS_QUE_IDENTIFICAM_UM_VALOR, "data_de_geracao"])
+        tabela.sort_values([*COLUNAS_QUE_IDENTIFICAM_UM_VALOR, "data_de_geracao"], kind="stable")
         .drop_duplicates(COLUNAS_QUE_IDENTIFICAM_UM_VALOR, keep="last")
         .reset_index(drop=True)
     )

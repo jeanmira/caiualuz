@@ -33,6 +33,7 @@ def ler_medicoes_horarias_do_inmet(caminho: Path) -> pd.DataFrame:
         dtype="string",
         encoding="latin-1",
     )
+    tabela_bruta = _descartar_linhas_sem_data_ou_hora(tabela_bruta)
     coluna_de_chuva = _encontrar_coluna(tabela_bruta, INICIO_DO_NOME_DA_COLUNA_DE_CHUVA)
     coluna_de_rajada = _encontrar_coluna(tabela_bruta, INICIO_DO_NOME_DA_COLUNA_DE_RAJADA)
     return pd.DataFrame(
@@ -49,11 +50,17 @@ def ler_medicoes_horarias_do_inmet(caminho: Path) -> pd.DataFrame:
 def resumir_clima_por_dia(medicoes_horarias: pd.DataFrame) -> pd.DataFrame:
     """Resume as medições horárias em uma linha por dia, no horário de Brasília.
 
+    As medições de anos seguidos devem ser juntadas antes de chamar esta
+    função: como o arquivo está em UTC, as últimas horas de 31 de dezembro no
+    horário de Brasília ficam no arquivo do ano seguinte.
+
     Returns:
         Tabela com ``data``, ``chuva_em_milimetros`` (soma do dia),
         ``rajada_maxima_em_quilometros_por_hora`` e ``horas_medidas`` (quantas
         horas do dia tiveram alguma medição de chuva ou de rajada).
     """
+    # Ao juntar arquivos de anos seguidos, a mesma hora pode aparecer duas vezes.
+    medicoes_horarias = medicoes_horarias.drop_duplicates("instante_em_utc")
     instante_local = medicoes_horarias["instante_em_utc"].dt.tz_convert(FUSO_HORARIO_LOCAL)
     houve_medicao = (
         medicoes_horarias["chuva_em_milimetros"].notna()
@@ -73,6 +80,14 @@ def resumir_clima_por_dia(medicoes_horarias: pd.DataFrame) -> pd.DataFrame:
         }
     )
     return clima_diario.reset_index()
+
+
+def _descartar_linhas_sem_data_ou_hora(tabela_bruta: pd.DataFrame) -> pd.DataFrame:
+    """Remove linhas em branco, que aparecem no fim de alguns arquivos."""
+    datas = tabela_bruta.iloc[:, 0].str.strip()
+    horas = tabela_bruta.iloc[:, 1].str.strip()
+    tem_data_e_hora = datas.notna() & horas.notna() & (datas != "") & (horas != "")
+    return tabela_bruta[tem_data_e_hora.fillna(False)]
 
 
 def _encontrar_coluna(tabela: pd.DataFrame, inicio_do_nome: str) -> str:

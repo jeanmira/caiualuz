@@ -123,5 +123,14 @@ def _nome_do_arquivo_local(recurso: RecursoRemoto) -> str:
 
     ``Path(...).name`` descarta qualquer diretório, então um endereço inesperado
     não consegue gravar fora da pasta de destino.
+
+    Raises:
+        ValueError: se o endereço não terminar em um nome de arquivo.
     """
-    return Path(urlparse(recurso.endereco).path).name
+    nome_do_arquivo = Path(urlparse(recurso.endereco).path).name
+    if nome_do_arquivo in ("", ".", ".."):
+        raise ValueError(
+            f"O endereço do recurso {recurso.nome!r} não termina em um nome de arquivo: "
+            f"{recurso.endereco}"
+        )
+    return nome_do_arquivo

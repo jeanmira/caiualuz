@@ -195,3 +195,40 @@ def test_auto_de_infracao_sem_penalidade_definida_fica_com_valor_ausente() -> No
     segundo_auto = autos.iloc[1]
     assert segundo_auto["tipo_de_penalidade"] == "Não informado"
     assert pd.isna(segundo_auto["valor_em_reais"])
+
+
+@pytest.mark.parametrize(
+    ("texto", "numero_esperado"),
+    [("0.5", 0.5), ("1234.56", 1234.56), ("-3,5", -3.5)],
+)
+def test_numero_sem_virgula_mantem_o_ponto_como_separador_decimal(
+    texto: str, numero_esperado: float
+) -> None:
+    resultado = converter_texto_com_virgula_decimal(pd.Series([texto]))
+
+    assert resultado.iloc[0] == pytest.approx(numero_esperado)
+
+
+def test_le_csv_da_aneel_que_comeca_com_marca_de_ordem_de_bytes(tmp_path: Path) -> None:
+    caminho = tmp_path / "com_marca.csv"
+    caminho.write_bytes('"NumCNPJ";"SigUF"\r\n"1";"PR"\r\n'.encode("utf-8-sig"))
+
+    tabela = ler_csv_da_aneel(caminho)
+
+    assert list(tabela.columns) == ["NumCNPJ", "SigUF"]
+
+
+def test_indicador_com_nome_de_conjunto_ausente_nao_interrompe_a_limpeza() -> None:
+    tabela_bruta = amostras.indicadores_brutos()
+    tabela_bruta["DscConjUndConsumidoras"] = None
+
+    indicadores = padronizar_indicadores(tabela_bruta)
+
+    assert indicadores["nome_do_conjunto"].isna().all()
+
+
+def test_limites_sem_nenhuma_linha_da_distribuidora_geram_erro() -> None:
+    cnpj_que_nao_esta_no_arquivo = 11111111000111
+
+    with pytest.raises(ValueError, match="11111111000111"):
+        padronizar_limites(amostras.limites_brutos(), cnpj_que_nao_esta_no_arquivo)
