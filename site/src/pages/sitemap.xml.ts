@@ -2,14 +2,14 @@
 
 import type { APIRoute } from "astro";
 
-import { PAGINAS_DO_MENU } from "../configuracao_do_site";
+import { PAGINAS_DO_MENU, PAGINAS_DO_RODAPE } from "../configuracao_do_site";
 import { carregarMetadados, carregarMunicipios } from "../dados/carregar";
 import { enderecoDoMunicipio, montarEndereco } from "../enderecos";
 
 export const GET: APIRoute = ({ site }) => {
   const dataDaUltimaAtualizacao = carregarMetadados().gerado_em;
   const caminhos = [
-    ...PAGINAS_DO_MENU.map((pagina) => montarEndereco(pagina.caminho)),
+    ...[...PAGINAS_DO_MENU, ...PAGINAS_DO_RODAPE].map((pagina) => montarEndereco(pagina.caminho)),
     ...carregarMunicipios().map((dados) => enderecoDoMunicipio(dados.municipio.endereco_da_pagina)),
   ];
   const entradas = caminhos

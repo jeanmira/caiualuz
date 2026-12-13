@@ -1,0 +1,67 @@
+---
+/** Política de privacidade adequada ao que o site faz hoje: não coleta dado pessoal. */
+import { ENDERECO_PARA_CONTATO } from "../configuracao_do_site";
+import Pagina from "../layouts/Pagina.astro";
+import { montarEndereco } from "../enderecos";
+---
+
+<Pagina
+  titulo="Política de privacidade"
+  descricao="O que o site faz e o que não faz com dados pessoais."
+>
+  <h1>Política de privacidade</h1>
+  <p>Versão de 13/12/2026.</p>
+
+  <h2>Resumo</h2>
+  <p>
+    Este site não pede, não guarda e não vende dados pessoais. Não há cadastro, formulário de
+    contato, cookies, ferramentas de estatística de visitas nem anúncios.
+  </p>
+
+  <h2>O que acontece quando você abre uma página</h2>
+  <ul>
+    <li>
+      O site é formado por páginas estáticas. Todos os arquivos (páginas, dados do mapa e o
+      programa do mapa) vêm do próprio site; nada é carregado de outros endereços.
+    </li>
+    <li>
+      O site não grava nada no seu navegador: não usa cookies nem armazenamento local.
+    </li>
+    <li>
+      A busca de município do mapa funciona dentro do seu navegador. O que você digita não é
+      enviado a lugar nenhum.
+    </li>
+    <li>
+      Como em qualquer site, o serviço de hospedagem recebe o endereço IP e os dados técnicos do
+      navegador para entregar as páginas e proteger o serviço, e pode guardar esses registros por
+      um período, conforme a sua própria política. O projeto não usa esses registros para
+      identificar visitantes.
+    </li>
+    <li>
+      Os links para sites oficiais (ANEEL, INMET, IBGE, distribuidoras, Procon) levam a páginas com
+      políticas de privacidade próprias.
+    </li>
+  </ul>
+
+  <h2>Os dados publicados</h2>
+  <p>
+    Os números do site são agregados por conjunto elétrico, por município ou pelo estado, a partir
+    de arquivos públicos. Nenhum deles identifica uma pessoa, um consumidor ou uma unidade
+    consumidora. As coordenadas que aparecem nos dados são as das estações meteorológicas do INMET.
+  </p>
+
+  <h2>Pedidos de correção</h2>
+  <p>
+    Quem pede uma correção pelo <a href={ENDERECO_PARA_CONTATO} rel="noopener">canal público do
+    projeto</a> usa uma conta do GitHub, sob as regras e a política de privacidade do GitHub. O
+    pedido fica público. Não escreva nele dados pessoais.
+  </p>
+
+  <h2>Mudanças nesta política</h2>
+  <p>
+    Se o site passar a tratar dados pessoais (por exemplo, para vender relatórios), esta política
+    será atualizada antes, com a base legal, a finalidade, o tempo de guarda, os seus direitos como
+    titular e o contato do responsável, conforme a Lei Geral de Proteção de Dados (Lei nº
+    13.709/2018).
+  </p>
+</Pagina>
