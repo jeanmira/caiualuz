@@ -268,6 +268,15 @@ def test_metadados_registram_data_limiares_e_data_de_cada_fonte(pasta_processada
     assert metadados["fontes"]["autos_de_infracao"]["atualizado_em"] is not None
 
 
+def test_metadados_identificam_cada_distribuidora_pelo_cnpj_formatado(
+    pasta_processada: Path,
+) -> None:
+    metadados = ler_json_estrito(pasta_processada / "metadados.json")
+
+    copel = next(d for d in metadados["distribuidoras"] if d["sigla"] == "COPEL-DIS")
+    assert copel["cnpj"] == "04.368.898/0001-06"
+
+
 @pytest.mark.integration
 def test_comando_processar_le_a_pasta_raw_e_grava_a_pasta_processed(
     tmp_path: Path, caminho_da_configuracao_do_projeto: Path
