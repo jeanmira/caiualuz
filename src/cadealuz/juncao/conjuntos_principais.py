@@ -6,6 +6,8 @@ ocorrência; a parcela das interrupções de um município em cada conjunto é a
 medida usada aqui para dizer quais conjuntos mais pesam para ele.
 """
 
+from collections.abc import Collection
+
 import pandas as pd
 
 
@@ -55,8 +57,17 @@ def escolher_conjuntos_principais(
     }
 
 
-def escolher_municipio_sede_de_cada_conjunto(parcelas: pd.DataFrame) -> dict[int, str]:
-    """Devolve, por conjunto, o município onde ele teve mais interrupções."""
+def escolher_municipio_sede_de_cada_conjunto(
+    parcelas: pd.DataFrame, municipios_aceitos: Collection[str] | None = None
+) -> dict[int, str]:
+    """Devolve, por conjunto, o município onde ele teve mais interrupções.
+
+    Com ``municipios_aceitos``, a escolha fica entre eles: um conjunto de
+    divisa pode ter mais interrupções em um município de outro estado, que não
+    tem estação meteorológica associada na análise.
+    """
+    if municipios_aceitos is not None:
+        parcelas = parcelas[parcelas["codigo_ibge_do_municipio"].isin(list(municipios_aceitos))]
     do_maior_para_o_menor = parcelas.sort_values(
         ["codigo_do_conjunto", "interrupcoes", "codigo_ibge_do_municipio"],
         ascending=[True, False, True],

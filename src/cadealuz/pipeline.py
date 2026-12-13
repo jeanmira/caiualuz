@@ -435,7 +435,9 @@ def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
     atende mais de um.
     """
     municipio_por_codigo = {municipio.codigo_ibge: municipio for municipio in dados.municipios}
-    sede_por_conjunto = escolher_municipio_sede_de_cada_conjunto(dados.parcelas_por_conjunto)
+    sede_por_conjunto = escolher_municipio_sede_de_cada_conjunto(
+        dados.parcelas_por_conjunto, municipios_aceitos=municipio_por_codigo.keys()
+    )
     localidades = []
     dias_sem_dado_so_com_a_mais_proxima = 0
     for codigo_do_conjunto, codigo_ibge in sorted(sede_por_conjunto.items()):
