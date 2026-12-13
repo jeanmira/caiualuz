@@ -4,173 +4,237 @@ Atualizado em 13/12/2026.
 
 ## Resumo
 
-O pipeline, as análises do MVP e o site estão prontos e rodam localmente com os
-dados reais de Toledo. Nada foi publicado e não há repositório remoto
-configurado. Os testes passam (145, cobertura de 97%) e o site construído passa
-na verificação automática.
+O site agora cobre o Paraná inteiro: 399 municípios, cinco distribuidoras e um
+mapa interativo na página inicial. Tudo roda localmente. Nada foi publicado, não
+há repositório remoto e não houve `git push` nem reescrita de histórico.
 
-Para ver o site: `cd site && npm ci && npm run dev` e abrir
-<http://localhost:4321>.
+- Testes do pipeline: 199 passando, cobertura de 97%.
+- Testes do site: 22 de regras do mapa e 23 do site construído e do navegador
+  (Chromium, pelo Playwright).
+- `npm audit`: 0 vulnerabilidades. `pip-audit`: nenhuma conhecida. `bandit`:
+  nenhum aviso.
 
-## Atenção: a lista "Quando parar" não chegou
+Para ver o site:
 
-A mensagem com a tarefa foi cortada em "4. Faça commits", então a seção "Quando
-parar" não chegou até mim. Trabalhei sem parar, mas não fiz nada irreversível nem
-externo: não publiquei, não criei repositório remoto, não fiz `git push`, não
-instalei nada fora do projeto além das regras do ECC pedidas. Se algum dos casos
-da sua lista se aplicava, revise as decisões marcadas abaixo como "decisão
-minha".
+```bash
+export PATH=$HOME/.nvm/versions/node/v22.24.0/bin:$PATH   # veja "Node 22" abaixo
+cd site && npm ci && npm run build && npm run preview     # http://localhost:4321
+```
 
-## Parte 1: ECC
+## Pontos em que parei ou que dependem de você
 
-- Plugin `ecc@ecc` instalado e ativo (versão 2.2.3). Duas observações da
-  instalação: os pacotes do `package.json` do plugin não foram instalados, e o
-  servidor MCP `chrome-devtools` do plugin não conecta. Nenhum dos dois fez
-  falta.
-- Regras copiadas para `~/.claude/rules/ecc/common` e `~/.claude/rules/ecc/python`
-  a partir de um clone temporário fora do projeto (commit `4adeee6`). Nada mais
-  foi copiado.
-- Recursos usados: agente de planejamento para o `PLAN.md`; skill `tdd-workflow`
-  (testes escritos e gravados em commit antes do código, em todas as fases);
-  revisão Python depois de cada grupo de módulos (duas rodadas); revisão de
-  segurança antes do commit final (seção abaixo).
-- O hook "Fact-Forcing Gate" do ECC recusa a primeira criação de arquivo em cada
-  pasta nova. Para as pastas `site/` e `.github/` declarei os fatos pedidos e
-  criei os arquivos pelo terminal, em vez de aceitar uma recusa por pasta.
+1. **Licença do INMET (continua pendente).** O portal de dados históricos não
+   informa a licença. Não encontrei proibição de uso, então segui; confirme
+   antes de publicar.
+2. **Seu e-mail pessoal está no autor de todos os commits.** Para ocultar seria
+   preciso reescrever o histórico antes do primeiro `push`. Não mexi.
+3. **Node 22 pelo nvm.** O Node 22.24.0 já estava instalado no nvm e o projeto
+   tem `.nvmrc`. Mas `nvm use` falha nesta máquina porque o seu `~/.npmrc` tem a
+   opção `prefix`, que o nvm recusa. O arquivo fica fora do projeto, então não
+   alterei. Duas saídas: usar o `export PATH=...` acima em cada terminal, ou
+   remover a linha `prefix` do `~/.npmrc` (ou rodar
+   `nvm use --delete-prefix v22.24.0`).
+4. **Os workflows do GitHub nunca rodaram** (não há repositório remoto). Agora
+   eles também instalam o Chromium e rodam os testes do mapa. Trate como não
+   testados.
+5. **Contorno dos conjuntos no workflow semanal.** O arquivo
+   `data/processed/malha_dos_conjuntos.geojson` não é refeito toda semana: a
+   base da ANEEL muda uma vez por ano e pesa 2 GB. Para atualizar, troque os
+   identificadores em `[[bases_geograficas]]` e rode
+   `python -m cadealuz conjuntos`.
 
-## Parte 2: o que foi feito
+## Parte 1: correções de metodologia
 
-### Dados e pipeline (`src/cadealuz`)
+### 1. Dias sem medição do INMET
 
-- Download da ANEEL, do INMET e do IBGE com novas tentativas, arquivo parcial e
-  comparação de data para não baixar de novo o que não mudou.
-- Limpeza dos dois formatos do arquivo de interrupções (até 2025 e a partir de
-  2026), dos indicadores, limites, compensações, autos de infração e clima.
-- Métricas das cinco análises do MVP e gravação em JSON determinístico
-  (`data/processed`, 116 kB no total).
-- Comandos: `python -m cadealuz baixar | processar | tudo`.
+Conferi: os 213 dias em que a A820 não mediu **já estavam** como "sem dado", fora
+das duas categorias. Não havia erro nos números publicados antes. O que mudou é
+que agora o site mostra quantos dias ficaram sem dado (na página do município,
+na página de clima e na metodologia).
 
-### Conferência dos números
+### 2. Segunda estação
 
-- DEC e FEC de 2024 do conjunto Toledo (5,97 e 3,76) e a contagem de
-  interrupções de 2024 (7.279) batem com consultas feitas direto nos arquivos da
-  ANEEL.
-- A soma das compensações foi conferida com a lista oficial de siglas da ANEEL
-  (`dominio-indicadores.csv`): mês, trimestre, ano, dia crítico e situação de
-  emergência são pagamentos distintos, então somar está certo. Os anos não são
-  totalmente comparáveis (trimestre e ano só até 2021; situação de emergência só
-  em 2026), e isso está dito na metodologia.
+Quando a estação mais próxima não mediu ao menos 18 horas no dia, vale a
+seguinte: até 3 estações, a até 100 km (`[estacoes_meteorologicas]` em
+`config/projeto.toml`; dá para fixar a lista de um município à mão). A página de
+cada município lista as estações, a distância e em quantos dias cada uma valeu.
 
-### Site (`site/`)
+Cascavel não tem estação automática do INMET. Para Toledo, a segunda mais
+próxima é a A825, em Goioerê, a 94 km.
 
-Páginas: início, `municipio/toledo`, ranking, clima severo × tempo bom,
-metodologia e fontes, seus direitos, mais `sitemap.xml` e `robots.txt`. Toda
-figura tem fonte com endereço e data dos dados; todas as páginas têm o aviso de
-que o site é independente e não oficial. O nome da distribuidora aparece só de
-forma descritiva, sem logo.
+**Toledo, de 01/01/2020 a 30/09/2026 (interrupções não programadas):**
 
-**Escolha da ferramenta (decisão minha): Astro com gráficos em SVG gerados na
-construção.**
+| | Antes (só A820, 31 km) | Depois (A820 + A825) |
+|---|---|---|
+| Clima severo | 138 dias, 7.693 interrupções, 55,7 por dia | 141 dias, 7.813 interrupções, 55,4 por dia |
+| Tempo bom | 2.114 dias, 32.828 interrupções, 15,5 por dia | 2.294 dias, 36.004 interrupções, 15,7 por dia |
+| Sem dado | 213 dias, 3.838 interrupções | 30 dias, 542 interrupções |
 
-| Opção | Avaliação |
-|-------|-----------|
-| Observable Framework | Bom para painéis, mas os gráficos são desenhados no navegador com JavaScript, o que pesa no 4G. |
-| Evidence | Voltado a relatórios com SQL; entrega um aplicativo com muito JavaScript e DuckDB no navegador. |
-| Astro + Plotly | O Astro é simples, mas o Plotly acrescenta mais de 1 MB de JavaScript por página. |
-| **Astro + SVG próprio** | HTML pronto, zero JavaScript, dois componentes de gráfico pequenos. A página de Toledo tem 58 kB (8 kB comprimida) e a do ranking 136 kB (14 kB comprimida). |
+A A820 valeu em 2.252 dias e a A825 em 183. A conclusão para Toledo não muda:
+cerca de 3,5 vezes mais interrupções por dia em clima severo, e a maior parte
+das interrupções (82%) em dias de tempo bom.
 
-O custo dessa escolha: os gráficos não têm interação além da dica nativa do
-navegador. Em troca, cada gráfico tem uma tabela recolhida com os mesmos
-números. O ranking não tem busca nem filtro.
+No estado, os dias de conjunto sem dado caíram de 119.924 para 26.105, de um
+total de 421.515.
 
-Conferi o site em capturas de tela de celular (375 px, temas claro e escuro) e
-de computador; nenhuma página tem rolagem horizontal.
+### 3. Análise de sensibilidade
 
-### Automação
+Nove combinações (chuva de 30, 40 e 50 mm; rajada de 50, 60 e 70 km/h), com os
+171 conjuntos que têm município paranaense, cada um contado uma vez. Tabela na
+página de metodologia e, por município, na página de cada um.
 
-- `atualizar-dados.yml`: toda segunda-feira testa, baixa, processa, constrói o
-  site e registra `data/processed` no repositório. Não publica.
-- `publicar-site.yml`: GitHub Pages, só manual e só com a variável
-  `PUBLICACAO_HABILITADA=true`. Cloudflare Pages também está documentado no
-  README (`site/public/_headers` já existe).
-- Os workflows nunca rodaram: não há repositório no GitHub. Trate-os como não
-  testados.
+| Chuva | Rajada | Por dia em clima severo | Por dia em tempo bom | Razão | Em tempo bom |
+|---|---|---|---|---|---|
+| 30 mm | 50 km/h | 16,4 | 6,4 | 2,6 | 78% |
+| 30 mm | 60 km/h | 19,6 | 6,6 | 3,0 | 85% |
+| 30 mm | 70 km/h | 20,0 | 6,8 | 3,0 | 88% |
+| 40 mm | 50 km/h | 16,9 | 6,5 | 2,6 | 80% |
+| 40 mm | 60 km/h | 21,2 | 6,7 | 3,1 | 88% |
+| 40 mm | 70 km/h | 22,4 | 6,9 | 3,2 | 91% |
+| 50 mm | 50 km/h | 17,2 | 6,5 | 2,6 | 82% |
+| **50 mm** | **60 km/h** (em uso) | 22,8 | 6,8 | 3,4 | 89% |
+| 50 mm | 70 km/h | 25,4 | 7,0 | 3,6 | 93% |
 
-## Números principais de Toledo (para você conferir se fazem sentido)
+A conclusão se mantém nas nove: de 2,6 a 3,6 vezes mais interrupções por dia em
+clima severo, e de 78% a 93% das interrupções em dias de tempo bom.
 
-- Conjunto Toledo, 2025: DEC de 6,79 h para limite de 7,00 h; FEC de 4,88 para
-  limite de 6,00.
-- Conjunto Concordia, 2025: DEC de 6,45 h para limite de 7,00 h; FEC de 4,99 para
-  limite de 6,00.
-- Em 2025, 34 dos 157 conjuntos da distribuidora ficaram acima do limite de DEC.
-- De 01/01/2020 a 30/09/2026: 55,7 interrupções não programadas iniciadas por dia
-  nos 138 dias de clima severo e 15,5 por dia nos 2.114 dias de tempo bom; 74%
-  das interrupções começaram em dias de tempo bom.
+### 4. Desempenho
+
+Cada arquivo anual de interrupções é lido uma única vez. O pipeline do estado
+inteiro leva cerca de 3 minutos e usa perto de 3 GB de memória.
+
+### 5. Estado inteiro e todas as distribuidoras
+
+- 399 municípios, todos com página. Nenhum ficou sem dados.
+- Cinco distribuidoras (`[[distribuidoras]]` em `config/projeto.toml`), com 194
+  conjuntos elétricos: Copel Distribuição (178), CPFL Santa Cruz (8), Energisa
+  Sul-Sudeste (5), Cocel (2) e Pacto Energia PR (1). No ranking de 2025 há 167
+  conjuntos; os outros 27 foram extintos ou não têm o ano completo.
+- Sobre a sua pergunta: os três municípios fora da Copel que faltavam eram
+  Jacarezinho, Ribeirão Claro e Barra do Jacaré, atendidos pela CPFL Santa Cruz
+  (a ANEEL a registra com a sigla "CPFL Jaguari"). Entraram, junto com os das
+  outras três distribuidoras.
+- Os conjuntos de cada município não são mais escritos à mão: saem dos arquivos
+  de interrupções de 2026 em diante, que informam o município. Valem os
+  conjuntos com mais interrupções no município, até somarem 80%.
+- Registros residuais de distribuidoras de outros estados em municípios de
+  divisa ficam de fora (nunca são a distribuidora principal do município).
+
+## Parte 2: mapa interativo
+
+- O SVG é desenhado na construção do site com o `d3-geo`. Sem JavaScript o mapa
+  aparece pintado e cada município é um link para a sua página (há teste disso).
+- No navegador: três indicadores com botões grandes, linha do tempo com botão
+  de reproduzir, busca com sugestões e sem acento, dica ao passar o mouse ou
+  focar, zoom até o município com painel lateral (gaveta no celular), números
+  que contam até o valor, gráfico pequeno da série anual, "Paraná inteiro" e Esc
+  para voltar, pinça e arraste no celular, roda do mouse no computador.
+- Transições de até 300 ms; com `prefers-reduced-motion`, nenhuma (os dois
+  casos têm teste).
+- Teclado e leitor de tela: cada município é um link com rótulo (nome, valor,
+  indicador e ano), há um atalho para pular o mapa e uma tabela com os mesmos
+  dados logo abaixo.
+- Bibliotecas: `d3-geo`, `d3-zoom`, `d3-selection`, `d3-transition`,
+  `d3-scale`, `d3-scale-chromatic`, `d3-interpolate` e `topojson-client` (mais
+  `topojson-server` e `topojson-simplify` só na construção). Nada de Plotly,
+  Mapbox, MapLibre ou Leaflet, e nenhuma chave de API.
+- Malha: API de malhas do IBGE, em TopoJSON, simplificada na construção.
+
+**Tamanho da página inicial (comprimido com gzip):**
+
+| Arquivo | Tamanho |
+|---|---|
+| JavaScript | 26,3 kB (meta: até 50 kB; há teste que falha se passar) |
+| HTML, com o SVG e a tabela | 48,8 kB |
+| Dados do mapa (`mapa/dados.json`) | cerca de 29 kB |
+| Camada de conjuntos (`mapa/conjuntos.json`) | cerca de 27 kB, só baixada ao clicar |
+
+**Camada por conjunto elétrico.** A ANEEL publica a geometria na BDGD, um
+arquivo por distribuidora e por ano. Baixei as cinco bases de 31/12/2025; os 167
+conjuntos do ranking de 2025 têm contorno. A camada mostra DEC e FEC como
+percentual do limite, com faixas fixas (100% é o limite). O serviço de mapas do
+SIGEL está parado em 2020 e não foi usado.
+
+**Cores.** Escala sequencial YlOrRd no tema claro e Inferno no escuro, em seis
+faixas com número parecido de municípios. A luminosidade cai de forma regular
+de uma faixa para a outra (0,84 a 0,05 no claro; 0,03 a 0,89 no escuro), então a
+ordem continua legível para quem não distingue vermelho de verde. Não fiz teste
+com simulador de daltonismo nem com pessoas; o valor também está na dica, no
+rótulo e na tabela.
+
+**Capturas de tela** (em `docs/capturas/`):
+
+- `computador-1-mapa.png`, `computador-3-toledo.png`,
+  `computador-4-conjuntos.png`, `computador-escuro-1-mapa.png`
+- `celular-1-mapa.png`, `celular-3-toledo.png`
+
+**Limite do mapa por município:** municípios que dividem os mesmos conjuntos
+aparecem com valores iguais, porque a ANEEL apura por conjunto. Está dito na
+página e na metodologia.
+
+## Parte 3: dependências
+
+- Astro 7.5.1 com Node 22.24.0 (`.nvmrc`). `npm audit` zerado.
+- `requirements.lock` e `requirements-dev.lock` com hash de cada pacote
+  (`pip-compile`). `pip-audit` instalado no ambiente do projeto e sem achados.
+
+## Revisões do ECC
+
+Usei o `tdd-workflow` (teste gravado em commit antes do código) e, no fim, os
+agentes de revisão de Python, de segurança e de TypeScript.
+
+**Segurança:** nada crítico nem alto. Corrigido: teto para o tamanho
+descompactado da base geográfica; guarda de caminho do servidor usado nos
+testes. A política de segurança de conteúdo passou a aceitar scripts só do
+próprio site (`script-src 'self'`), sem script embutido.
+
+**TypeScript:** três achados altos, todos corrigidos e com teste: cliques
+seguidos na camada de conjuntos desenhavam tudo em dobro; `TouchEvent` não
+existe em navegador de computador sem toque e quebraria o arraste; com o mapa
+ampliado, o foco do teclado podia ir para um município fora da vista.
+
+**Python:** um achado alto corrigido (um contorno vazio derrubava o comando
+`conjuntos`). Dois de método que mudaram números:
+
+- Uma estação distante que mediu o dia inteiro apagava um registro severo da
+  estação mais próxima que tivesse medido poucas horas (268 casos em 410 mil
+  dias). Agora o registro da mais próxima vale. Em Toledo: de 140 para 141 dias
+  de clima severo.
+- Dois conjuntos da CPFL têm mais interrupções em Ourinhos (SP) e ficavam fora
+  da análise estadual. Agora entram pelo município paranaense (de 169 para 171
+  conjuntos).
+
+**Ficou sem corrigir (baixo risco, anotado para depois):**
+
+- Lista de domínios permitidos nos downloads (hoje só exijo `https`).
+- A roda do mouse sobre o mapa amplia em vez de rolar a página. É o que você
+  pediu, mas o mapa ocupa boa parte da tela no computador; se incomodar, dá
+  para exigir Ctrl.
+- A análise de sensibilidade reaproveita a escolha de estação feita com os
+  limiares em uso. Com limiares menores, um registro parcial da estação mais
+  próxima entre 30 e 50 mm pode não ser considerado. O efeito é da ordem de
+  0,1% dos dias.
+- No começo de cada ano, a ligação entre município e conjunto se apoia em
+  poucas semanas de dados de interrupções.
+- `ligarMapa`, em `site/src/mapa/cliente/principal.ts`, é uma função longa
+  (estado compartilhado por vários manipuladores de evento). Funciona e está
+  testada, mas foge da regra de funções pequenas.
+- Nomes de municípios de outros estados aparecem na lista de municípios de
+  conjuntos de divisa, sem a sigla do estado.
 
 ## Decisões minhas que você deve revisar
 
-1. **Limiares de clima severo**: rajada de 60 km/h ou chuva de 50 mm no dia. Não
-   são definição oficial; ficam em `config/projeto.toml`.
-2. **Estação do INMET**: A820, em Marechal Cândido Rondon, a cerca de 35 km de
-   Toledo. É a mais próxima, mas ficou sem medir em 213 dias do período (172 em
-   2024), e o cadastro do INMET a mostra como "Pane".
-3. **Conjuntos de Toledo**: 15928 (Toledo) e 15968 (Concordia), que somam 86% das
-   interrupções registradas no município em 2026. Os números das páginas são
-   desses conjuntos inteiros, que também atendem municípios vizinhos.
-4. **Média de restabelecimento retirada**: há registros com duração de meses (um
-   de 346 dias em 2026) que distorcem a média. O site mostra só a mediana das
-   interrupções não programadas.
-5. **Página "Seus direitos"**: escrevi o caminho distribuidora → ouvidoria →
-   ANEEL (telefone 167) com links oficiais que testei. Não incluí telefones da
-   distribuidora nem prazos legais, porque não consegui confirmá-los em fonte
-   oficial. Vale uma leitura sua antes de publicar.
-6. **Titular do `LICENSE`**: está "Contribuidores do projeto cadealuz". Troque
-   pelo seu nome se preferir.
+1. **Limiares de clima severo** (60 km/h ou 50 mm): continuam sendo escolha do
+   projeto; a análise de sensibilidade mostra o efeito.
+2. **Regra dos 80%** para escolher os conjuntos de cada município.
+3. **Até 3 estações a até 100 km.** Uma estação a 94 km descreve pior o tempo
+   em Toledo do que a de 31 km; a alternativa era deixar o dia sem dado.
+4. **Página "Seus direitos":** os links da Copel estão identificados como tal;
+   para as outras distribuidoras o texto remete aos canais próprios de cada
+   uma, sem links, porque não os conferi um a um.
+5. **Titular do `LICENSE`:** segue "Contribuidores do projeto cadealuz".
 
-## Pendências
+## Histórico
 
-- **Licença do INMET**: o portal não informa a licença dos dados históricos.
-  Confirmar antes de publicar.
-- **Consumidor.gov.br**: fonte opcional, ficou para a versão 2, junto com a
-  comparação antes e depois de 2023 e os demais municípios do Paraná.
-- **Desempenho com muitos municípios**: o pipeline relê os arquivos de
-  interrupções a cada município. Com um município leva 7 segundos; antes de
-  incluir o estado inteiro, convém ler uma vez só.
-- **Itens menores das revisões que não corrigi**: download que segue adiante
-  quando um arquivo antigo da ANEEL some do catálogo; validação de "todos os
-  municípios no mesmo estado" feita só na hora do download; lista de domínios
-  permitidos para os downloads (hoje só exijo `https`).
-
-## Revisão de segurança
-
-Feita com o agente `security-reviewer` do ECC e com o `bandit`. Resultado: nada
-que bloqueie tornar o repositório público; nenhum achado crítico ou alto
-explorável; nenhum segredo nos arquivos nem no histórico.
-
-Corrigido depois da revisão:
-
-- Downloads só aceitam `https` (inclusive depois de redirecionamento) e têm teto
-  de 2 GB por arquivo; a extração do zip do INMET tem teto de 50 MB.
-- Workflow semanal dividido em dois jobs: o que instala pacotes e baixa dados
-  roda só com leitura; o que faz o commit tem escrita e não executa código de
-  terceiros. Ações fixadas pelo hash do commit.
-- Política de segurança de conteúdo também dentro das páginas, porque o GitHub
-  Pages ignora o arquivo `_headers`.
-- O único aviso do `bandit` (SQL montado com texto) é falso positivo: os valores
-  vão como parâmetros e só nomes de coluna fixos entram no texto. Está marcado
-  no código.
-
-**Fica para você decidir antes de publicar:**
-
-1. **Seu e-mail pessoal está no autor de todos os commits.** Ao publicar o
-   repositório ele fica visível. Se quiser ocultar, é preciso reescrever o autor
-   do histórico com o e-mail `noreply` do GitHub antes do primeiro `push`. Não
-   mexi nisso porque reescrever histórico é decisão sua.
-2. **`npm audit` aponta 8 vulnerabilidades nas dependências do Astro 5 (1
-   crítica, 3 altas).** Elas afetam recursos que o site não usa (renderização no
-   servidor, `define:vars`, processamento de imagens) e só existem na hora da
-   construção, não no HTML publicado. A correção é o Astro 7, que exige Node.js
-   22; esta máquina tem o 20, por isso fiquei no Astro 5. Recomendo atualizar o
-   Node e o Astro antes de ligar a publicação.
-3. As dependências Python não têm arquivo de travamento de versões e não rodei o
-   `pip-audit` (não está instalado). Ativar o Dependabot no GitHub cobre isso.
+A primeira versão (só Toledo, sem JavaScript) está descrita no `PLAN.md`,
+seções 1 a 5. O que mudou nesta versão está na seção 6.
