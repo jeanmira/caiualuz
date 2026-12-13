@@ -34,6 +34,9 @@ def clima_diario(linhas: list[tuple[date, float, float, int]]) -> pd.DataFrame:
     )
 
 
+LIMIARES_EM_USO = LimiaresDeClima(60.0, 50.0, MINIMO_DE_HORAS)
+
+
 def test_dia_sem_medicao_na_estacao_principal_usa_a_estacao_seguinte() -> None:
     principal = clima_diario([(date(2024, 3, 10), 0.0, 10.0, 24), (date(2024, 3, 11), 0.0, 0.0, 2)])
     alternativa = clima_diario(
@@ -41,7 +44,7 @@ def test_dia_sem_medicao_na_estacao_principal_usa_a_estacao_seguinte() -> None:
     )
 
     combinado = combinar_clima_das_estacoes(
-        [("A820", principal), ("A825", alternativa)], MINIMO_DE_HORAS
+        [("A820", principal), ("A825", alternativa)], LIMIARES_EM_USO
     ).set_index("data")
 
     assert combinado.loc[date(2024, 3, 10), "codigo_da_estacao"] == "A820"
@@ -55,10 +58,24 @@ def test_dia_ausente_na_principal_tambem_usa_a_alternativa() -> None:
     alternativa = clima_diario([(date(2024, 3, 11), 1.0, 20.0, 20)])
 
     combinado = combinar_clima_das_estacoes(
-        [("A820", principal), ("A825", alternativa)], MINIMO_DE_HORAS
+        [("A820", principal), ("A825", alternativa)], LIMIARES_EM_USO
     )
 
     assert combinado["codigo_da_estacao"].tolist() == ["A820", "A825"]
+
+
+def test_registro_severo_da_estacao_mais_proxima_vale_mesmo_com_poucas_horas() -> None:
+    # A mais próxima mediu 70 mm em 10 horas; a distante mediu o dia inteiro sem chuva.
+    principal = clima_diario([(date(2024, 3, 10), 70.0, 20.0, 10)])
+    alternativa = clima_diario([(date(2024, 3, 10), 0.0, 15.0, 24)])
+
+    combinado = combinar_clima_das_estacoes(
+        [("A820", principal), ("A825", alternativa)], LIMIARES_EM_USO
+    )
+
+    # O que foi medido perto aconteceu: o dia não pode virar tempo bom.
+    assert combinado.loc[0, "codigo_da_estacao"] == "A820"
+    assert combinado.loc[0, "chuva_em_milimetros"] == 70.0
 
 
 def test_quando_nenhuma_estacao_mediu_o_minimo_fica_a_que_mediu_mais_horas() -> None:
@@ -66,7 +83,7 @@ def test_quando_nenhuma_estacao_mediu_o_minimo_fica_a_que_mediu_mais_horas() -> 
     alternativa = clima_diario([(date(2024, 3, 10), 0.0, 12.0, 9)])
 
     combinado = combinar_clima_das_estacoes(
-        [("A820", principal), ("A825", alternativa)], MINIMO_DE_HORAS
+        [("A820", principal), ("A825", alternativa)], LIMIARES_EM_USO
     )
 
     # O dia continua com poucas horas e será classificado como sem dado.
