@@ -19,8 +19,16 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Só o comando "conjuntos", que extrai o contorno dos conjuntos elétricos da
+# base geográfica da distribuidora, precisa destas bibliotecas.
+geografia = [
+    "pyogrio>=0.10",
+    "shapely>=2.0",
+]
 desenvolvimento = [
     "bandit>=1.7",
+    "pyogrio>=0.10",
+    "shapely>=2.0",
     "pytest>=8",
     "pytest-cov>=5",
     "responses>=0.25",
