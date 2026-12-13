@@ -59,22 +59,82 @@ Os dados são baixados e recalculados automaticamente toda semana. Não há serv
 
 ## 📊 Fontes de dados
 
-| Fonte | O que usamos |
-| --- | --- |
-| [ANEEL, dados abertos](https://dadosabertos.aneel.gov.br/) | Interrupções, indicadores DEC e FEC, limites, compensações e autos de infração |
-| [INMET](https://portal.inmet.gov.br/) | Vento, rajada e chuva das estações automáticas |
-| [IBGE](https://servicodados.ibge.gov.br/api/docs/malhas?versao=4) | Malha e códigos dos municípios |
+Todos os números vêm de arquivos públicos e oficiais. Cada gráfico do site mostra a fonte e a data dos dados.
 
-Cada gráfico do site mostra a fonte e a data da última atualização.
+| Dado | Fonte | Endereço |
+|------|-------|----------|
+| DEC, FEC, limites e compensações | ANEEL, Indicadores coletivos de continuidade | <https://dadosabertos.aneel.gov.br/dataset/indicadores-coletivos-de-continuidade-dec-e-fec> |
+| Interrupções | ANEEL, Interrupções de energia elétrica nas redes de distribuição | <https://dadosabertos.aneel.gov.br/dataset/interrupcoes-de-energia-eletrica-nas-redes-de-distribuicao> |
+| Municípios de cada conjunto | ANEEL, Indicadores de qualidade por município | <https://dadosabertos.aneel.gov.br/dataset/indqual-municipio> |
+| Autos de infração | ANEEL, Autos de infração | <https://dadosabertos.aneel.gov.br/dataset/auto-de-infracao> |
+| Vento e chuva por hora | INMET, dados históricos das estações automáticas | <https://portal.inmet.gov.br/dadoshistoricos> |
+| População | IBGE, Censo 2022, tabela 4709 | <https://sidra.ibge.gov.br/tabela/4709> |
+| Malha dos municípios | IBGE, API de malhas | <https://servicodados.ibge.gov.br/api/docs/malhas?versao=4> |
+| Contorno dos conjuntos elétricos | ANEEL, Base de Dados Geográfica da Distribuidora (BDGD) | <https://dadosabertos-aneel.opendata.arcgis.com/> |
 
-## 🔬 Metodologia e limitações
+Os dados da ANEEL são publicados sob a licença Open Database License (ODbL). O
+projeto não usa mapas de falta de energia em tempo real nem faz coleta contínua:
+só baixa os arquivos consolidados, uma vez por semana.
 
-- A análise é **descritiva**: mostra o que os dados registram, sem afirmar causas.
-- Os limites da ANEEL valem por **conjunto elétrico**, que pode cobrir mais de um município.
-- A estação do INMET mais próxima pode ficar a dezenas de quilômetros e ter dias sem medição. Nesses dias vale a estação seguinte; se nenhuma mediu, o dia fica fora da comparação.
-- Os dados da ANEEL são publicados com alguns meses de atraso.
+Os nomes dos arquivos e das colunas usados estão em [PLAN.md](PLAN.md).
 
-A metodologia completa fica numa página própria do site. Para rodar o pipeline e o site na sua máquina, veja o [guia de desenvolvimento](docs/DESENVOLVIMENTO.md).
+## 🔬 Metodologia
+
+A análise é **descritiva**: mostra o que os dados oficiais registram. O site não afirma o que causou as interrupções nem atribui culpa a ninguém.
+
+- **Distribuidoras.** Todas as que têm concessão no Paraná
+  (`config/projeto.toml`). De cada uma entram só os conjuntos elétricos que a
+  ANEEL liga a algum município paranaense.
+- **Conjuntos e municípios.** A ANEEL apura a continuidade por conjunto
+  elétrico, e não por município. Cada município usa os conjuntos com mais
+  interrupções registradas nele, do maior para o menor, até somarem 80% das
+  interrupções do município (os arquivos informam o município desde 2026). Os
+  números são do conjunto inteiro, incluindo a parte em municípios vizinhos.
+- **DEC e FEC anuais.** Soma dos valores mensais publicados. Ano com menos de 12
+  meses é marcado como incompleto e fica fora do ranking.
+- **Ranking.** DEC apurado dividido pelo limite do mesmo ano, no último ano
+  completo.
+- **Interrupções.** Contam as de 3 minutos ou mais, no dia em que começaram,
+  incluindo as programadas e as que a regulação exclui do DEC e do FEC. O tempo
+  de restabelecimento é a mediana da duração das não programadas.
+- **Clima.** Estações automáticas do INMET, com as horas convertidas de UTC para
+  o horário de Brasília. Em cada dia vale a estação mais próxima do município
+  que tenha medido ao menos 18 horas (até 3 estações, a até 100 km). Dia de
+  clima severo: rajada de 60 km/h ou mais, ou chuva de 50 mm ou mais. Dia em que
+  nenhuma estação mediu fica "sem dado meteorológico", fora das duas categorias.
+  Os limiares são escolhas do projeto e ficam em `config/projeto.toml`; a
+  análise de sensibilidade refaz a conta com 30, 40 e 50 mm e 50, 60 e 70 km/h.
+- **Mapa.** Seis faixas de cor com aproximadamente o mesmo número de municípios,
+  iguais em todos os anos. A camada por conjunto elétrico usa o contorno da
+  BDGD.
+- **Compensações.** Soma de todos os tipos publicados (mês, trimestre, ano, dia
+  crítico e situação de emergência), conforme a lista de siglas da ANEEL.
+
+A página "Metodologia e fontes" do site traz a mesma explicação para o leitor.
+
+Os dois limiares de clima severo foram testados com outros valores (chuva de 30, 40 e 50 mm; rajada de 50, 60 e 70 km/h). A tabela com as nove combinações está na página de metodologia do site.
+
+Para rodar o pipeline e conferir os números na sua máquina, veja o [guia de desenvolvimento](docs/DESENVOLVIMENTO.md).
+
+## 🚧 Limitações
+
+- Indicadores são médias por conjunto; uma rua ou um bairro pode ter situação
+  bem diferente.
+- A estação meteorológica pode ficar a dezenas de quilômetros do município, e
+  as estações têm períodos sem medição. A página de cada município mostra as
+  estações usadas e a distância.
+- O mapa por município é uma aproximação: municípios que dividem os mesmos
+  conjuntos aparecem com valores iguais.
+- Os limiares de clima severo não são uma definição oficial.
+- Os arquivos de interrupções anteriores a 2026 não informam o município; por
+  isso a análise é feita por conjunto, e a ligação entre município e conjunto
+  usa só as interrupções de 2026 em diante.
+- Os dados do ano corrente são parciais e podem ser revisados.
+- Alguns registros de interrupção têm duração de semanas ou meses e são
+  mantidos como publicados.
+- A licença de uso dos dados históricos do INMET não está explícita no portal e
+  precisa ser confirmada antes da publicação.
+- Os números são calculados por um programa a partir dos arquivos publicados e podem conter erros. Em caso de divergência, vale a fonte original.
 
 ## 🧰 Tecnologias
 
@@ -102,7 +162,9 @@ Os dados em si pertencem às suas fontes oficiais e seguem as condições de cad
 
 ## ⚠️ Aviso
 
-Este é um projeto **independente e não oficial**. Não tem vínculo com a ANEEL, o INMET, o IBGE nem com qualquer distribuidora de energia.
+Este é um projeto **independente e não oficial**. Não tem vínculo com a ANEEL, o INMET, o IBGE nem com qualquer distribuidora de energia. Os nomes das distribuidoras aparecem só para identificar a quem os dados oficiais se referem.
+
+Os números são calculados a partir de dados abertos e podem conter erros; em caso de dúvida, vale a fonte original. Encontrou um erro? Abra uma [issue](https://github.com/jeanmira/caiualuz/issues) e ele será corrigido.
 
 ## 👤 Autor
 
