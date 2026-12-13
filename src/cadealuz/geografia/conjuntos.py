@@ -8,6 +8,7 @@ de DEC e FEC.
 
 import json
 import zipfile
+from collections.abc import Collection, Sequence
 from datetime import date
 from pathlib import Path, PurePosixPath
 
@@ -31,28 +32,51 @@ CASAS_DECIMAIS_DAS_COORDENADAS = 4
 
 
 def extrair_malha_dos_conjuntos(
-    caminho_da_base_compactada: Path, destino: Path, data_base: date | None = None
+    caminhos_das_bases_compactadas: Sequence[Path],
+    destino: Path,
+    data_base: date | None = None,
+    codigos_de_interesse: Collection[int] | None = None,
 ) -> Path:
-    """Grava em GeoJSON o contorno simplificado de cada conjunto elétrico.
+    """Grava em GeoJSON o contorno simplificado dos conjuntos elétricos de várias bases.
 
-    A base usa o sistema de coordenadas SIRGAS 2000, que na escala de um mapa
-    coincide com o WGS 84 esperado pelo GeoJSON (a diferença é menor que um
-    metro); por isso as coordenadas são gravadas sem conversão.
+    As bases usam o sistema de coordenadas SIRGAS 2000, que na escala de um
+    mapa coincide com o WGS 84 esperado pelo GeoJSON (a diferença é menor que
+    um metro); por isso as coordenadas são gravadas sem conversão.
 
     Args:
-        caminho_da_base_compactada: arquivo ZIP com a base geográfica.
+        caminhos_das_bases_compactadas: arquivos ZIP, um por distribuidora.
         destino: arquivo GeoJSON de saída.
-        data_base: data a que a base se refere, registrada no arquivo.
+        data_base: data a que as bases se referem, registrada no arquivo.
+        codigos_de_interesse: se informado, só estes conjuntos são gravados
+            (as distribuidoras que atuam em vários estados têm conjuntos fora
+            do estado analisado).
 
     Raises:
-        ValueError: se o arquivo não for uma base com a camada de conjuntos.
+        ValueError: se algum arquivo não for uma base com a camada de conjuntos.
     """
+    conjunto_por_codigo: dict[int, dict] = {}
+    for caminho in caminhos_das_bases_compactadas:
+        for conjunto in _extrair_conjuntos_de_uma_base(caminho):
+            codigo = conjunto["properties"]["codigo_do_conjunto"]
+            if codigos_de_interesse is None or codigo in codigos_de_interesse:
+                conjunto_por_codigo.setdefault(codigo, conjunto)
+    malha = {
+        "type": "FeatureCollection",
+        "data_base": data_base.isoformat() if data_base else None,
+        "features": [conjunto_por_codigo[codigo] for codigo in sorted(conjunto_por_codigo)],
+    }
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(json.dumps(malha, ensure_ascii=False), encoding="utf-8")
+    return destino
+
+
+def _extrair_conjuntos_de_uma_base(caminho_da_base_compactada: Path) -> list[dict]:
     codigos, nomes, contornos = _ler_camada_dos_conjuntos(caminho_da_base_compactada)
     contornos = shapely.simplify(
         contornos, TOLERANCIA_DA_SIMPLIFICACAO_EM_GRAUS, preserve_topology=True
     )
     contornos = shapely.set_precision(contornos, PRECISAO_DAS_COORDENADAS_EM_GRAUS)
-    conjuntos = [
+    return [
         {
             "type": "Feature",
             "properties": {
@@ -61,18 +85,8 @@ def extrair_malha_dos_conjuntos(
             },
             "geometry": _converter_em_multipoligono(contorno),
         }
-        for codigo, nome, contorno in sorted(
-            zip(codigos, nomes, contornos, strict=True), key=lambda conjunto: int(conjunto[0])
-        )
+        for codigo, nome, contorno in zip(codigos, nomes, contornos, strict=True)
     ]
-    malha = {
-        "type": "FeatureCollection",
-        "data_base": data_base.isoformat() if data_base else None,
-        "features": conjuntos,
-    }
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    destino.write_text(json.dumps(malha, ensure_ascii=False), encoding="utf-8")
-    return destino
 
 
 def _ler_camada_dos_conjuntos(

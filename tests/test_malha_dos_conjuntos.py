@@ -52,7 +52,7 @@ def test_extrai_um_poligono_por_conjunto_com_codigo_e_nome(tmp_path: Path) -> No
     arquivo_compactado = compactar_base_geografica(tmp_path)
 
     destino = extrair_malha_dos_conjuntos(
-        arquivo_compactado, tmp_path / "saida" / "malha_dos_conjuntos.geojson"
+        [arquivo_compactado], tmp_path / "saida" / "malha_dos_conjuntos.geojson"
     )
 
     malha = json.loads(destino.read_text(encoding="utf-8"))
@@ -67,11 +67,23 @@ def test_extrai_um_poligono_por_conjunto_com_codigo_e_nome(tmp_path: Path) -> No
 def test_coordenadas_sao_arredondadas_para_o_arquivo_ficar_pequeno(tmp_path: Path) -> None:
     arquivo_compactado = compactar_base_geografica(tmp_path)
 
-    destino = extrair_malha_dos_conjuntos(arquivo_compactado, tmp_path / "malha.geojson")
+    destino = extrair_malha_dos_conjuntos([arquivo_compactado], tmp_path / "malha.geojson")
 
     malha = json.loads(destino.read_text(encoding="utf-8"))
     longitudes = {ponto[0] for ponto in malha["features"][0]["geometry"]["coordinates"][0][0]}
     assert min(longitudes) == -53.8123
+
+
+def test_junta_os_conjuntos_de_varias_bases_sem_repetir(tmp_path: Path) -> None:
+    primeira_base = compactar_base_geografica(tmp_path / "primeira")
+    segunda_base = compactar_base_geografica(tmp_path / "segunda")
+
+    destino = extrair_malha_dos_conjuntos(
+        [primeira_base, segunda_base], tmp_path / "malha.geojson", codigos_de_interesse={15968}
+    )
+
+    malha = json.loads(destino.read_text(encoding="utf-8"))
+    assert [c["properties"]["codigo_do_conjunto"] for c in malha["features"]] == [15968]
 
 
 def test_arquivo_que_nao_e_uma_base_geografica_gera_erro_claro(tmp_path: Path) -> None:
@@ -79,7 +91,7 @@ def test_arquivo_que_nao_e_uma_base_geografica_gera_erro_claro(tmp_path: Path) -
     arquivo_invalido.write_bytes(b"isto nao e um zip")
 
     with pytest.raises(ValueError, match=r"base\.zip"):
-        extrair_malha_dos_conjuntos(arquivo_invalido, tmp_path / "malha.geojson")
+        extrair_malha_dos_conjuntos([arquivo_invalido], tmp_path / "malha.geojson")
 
 
 def test_configuracao_informa_qual_base_geografica_baixar(
@@ -87,8 +99,10 @@ def test_configuracao_informa_qual_base_geografica_baixar(
 ) -> None:
     configuracao = carregar_configuracao(caminho_da_configuracao_do_projeto)
 
-    base = configuracao.base_geografica
+    base = configuracao.bases_geograficas[0]
+    assert base.sigla_da_distribuidora == "COPEL-DIS"
     assert base.data_base.isoformat() == "2025-12-31"
+    assert len(configuracao.bases_geograficas) == len(configuracao.distribuidoras)
     assert aneel.endereco_da_base_geografica(base.identificador_do_arquivo).endswith(
         f"/content/items/{base.identificador_do_arquivo}/data"
     )
@@ -125,4 +139,5 @@ def test_comando_conjuntos_baixa_a_base_e_grava_a_malha(
         (tmp_path / "processed" / "malha_dos_conjuntos.geojson").read_text(encoding="utf-8")
     )
     assert malha["data_base"] == "2025-12-31"
-    assert len(malha["features"]) == 2
+    # As cinco bases da configuração recebem a mesma cópia; conjunto repetido entra uma vez.
+    assert [c["properties"]["codigo_do_conjunto"] for c in malha["features"]] == [15928, 15968]

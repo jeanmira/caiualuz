@@ -45,7 +45,8 @@ distancia_maxima_em_quilometros = 100.0
 limiares_de_chuva_em_milimetros_por_dia = [30.0, 40.0, 50.0]
 limiares_de_rajada_em_quilometros_por_hora = [50.0, 60.0, 70.0]
 
-[base_geografica_da_distribuidora]
+[[bases_geograficas]]
+sigla_da_distribuidora = "COPEL-DIS"
 identificador_do_arquivo = "5b9890585186452c8e78dfac89bf9519"
 data_base = 2025-12-31
 """

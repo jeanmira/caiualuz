@@ -78,12 +78,33 @@ distancia_maxima_em_quilometros = 100.0
 limiares_de_chuva_em_milimetros_por_dia = [30.0, 40.0, 50.0]
 limiares_de_rajada_em_quilometros_por_hora = [50.0, 60.0, 70.0]
 
-[base_geografica_da_distribuidora]
-# Arquivo da Base de Dados Geográfica da Distribuidora (BDGD) publicado pela
-# ANEEL, de onde sai o contorno dos conjuntos elétricos. A ANEEL publica um
-# arquivo novo por ano; para atualizar, procure a distribuidora em
-# https://dadosabertos-aneel.opendata.arcgis.com e copie o identificador que
-# aparece no endereço da página do arquivo. Depois execute
+# Arquivos da Base de Dados Geográfica da Distribuidora (BDGD) publicados pela
+# ANEEL, de onde sai o contorno dos conjuntos elétricos: um por distribuidora.
+# A ANEEL publica arquivos novos a cada ano; para atualizar, procure a
+# distribuidora em https://dadosabertos-aneel.opendata.arcgis.com e copie o
+# identificador que aparece no endereço da página do arquivo. Depois execute
 # "python -m cadealuz conjuntos".
+[[bases_geograficas]]
+sigla_da_distribuidora = "COPEL-DIS"
 identificador_do_arquivo = "5b9890585186452c8e78dfac89bf9519"
+data_base = 2025-12-31
+
+[[bases_geograficas]]
+sigla_da_distribuidora = "COCEL"
+identificador_do_arquivo = "082e3f3526254aafbca5ac8ade674e02"
+data_base = 2025-12-31
+
+[[bases_geograficas]]
+sigla_da_distribuidora = "ESS"
+identificador_do_arquivo = "98af349591824f7fa42662bbda161b90"
+data_base = 2025-12-31
+
+[[bases_geograficas]]
+sigla_da_distribuidora = "CPFL JAGUARI"
+identificador_do_arquivo = "27d4c45e0074491d94bf6a911b286f84"
+data_base = 2025-12-31
+
+[[bases_geograficas]]
+sigla_da_distribuidora = "PACTO ENERGIA PR"
+identificador_do_arquivo = "cd6c8ecb86c2427493cf4a0d129c2eb4"
 data_base = 2025-12-31
