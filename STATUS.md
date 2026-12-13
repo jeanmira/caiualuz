@@ -232,7 +232,8 @@ ampliado, o foco do teclado podia ir para um município fora da vista.
 4. **Página "Seus direitos":** os links da Copel estão identificados como tal;
    para as outras distribuidoras o texto remete aos canais próprios de cada
    uma, sem links, porque não os conferi um a um.
-5. **Titular do `LICENSE`:** segue "Contribuidores do projeto cadealuz".
+5. **Nome do projeto:** o repositório e o README dizem "Caiu a Luz"; o site e o
+   pacote Python ainda dizem "Cadê a luz?" e `cadealuz`. Não renomeei.
 
 ## Histórico
 
