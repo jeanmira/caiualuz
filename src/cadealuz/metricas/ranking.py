@@ -31,3 +31,28 @@ def montar_ranking(indicadores_anuais: pd.DataFrame, ano: int) -> pd.DataFrame:
     tem_razao = ranking["razao_de_dec"].notna()
     ranking["posicao"] = (tem_razao.cumsum()).where(tem_razao).astype("Int64")
     return ranking
+
+
+def contar_conjuntos_acima_do_limite_por_ano(indicadores_anuais: pd.DataFrame) -> pd.DataFrame:
+    """Conta, em cada ano, quantos conjuntos ficaram acima do limite de DEC e de FEC.
+
+    Só entram conjuntos com limite publicado no ano. ``ano_completo`` indica se
+    os conjuntos têm os 12 meses; em ano parcial a contagem tende a ser menor,
+    porque o apurado ainda está acumulando.
+    """
+    com_limite = indicadores_anuais[indicadores_anuais["razao_de_dec"].notna()]
+    por_ano = com_limite.groupby("ano")
+    contagem = pd.DataFrame(
+        {
+            "conjuntos_com_limite": por_ano.size(),
+            "acima_do_limite_de_dec": por_ano["razao_de_dec"].agg(_contar_acima_de_um),
+            "acima_do_limite_de_fec": por_ano["razao_de_fec"].agg(_contar_acima_de_um),
+            "ano_completo": por_ano["ano_completo"].all(),
+        }
+    )
+    return contagem.reset_index()
+
+
+def _contar_acima_de_um(razoes: pd.Series) -> int:
+    """Razão maior que 1 significa apurado maior que o limite."""
+    return int((razoes > 1).sum())

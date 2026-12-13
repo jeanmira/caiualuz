@@ -5,6 +5,7 @@ O portal usa o CKAN: cada "conjunto de dados" tem uma lista de "recursos"
 então o endereço é sempre descoberto pelo nome do recurso, na hora do download.
 """
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
@@ -12,6 +13,8 @@ from urllib.parse import urlparse
 import requests
 
 from cadealuz.download.cliente_http import baixar_arquivo, buscar_json
+
+registro = logging.getLogger(__name__)
 
 ENDERECO_DA_CONSULTA_DE_CONJUNTO = "https://dadosabertos.aneel.gov.br/api/3/action/package_show"
 
@@ -111,11 +114,31 @@ def baixar_fontes_da_aneel(
     caminhos_baixados: list[Path] = []
     for identificador_do_conjunto, nomes_dos_recursos in recursos_por_conjunto.items():
         recursos_publicados = listar_recursos(sessao, identificador_do_conjunto)
+        if identificador_do_conjunto == CONJUNTO_DE_INTERRUPCOES:
+            nomes_dos_recursos = _descartar_ano_em_curso_ainda_nao_publicado(
+                nomes_dos_recursos, recursos_publicados
+            )
         for nome_do_recurso in nomes_dos_recursos:
             recurso = escolher_recurso(recursos_publicados, nome_do_recurso)
             destino = pasta_de_destino / _nome_do_arquivo_local(recurso)
             caminhos_baixados.append(baixar_arquivo(sessao, recurso.endereco, destino))
     return caminhos_baixados
+
+
+def _descartar_ano_em_curso_ainda_nao_publicado(
+    nomes_dos_recursos: list[str], recursos_publicados: list[RecursoRemoto]
+) -> list[str]:
+    """Retira da lista o arquivo do último ano, se a ANEEL ainda não o publicou.
+
+    No início de cada ano o arquivo de interrupções do ano corrente ainda não
+    existe. Isso é esperado e não deve interromper a atualização; já a falta de
+    um ano anterior continua sendo erro.
+    """
+    nomes_publicados = {recurso.nome for recurso in recursos_publicados}
+    if nomes_dos_recursos and nomes_dos_recursos[-1] not in nomes_publicados:
+        registro.warning("Ainda não publicado, seguindo sem ele: %s", nomes_dos_recursos[-1])
+        return nomes_dos_recursos[:-1]
+    return nomes_dos_recursos
 
 
 def _nome_do_arquivo_local(recurso: RecursoRemoto) -> str:
