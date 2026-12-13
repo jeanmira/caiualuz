@@ -21,6 +21,48 @@ export PATH=$HOME/.nvm/versions/node/v22.24.0/bin:$PATH   # veja "Node 22" abaix
 cd site && npm ci && npm run build && npm run preview     # http://localhost:4321
 ```
 
+## Segunda rodada da revisão jurídica e publicação (13/12/2026)
+
+Enviado ao GitHub (`origin/main`). Último commit de código enviado:
+`eb5bc8b`. Sem force push e sem reescrever histórico.
+
+- **Autos de infração:** só os lavrados pela ANEEL contra distribuidoras que
+  atuam somente no Paraná (Copel Distribuição, Cocel, Pacto Energia PR): 7
+  autos, antes 12. Saíram os 5 da agência de São Paulo. Como o arquivo não
+  informa o estado de cada auto, também não entra nenhum auto da Energisa
+  Sul-Sudeste nem da CPFL Santa Cruz (configurável em `config/projeto.toml`:
+  `atua_somente_no_estado` e `[autos_de_infracao]`). Mudança registrada na
+  página de correções.
+- **ODbL:** `LICENSE-DATA.md` põe os dados derivados da ANEEL sob ODbL 1.0, com
+  o crédito; README e metodologia separam essa licença da do código (PolyForm
+  Noncommercial). Todo gráfico com dados da ANEEL e o rodapé de todas as
+  páginas trazem "Contém dados da ANEEL, disponibilizados sob a licença ODbL
+  1.0"; o verificador do site recusa página ou figura sem o aviso. Os rascunhos
+  de venda dizem que se vende o relatório pronto, não a base.
+- **INMET:** a frase "o uso e aplicação desses dados é de responsabilidade do
+  usuário" foi conferida na notícia do INMET de 26/06/2024 e citada com link
+  na metodologia, no README e no LICENSE-DATA.md.
+- **Contato:** issues do GitHub, prazo de 10 dias úteis, e o campo
+  `EMAIL_DE_CONTATO` (vazio) em `site/src/configuracao_do_site.ts`.
+- **Verificação:** 202 testes do pipeline, 22 de regras do mapa, 23 do site e
+  do navegador; `npm run verificar` com 407 páginas sem problemas. "ARSESP" só
+  aparece no código do filtro, nos testes dele e na revisão jurídica; "167
+  conjuntos" só na descrição do erro antigo, no STATUS e na revisão jurídica.
+- **No GitHub:** a frase da página inicial está corrigida no código-fonte
+  (`site/src/pages/index.astro` calcula "35 dos 167" na construção do site; o
+  número aparece no site construído, que ainda não está publicado), e
+  `data/processed/distribuidoras.json` não tem autos de outros estados.
+
+**Depende de você:**
+
+1. Publicar o site (o workflow de publicação continua desligado).
+2. Criar um e-mail do projeto, se quiser, e preencher `EMAIL_DE_CONTATO`.
+3. Conferir os termos de uso do IBGE (o portal bloqueou o acesso automatizado).
+4. Levar a um advogado a lista do fim do `LEGAL_REVIEW.md`, agora com a questão
+   da ODbL.
+5. As verificações pessoais da seção 6 do `LEGAL_REVIEW.md` (contrato de
+   trabalho, formalização, INPI).
+
 ## Revisão jurídica (13/12/2026)
 
 Detalhes em [LEGAL_REVIEW.md](LEGAL_REVIEW.md). Resumo:
