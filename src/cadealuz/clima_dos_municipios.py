@@ -37,7 +37,7 @@ class ClimaDosMunicipios:
         if codigos_das_estacoes not in self._clima_combinado:
             self._clima_combinado[codigos_das_estacoes] = combinar_clima_das_estacoes(
                 [(codigo, self._clima_por_estacao[codigo]) for codigo in codigos_das_estacoes],
-                self._limiares.minimo_de_horas_medidas_por_dia,
+                self._limiares,
             )
         return self._clima_combinado[codigos_das_estacoes]
 

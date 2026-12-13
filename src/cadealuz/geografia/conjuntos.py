@@ -7,8 +7,9 @@ de DEC e FEC.
 """
 
 import json
+import logging
 import zipfile
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from datetime import date
 from pathlib import Path, PurePosixPath
 
@@ -18,6 +19,8 @@ import pyogrio.raw
 import shapely
 
 from cadealuz.limpeza.textos import padronizar_nome_proprio
+
+registro = logging.getLogger(__name__)
 
 EXTENSAO_DA_BASE = ".gdb"
 CAMADA_DOS_CONJUNTOS = "CONJ"
@@ -78,17 +81,34 @@ def _extrair_conjuntos_de_uma_base(caminho_da_base_compactada: Path) -> list[dic
         contornos, TOLERANCIA_DA_SIMPLIFICACAO_EM_GRAUS, preserve_topology=True
     )
     contornos = shapely.set_precision(contornos, PRECISAO_DAS_COORDENADAS_EM_GRAUS)
-    return [
-        {
-            "type": "Feature",
-            "properties": {
-                "codigo_do_conjunto": int(codigo),
-                "nome_do_conjunto": padronizar_nome_proprio(str(nome)),
-            },
-            "geometry": _converter_em_multipoligono(contorno),
-        }
-        for codigo, nome, contorno in zip(codigos, nomes, contornos, strict=True)
-    ]
+    return montar_conjuntos(codigos, nomes, contornos)
+
+
+def montar_conjuntos(
+    codigos: Iterable[int], nomes: Iterable[str], contornos: Iterable[shapely.Geometry | None]
+) -> list[dict]:
+    """Monta um registro do GeoJSON para cada conjunto que tem contorno.
+
+    Um conjunto pode vir sem geometria na base, ou com uma área tão pequena
+    que some na simplificação. Esses ficam de fora, com um aviso, em vez de
+    derrubar a extração inteira.
+    """
+    conjuntos = []
+    for codigo, nome, contorno in zip(codigos, nomes, contornos, strict=True):
+        if contorno is None or contorno.is_empty:
+            registro.warning("Conjunto %d sem contorno na base geográfica.", int(codigo))
+            continue
+        conjuntos.append(
+            {
+                "type": "Feature",
+                "properties": {
+                    "codigo_do_conjunto": int(codigo),
+                    "nome_do_conjunto": padronizar_nome_proprio(str(nome)),
+                },
+                "geometry": _converter_em_multipoligono(contorno),
+            }
+        )
+    return conjuntos
 
 
 def _ler_camada_dos_conjuntos(
