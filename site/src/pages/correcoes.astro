@@ -3,7 +3,11 @@
  * Política de correções: como pedir uma correção, em quanto tempo há resposta
  * e o registro público do que já foi corrigido.
  */
-import { ENDERECO_PARA_CONTATO, PRAZO_DE_RESPOSTA_EM_DIAS_UTEIS } from "../configuracao_do_site";
+import {
+  EMAIL_DE_CONTATO,
+  ENDERECO_PARA_CONTATO,
+  PRAZO_DE_RESPOSTA_EM_DIAS_UTEIS,
+} from "../configuracao_do_site";
 import { REGISTRO_DE_CORRECOES } from "../dados/correcoes";
 import { formatarData } from "../formatacao";
 import Pagina from "../layouts/Pagina.astro";
@@ -30,6 +34,14 @@ const correcoesDaMaisRecente = REGISTRO_DE_CORRECOES.toSorted((primeira, segunda
       Abra um pedido no <a href={ENDERECO_PARA_CONTATO} rel="noopener">canal público do projeto</a>
       (é preciso uma conta gratuita no GitHub). Diga a página, o número ou o trecho e, se puder, a
       fonte que mostra o valor correto.
+      {
+        EMAIL_DE_CONTATO && (
+          <>
+            {" "}
+            Também é possível escrever para <a href={`mailto:${EMAIL_DE_CONTATO}`}>{EMAIL_DE_CONTATO}</a>.
+          </>
+        )
+      }
     </li>
     <li>
       O pedido recebe uma primeira resposta em até {PRAZO_DE_RESPOSTA_EM_DIAS_UTEIS} dias úteis.

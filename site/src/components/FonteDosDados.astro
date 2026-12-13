@@ -3,6 +3,7 @@
  * Linha "Fonte" exibida abaixo de cada gráfico ou tabela, com o endereço
  * oficial dos dados e a data em que a fonte foi atualizada.
  */
+import { AVISO_DA_LICENCA_DA_ANEEL, ENDERECO_DA_LICENCA_ODBL } from "../configuracao_do_site";
 import { carregarMetadados } from "../dados/carregar";
 import type { Fonte } from "../dados/fontes";
 import { formatarData } from "../formatacao";
@@ -13,6 +14,8 @@ interface Props {
 
 const { fontes } = Astro.props;
 const metadados = carregarMetadados();
+// A ODbL pede o aviso em toda obra produzida com a base de dados da ANEEL.
+const usaDadosDaAneel = fontes.some((fonte) => fonte.nome.startsWith("ANEEL"));
 
 function descreverAtualizacao(fonte: Fonte): string {
   if (!fonte.chaveDaAtualizacao) return "";
@@ -32,4 +35,12 @@ function descreverAtualizacao(fonte: Fonte): string {
       </>
     ))
   }. Cálculo próprio; veja a metodologia.
+  {
+    usaDadosDaAneel && (
+      <>
+        {" "}
+        <a href={ENDERECO_DA_LICENCA_ODBL} rel="noopener license">{AVISO_DA_LICENCA_DA_ANEEL}</a>
+      </>
+    )
+  }
 </p>

@@ -15,6 +15,7 @@ const PASTA_DO_SITE = path.resolve("dist");
 // Mesmo caminho base usado na construção (por exemplo "/repositorio/" no GitHub Pages).
 const CAMINHO_BASE = (process.env.CAMINHO_BASE ?? "/").replace(/\/$/, "");
 const TRECHO_DO_AVISO = "Este site é independente e não oficial";
+const AVISO_DA_LICENCA_DA_ANEEL = "Contém dados da ANEEL, disponibilizados sob a licença ODbL 1.0.";
 // Toda página leva às páginas de correções, termos e privacidade.
 const PAGINAS_LEGAIS = ["correcoes/", "termos/", "privacidade/"];
 const ARQUIVOS_DO_MAPA = ["mapa/dados.json", "mapa/conjuntos.json"];
@@ -63,6 +64,7 @@ function verificarPagina(caminho) {
   const conteudo = readFileSync(caminho, "utf-8");
   const problemas = [];
   if (!conteudo.includes(TRECHO_DO_AVISO)) problemas.push("sem o aviso de independência");
+  if (!conteudo.includes(AVISO_DA_LICENCA_DA_ANEEL)) problemas.push("sem o aviso da licença ODbL");
   for (const paginaLegal of PAGINAS_LEGAIS) {
     if (!conteudo.includes(`href="${CAMINHO_BASE}/${paginaLegal}"`)) {
       problemas.push(`sem link para /${paginaLegal}`);
@@ -74,6 +76,9 @@ function verificarPagina(caminho) {
   for (const figura of conteudo.match(/<figure[\s\S]*?<\/figure>/g) ?? []) {
     if (!/class="fonte[\s\S]*?dados de \d{2}\/\d{2}\/\d{4}/.test(figura)) {
       problemas.push("figura sem fonte ou sem data de atualização");
+    }
+    if (figura.includes(">ANEEL, ") && !figura.includes(AVISO_DA_LICENCA_DA_ANEEL)) {
+      problemas.push("figura com dados da ANEEL sem o aviso da licença ODbL");
     }
   }
   for (const [, endereco] of conteudo.matchAll(/href="(\/[^"#]*)(?:#[^"]*)?"/g)) {
