@@ -204,7 +204,8 @@ parâmetro, e nos testes as respostas são simuladas.
 ### Fase 3 — Junção (`src/cadealuz/juncao/`)
 - `classificacao_do_dia.py` e `interrupcoes_com_clima.py`.
 - Testes: valor exatamente no limiar conta como severo; chuva sem vento conta;
-  dia com poucas horas medidas fica "sem dado" mesmo com chuva alta; interrupção
+  dia com poucas horas medidas fica "sem dado", a não ser que as horas medidas já
+  alcancem um dos limiares (aí é severo); interrupção
   que cruza a meia-noite conta no dia de início; interrupção fora do período do
   clima fica "sem dado" e não some.
 
