@@ -2,14 +2,37 @@
 # Tudo o que é escolha do projeto (e não dado oficial) fica neste arquivo,
 # para que possa ser revisto e alterado sem mexer no código.
 
-[distribuidora]
-# Identificação usada nos arquivos da ANEEL.
+# Distribuidoras analisadas: todas as que têm concessão no estado, com a sigla
+# e o CNPJ usados nos arquivos da ANEEL. De cada uma entram só os conjuntos
+# elétricos que atendem algum município do estado.
+[[distribuidoras]]
 sigla = "COPEL-DIS"
+nome = "Copel Distribuição"
 cnpj = "04368898000106"
 
+[[distribuidoras]]
+sigla = "COCEL"
+nome = "Cocel (Companhia Campolarguense de Energia)"
+cnpj = "75805895000130"
+
+[[distribuidoras]]
+sigla = "ESS"
+nome = "Energisa Sul-Sudeste"
+cnpj = "07282377000120"
+
+[[distribuidoras]]
+sigla = "CPFL JAGUARI"
+nome = "CPFL Santa Cruz (registrada na ANEEL com a sigla CPFL Jaguari)"
+cnpj = "53859112000169"
+
+[[distribuidoras]]
+sigla = "PACTO ENERGIA PR"
+nome = "Pacto Energia PR"
+cnpj = "79850574000109"
+
 [abrangencia]
-# Todos os municípios deste estado com unidades consumidoras da distribuidora
-# ganham uma página. Os dois primeiros dígitos do código de município do IBGE
+# Todos os municípios deste estado com interrupções registradas por alguma das
+# distribuidoras acima ganham uma página. Os dois primeiros dígitos do código de município do IBGE
 # são o código do estado.
 sigla_da_unidade_federativa = "PR"
 codigo_ibge_da_unidade_federativa = "41"

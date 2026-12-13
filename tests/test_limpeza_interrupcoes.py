@@ -10,7 +10,7 @@ from cadealuz.limpeza.interrupcoes import (
     EsquemaDesconhecido,
     descompactar_interrupcoes,
     identificar_esquema,
-    ler_interrupcoes_da_distribuidora,
+    ler_interrupcoes_das_distribuidoras,
     padronizar_interrupcoes,
 )
 
@@ -128,7 +128,7 @@ def test_le_do_arquivo_todos_os_conjuntos_da_distribuidora(
     caminho = tmp_path / "interrupcoes.parquet"
     tabela_bruta.to_parquet(caminho)
 
-    interrupcoes = ler_interrupcoes_da_distribuidora(caminho, amostras.CNPJ_DA_DISTRIBUIDORA)
+    interrupcoes = ler_interrupcoes_das_distribuidoras(caminho, amostras.CNPJS_DAS_DISTRIBUIDORAS)
 
     assert set(interrupcoes["codigo_do_conjunto"]) == {15928, 15968}
     assert len(interrupcoes) == 4
@@ -137,7 +137,7 @@ def test_le_do_arquivo_todos_os_conjuntos_da_distribuidora(
 def test_tabela_compactada_volta_a_ter_textos_comuns(tmp_path: Path) -> None:
     caminho = tmp_path / "interrupcoes.parquet"
     amostras.interrupcoes_brutas_ate_2025().to_parquet(caminho)
-    compactada = ler_interrupcoes_da_distribuidora(caminho, amostras.CNPJ_DA_DISTRIBUIDORA)
+    compactada = ler_interrupcoes_das_distribuidoras(caminho, amostras.CNPJS_DAS_DISTRIBUIDORAS)
 
     descompactada = descompactar_interrupcoes(compactada)
 

@@ -5,6 +5,7 @@ de 400 MB, então o filtro pela distribuidora é feito pelo DuckDB durante a
 leitura, sem carregar o arquivo inteiro na memória.
 """
 
+from collections.abc import Collection
 from pathlib import Path
 
 import duckdb
@@ -33,20 +34,20 @@ def ler_csv_da_aneel(caminho: Path) -> pd.DataFrame:
     raise ValueError(f"Não foi possível ler {caminho.name} em UTF-8 nem em Latin-1.")
 
 
-def ler_parquet_da_distribuidora(
-    caminho: Path, coluna_do_cnpj: str, cnpj_numerico: int
+def ler_parquet_das_distribuidoras(
+    caminho: Path, coluna_do_cnpj: str, cnpjs_numericos: Collection[int]
 ) -> pd.DataFrame:
-    """Lê de um Parquet da ANEEL somente as linhas de uma distribuidora.
+    """Lê de um Parquet da ANEEL somente as linhas das distribuidoras pedidas.
 
     Args:
         caminho: arquivo Parquet.
         coluna_do_cnpj: nome da coluna com o CNPJ (muda de um arquivo para outro).
-        cnpj_numerico: CNPJ como número, sem o zero inicial.
+        cnpjs_numericos: CNPJs como números, sem o zero inicial.
     """
     # TRY_CAST aceita os dois formatos em que o CNPJ aparece: número
     # (4368898000106) ou texto com zero inicial ("04368898000106").
-    condicao = f"TRY_CAST({_entre_aspas(coluna_do_cnpj)} AS BIGINT) = $cnpj"
-    parametros: dict[str, object] = {"caminho": str(caminho), "cnpj": cnpj_numerico}
+    condicao = f"list_contains($cnpjs, TRY_CAST({_entre_aspas(coluna_do_cnpj)} AS BIGINT))"
+    parametros: dict[str, object] = {"caminho": str(caminho), "cnpjs": list(cnpjs_numericos)}
     # Os nomes de coluna vêm de constantes do próprio código e passam por
     # _entre_aspas; os valores vão como parâmetros. Nada digitado por terceiros
     # entra no texto da consulta.

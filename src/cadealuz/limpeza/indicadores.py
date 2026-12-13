@@ -5,16 +5,18 @@ O mesmo formato de arquivo é usado pela ANEEL para os indicadores apurados
 deste módulo servem aos dois.
 """
 
+from collections.abc import Collection
 from pathlib import Path
 
 import pandas as pd
 
-from cadealuz.limpeza.arquivos_da_aneel import ler_parquet_da_distribuidora
+from cadealuz.limpeza.arquivos_da_aneel import ler_parquet_das_distribuidoras
 from cadealuz.limpeza.textos import padronizar_nome_proprio
 
 COLUNA_DO_CNPJ = "NumCNPJ"
 
 NOMES_PADRONIZADOS_DAS_COLUNAS = {
+    COLUNA_DO_CNPJ: "cnpj_da_distribuidora",
     "IdeConjUndConsumidoras": "codigo_do_conjunto",
     "DscConjUndConsumidoras": "nome_do_conjunto",
     "SigIndicador": "indicador",
@@ -28,9 +30,11 @@ NOMES_PADRONIZADOS_DAS_COLUNAS = {
 COLUNAS_QUE_IDENTIFICAM_UM_VALOR = ["codigo_do_conjunto", "indicador", "ano", "mes"]
 
 
-def ler_indicadores_da_distribuidora(caminho: Path, cnpj_numerico: int) -> pd.DataFrame:
-    """Lê e padroniza os indicadores mensais de uma distribuidora."""
-    tabela_bruta = ler_parquet_da_distribuidora(caminho, COLUNA_DO_CNPJ, cnpj_numerico)
+def ler_indicadores_das_distribuidoras(
+    caminho: Path, cnpjs_numericos: Collection[int]
+) -> pd.DataFrame:
+    """Lê e padroniza os indicadores mensais das distribuidoras pedidas."""
+    tabela_bruta = ler_parquet_das_distribuidoras(caminho, COLUNA_DO_CNPJ, cnpjs_numericos)
     return padronizar_indicadores(tabela_bruta)
 
 
@@ -45,7 +49,13 @@ def padronizar_indicadores(tabela_bruta: pd.DataFrame) -> pd.DataFrame:
         columns=NOMES_PADRONIZADOS_DAS_COLUNAS
     )
     tabela = tabela.astype(
-        {"codigo_do_conjunto": "int64", "ano": "int64", "mes": "int64", "valor": "float64"}
+        {
+            "cnpj_da_distribuidora": "int64",
+            "codigo_do_conjunto": "int64",
+            "ano": "int64",
+            "mes": "int64",
+            "valor": "float64",
+        }
     )
     tabela["indicador"] = tabela["indicador"].str.strip()
     tabela["nome_do_conjunto"] = tabela["nome_do_conjunto"].map(

@@ -9,9 +9,15 @@ from cadealuz.configuracao import carregar_configuracao
 pytestmark = pytest.mark.unit
 
 CONFIGURACAO_VALIDA = """
-[distribuidora]
+[[distribuidoras]]
 sigla = "COPEL-DIS"
+nome = "Copel Distribuição"
 cnpj = "04368898000106"
+
+[[distribuidoras]]
+sigla = "COCEL"
+nome = "Cocel"
+cnpj = "75805895000130"
 
 [abrangencia]
 sigla_da_unidade_federativa = "PR"
@@ -56,10 +62,22 @@ def test_carrega_o_arquivo_versionado_no_repositorio(
 ) -> None:
     configuracao = carregar_configuracao(caminho_da_configuracao_do_projeto)
 
-    assert configuracao.distribuidora.sigla == "COPEL-DIS"
+    assert configuracao.distribuidoras[0].sigla == "COPEL-DIS"
+    assert len(configuracao.distribuidoras) == 5
     assert configuracao.abrangencia.codigo_ibge_da_unidade_federativa == "41"
     assert configuracao.escolha_de_conjuntos.parcela_minima_das_interrupcoes == 0.8
     assert configuracao.escolha_de_estacoes.quantidade_maxima_por_municipio == 3
+
+
+def test_le_todas_as_distribuidoras_e_seus_cnpjs_numericos(tmp_path: Path) -> None:
+    configuracao = carregar_configuracao(gravar_configuracao(tmp_path, CONFIGURACAO_VALIDA))
+
+    assert [distribuidora.sigla for distribuidora in configuracao.distribuidoras] == [
+        "COPEL-DIS",
+        "COCEL",
+    ]
+    assert configuracao.cnpjs_numericos == (4368898000106, 75805895000130)
+    assert configuracao.sigla_por_cnpj_numerico[75805895000130] == "COCEL"
 
 
 def test_le_as_estacoes_definidas_a_mao_para_um_municipio(tmp_path: Path) -> None:
@@ -90,7 +108,7 @@ def test_le_os_limiares_de_clima(tmp_path: Path) -> None:
 def test_cnpj_numerico_descarta_o_zero_inicial(tmp_path: Path) -> None:
     caminho = gravar_configuracao(tmp_path, CONFIGURACAO_VALIDA)
 
-    distribuidora = carregar_configuracao(caminho).distribuidora
+    distribuidora = carregar_configuracao(caminho).distribuidoras[0]
 
     assert distribuidora.cnpj_numerico == 4368898000106
 
@@ -138,6 +156,7 @@ def test_arquivo_inexistente_gera_erro_claro(tmp_path: Path) -> None:
         ("data_base = 2025-12-31", 'data_base = "31/12/2025"', "data_base"),
         ('cnpj = "04368898000106"', "cnpj = 4368898000106", "aspas"),
         ('sigla = "COPEL-DIS"\n', "", "sigla"),
+        ('cnpj = "75805895000130"', 'cnpj = "04368898000106"', "repetido"),
     ],
 )  # fmt: skip
 def test_recusa_valores_invalidos_com_mensagem_que_cita_o_campo(

@@ -28,11 +28,11 @@ from cadealuz.juncao.conjuntos_principais import (
 )
 from cadealuz.leitura import (
     ClimaDeUmaEstacao,
-    InterrupcoesDaDistribuidora,
-    TabelasDaDistribuidora,
+    InterrupcoesDasDistribuidoras,
+    TabelasDasDistribuidoras,
     ler_clima_de_todas_as_estacoes,
     ler_interrupcoes_de_todos_os_anos,
-    ler_tabelas_da_distribuidora,
+    ler_tabelas_das_distribuidoras,
 )
 from cadealuz.limpeza.interrupcoes import descompactar_interrupcoes
 from cadealuz.metricas.clima import listar_dias_com_mais_interrupcoes, resumir_por_tipo_de_dia
@@ -90,8 +90,8 @@ class DadosDeEntrada:
     """Tudo o que foi lido dos arquivos brutos, pronto para montar as páginas."""
 
     configuracao: Configuracao
-    tabelas: TabelasDaDistribuidora
-    interrupcoes: InterrupcoesDaDistribuidora
+    tabelas: TabelasDasDistribuidoras
+    interrupcoes: InterrupcoesDasDistribuidoras
     # Interrupções separadas por conjunto elétrico, para montar cada município
     # sem percorrer a tabela inteira de novo.
     interrupcoes_por_conjunto: dict[int, pd.DataFrame]
@@ -119,8 +119,8 @@ def processar(
     arquivos_gravados = [
         gravar_json(_montar_ranking(dados.tabelas), pasta_processada / "ranking_de_conjuntos.json"),
         gravar_json(
-            _montar_dados_da_distribuidora(configuracao, dados.tabelas),
-            pasta_processada / "distribuidora.json",
+            _montar_dados_das_distribuidoras(configuracao, dados.tabelas),
+            pasta_processada / "distribuidoras.json",
         ),
         gravar_json(_montar_clima_do_estado(dados), pasta_processada / "clima_do_estado.json"),
     ]
@@ -149,8 +149,10 @@ def processar(
 
 
 def _ler_dados_de_entrada(configuracao: Configuracao, pasta_bruta: Path) -> DadosDeEntrada:
-    tabelas = ler_tabelas_da_distribuidora(configuracao, pasta_bruta)
-    interrupcoes = ler_interrupcoes_de_todos_os_anos(configuracao, pasta_bruta)
+    tabelas = ler_tabelas_das_distribuidoras(configuracao, pasta_bruta)
+    interrupcoes = ler_interrupcoes_de_todos_os_anos(
+        configuracao, pasta_bruta, tabelas.conjuntos_do_estado
+    )
     clima_por_estacao = ler_clima_de_todas_as_estacoes(pasta_bruta / "inmet" / "estacoes")
     parcelas_por_conjunto = calcular_parcela_de_cada_conjunto(interrupcoes.tabela)
     if parcelas_por_conjunto.empty:
@@ -188,22 +190,35 @@ def _ler_dados_de_entrada(configuracao: Configuracao, pasta_bruta: Path) -> Dado
     )
 
 
-def _montar_ranking(tabelas: TabelasDaDistribuidora) -> dict[str, Any]:
+def _montar_ranking(tabelas: TabelasDasDistribuidoras) -> dict[str, Any]:
     ano_de_referencia = ultimo_ano_completo(tabelas.indicadores_anuais)
     ranking = montar_ranking(tabelas.indicadores_anuais, ano_de_referencia)
     conjuntos = converter_tabela_em_registros(ranking[COLUNAS_DO_RANKING])
     for conjunto in conjuntos:
+        codigo_do_conjunto = conjunto["codigo_do_conjunto"]
         conjunto["municipios_atendidos"] = tabelas.municipios_por_conjunto.get(
-            conjunto["codigo_do_conjunto"], []
+            codigo_do_conjunto, []
         )
+        conjunto["sigla_da_distribuidora"] = tabelas.sigla_da_distribuidora_por_conjunto[
+            codigo_do_conjunto
+        ]
     return {"ano_de_referencia": ano_de_referencia, "conjuntos": conjuntos}
 
 
-def _montar_dados_da_distribuidora(
-    configuracao: Configuracao, tabelas: TabelasDaDistribuidora
+def _montar_dados_das_distribuidoras(
+    configuracao: Configuracao, tabelas: TabelasDasDistribuidoras
 ) -> dict[str, Any]:
+    """Números somados de todos os conjuntos do estado e a lista das distribuidoras."""
+    siglas_dos_conjuntos = list(tabelas.sigla_da_distribuidora_por_conjunto.values())
     return {
-        "sigla": configuracao.distribuidora.sigla,
+        "distribuidoras": [
+            {
+                "sigla": distribuidora.sigla,
+                "nome": distribuidora.nome,
+                "quantidade_de_conjuntos": siglas_dos_conjuntos.count(distribuidora.sigla),
+            }
+            for distribuidora in configuracao.distribuidoras
+        ],
         "conjuntos_acima_do_limite_por_ano": converter_tabela_em_registros(
             contar_conjuntos_acima_do_limite_por_ano(tabelas.indicadores_anuais)
         ),
@@ -267,7 +282,7 @@ def _montar_pagina_do_municipio(
 
 
 def _somar_consumidores_por_ano(
-    tabelas: TabelasDaDistribuidora, codigos_dos_conjuntos: tuple[int, ...]
+    tabelas: TabelasDasDistribuidoras, codigos_dos_conjuntos: tuple[int, ...]
 ) -> pd.Series:
     """Unidades consumidoras dos conjuntos em cada ano, com o ano como índice."""
     indicadores = tabelas.indicadores_anuais
@@ -293,7 +308,7 @@ def _montar_estacoes_do_municipio(
 
 
 def _montar_conjuntos_do_municipio(
-    municipio: MunicipioAtendido, tabelas: TabelasDaDistribuidora
+    municipio: MunicipioAtendido, tabelas: TabelasDasDistribuidoras
 ) -> list[dict[str, Any]]:
     """Série anual e compensações de cada conjunto principal que tem indicadores."""
     conjuntos = []
@@ -312,6 +327,9 @@ def _montar_conjuntos_do_municipio(
             {
                 "codigo_do_conjunto": codigo_do_conjunto,
                 "nome_do_conjunto": serie_anual["nome_do_conjunto"].iloc[-1],
+                "sigla_da_distribuidora": tabelas.sigla_da_distribuidora_por_conjunto[
+                    codigo_do_conjunto
+                ],
                 "parcela_das_interrupcoes": round(conjunto.parcela_das_interrupcoes, 4),
                 "municipios_atendidos": tabelas.municipios_por_conjunto.get(codigo_do_conjunto, []),
                 "indicadores_por_ano": converter_tabela_em_registros(
@@ -453,6 +471,9 @@ def _montar_mapa(dados: DadosDeEntrada, paginas: list[dict[str, Any]]) -> dict[s
                 "endereco_da_pagina": pagina["municipio"]["endereco_da_pagina"],
                 "populacao": pagina["municipio"]["populacao"],
                 "conjuntos": [conjunto["nome_do_conjunto"] for conjunto in pagina["conjuntos"]],
+                "distribuidoras": sorted(
+                    {conjunto["sigla_da_distribuidora"] for conjunto in pagina["conjuntos"]}
+                ),
                 "indicadores_por_ano": pagina["indicadores_do_mapa"],
             }
             for pagina in paginas
@@ -475,12 +496,15 @@ def _listar_municipios_sem_dados(dados: DadosDeEntrada) -> list[dict[str, str]]:
     ]
 
 
-def _montar_conjuntos_do_mapa(tabelas: TabelasDaDistribuidora) -> list[dict[str, Any]]:
+def _montar_conjuntos_do_mapa(tabelas: TabelasDasDistribuidoras) -> list[dict[str, Any]]:
     """Série anual de DEC e FEC de cada conjunto, para a camada de conjuntos do mapa."""
     return [
         {
             "codigo_do_conjunto": int(codigo_do_conjunto),
             "nome_do_conjunto": serie_anual["nome_do_conjunto"].iloc[-1],
+            "sigla_da_distribuidora": tabelas.sigla_da_distribuidora_por_conjunto[
+                int(codigo_do_conjunto)
+            ],
             "municipios_atendidos": tabelas.municipios_por_conjunto.get(
                 int(codigo_do_conjunto), []
             ),
@@ -511,6 +535,10 @@ def _montar_metadados(dados: DadosDeEntrada, data_da_execucao: date) -> dict[str
         "gerado_em": data_da_execucao.isoformat(),
         "primeiro_ano": configuracao.primeiro_ano,
         "sigla_da_unidade_federativa": configuracao.abrangencia.sigla_da_unidade_federativa,
+        "distribuidoras": [
+            {"sigla": distribuidora.sigla, "nome": distribuidora.nome}
+            for distribuidora in configuracao.distribuidoras
+        ],
         "quantidade_de_municipios": len(dados.municipios),
         "limiares_de_clima": {
             "rajada_em_quilometros_por_hora": limiares.rajada_em_quilometros_por_hora,

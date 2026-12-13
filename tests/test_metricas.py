@@ -35,7 +35,7 @@ pytestmark = pytest.mark.unit
 @pytest.fixture
 def indicadores_anuais() -> pd.DataFrame:
     indicadores = padronizar_indicadores(amostras.indicadores_brutos())
-    limites = padronizar_limites(amostras.limites_brutos(), amostras.CNPJ_DA_DISTRIBUIDORA)
+    limites = padronizar_limites(amostras.limites_brutos(), amostras.CNPJS_DAS_DISTRIBUIDORAS)
     return calcular_indicadores_anuais(indicadores, limites)
 
 
