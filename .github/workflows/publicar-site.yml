@@ -1,0 +1,56 @@
+# Publicação no GitHub Pages. DESLIGADA por padrão.
+#
+# Para ligar, as duas condições precisam valer:
+#   1. Em Settings > Pages, escolher "GitHub Actions" como origem.
+#   2. Em Settings > Secrets and variables > Actions > Variables, criar a
+#      variável PUBLICACAO_HABILITADA com o valor "true".
+# Mesmo assim o fluxo só roda quando alguém o dispara manualmente.
+name: Publicar site
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar-site
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: vars.PUBLICACAO_HABILITADA == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - id: paginas
+        uses: actions/configure-pages@v5
+
+      - name: Construir e verificar o site
+        working-directory: site
+        env:
+          ENDERECO_DO_SITE: ${{ steps.paginas.outputs.origin }}
+          CAMINHO_BASE: ${{ steps.paginas.outputs.base_path }}/
+        run: |
+          npm ci
+          npm run build
+          npm run verificar
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+      - id: publicacao
+        uses: actions/deploy-pages@v4

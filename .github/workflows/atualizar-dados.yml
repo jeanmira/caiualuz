@@ -1,0 +1,82 @@
+# Atualização semanal: confere o código, baixa os arquivos públicos, refaz os
+# cálculos e constrói o site. Este fluxo NÃO publica o site; a publicação fica
+# em publicar-site.yml, que só roda manualmente.
+name: Atualizar dados
+
+on:
+  schedule:
+    # Segundas-feiras às 09:00 UTC (06:00 em Brasília).
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-dados
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar o pipeline
+        run: pip install -e ".[desenvolvimento]"
+
+      - name: Conferir estilo e testes
+        run: |
+          ruff check .
+          ruff format --check .
+          pytest
+
+      # Os arquivos brutos são grandes e mudam pouco. O download compara a data
+      # do servidor com a da cópia local e só baixa de novo o que mudou.
+      - name: Recuperar arquivos brutos da execução anterior
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: dados-brutos-${{ github.run_id }}
+          restore-keys: dados-brutos-
+
+      - name: Baixar as fontes e processar
+        run: python -m cadealuz tudo
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Construir e verificar o site
+        working-directory: site
+        run: |
+          npm ci
+          npm run build
+          npm run verificar
+
+      - name: Guardar o site construído
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site/dist
+          retention-days: 14
+
+      - name: Registrar os dados atualizados no repositório
+        run: |
+          if git diff --quiet -- data/processed; then
+            echo "Sem mudanças nos dados."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/processed
+          git commit -m "chore: atualização semanal dos dados"
+          git push
