@@ -1,0 +1,711 @@
+---
+/**
+ * Mapa do estado, pintado por município.
+ *
+ * O SVG é desenhado aqui, na construção do site: a página chega com o mapa
+ * pronto e cada município é um link, mesmo sem JavaScript. No navegador, o
+ * script no fim deste arquivo liga por cima a troca de indicador, a linha do
+ * tempo, o zoom, a busca e o painel.
+ */
+import { FONTES } from "../dados/fontes";
+import { carregarMetadados } from "../dados/carregar";
+import { montarEndereco } from "../enderecos";
+import { formatarData } from "../formatacao";
+import { montarCoresDasFaixas } from "../mapa/cores";
+import { QUANTIDADE_DE_FAIXAS } from "../mapa/dados_do_mapa";
+import {
+  formatarValorDoItem,
+  montarNomeDoIndicador,
+  montarRotuloAcessivel,
+  montarRotuloDoAno,
+} from "../mapa/descricao";
+import { criarEscalaDeFaixas } from "../mapa/faixas";
+import { NOME_DE_CADA_CAMADA } from "../mapa/indicadores";
+import type { FormaDesenhada } from "../mapa/malha";
+import { obterMapaMontado } from "../mapa/montagem";
+import FonteDosDados from "./FonteDosDados.astro";
+
+// Os municípios entram no mapa em levas, de oeste para leste.
+const QUANTIDADE_DE_LEVAS = 12;
+const POSICAO_DO_INDICADOR_INICIAL = 0;
+
+const { dados, malhaDosMunicipios, formasDosConjuntos, dataBaseDosConjuntos } = obterMapaMontado();
+const metadados = carregarMetadados();
+const camada = dados.camadas.municipios;
+const indicador = camada.indicadores[POSICAO_DO_INDICADOR_INICIAL];
+const posicaoDoAno = dados.posicaoDoAnoInicial;
+const rotuloDoAno = montarRotuloDoAno(dados, posicaoDoAno);
+const itemPorChave = new Map(camada.itens.map((item) => [item.chave, item]));
+const encontrarFaixa = criarEscalaDeFaixas(indicador.limites);
+const temCamadaDeConjuntos = formasDosConjuntos.length > 0;
+
+function montarClasseDeCor(chave: string): string {
+  const item = itemPorChave.get(chave);
+  const faixa = item ? encontrarFaixa(item.valores[POSICAO_DO_INDICADOR_INICIAL][posicaoDoAno]) : null;
+  return faixa === null ? "sem-dado" : `faixa-${faixa}`;
+}
+
+function dividirEmLevas(formas: FormaDesenhada[]): FormaDesenhada[][] {
+  const deOesteParaLeste = formas.toSorted(
+    (primeira, segunda) => primeira.centroHorizontal - segunda.centroHorizontal,
+  );
+  const tamanhoDaLeva = Math.ceil(deOesteParaLeste.length / QUANTIDADE_DE_LEVAS);
+  return Array.from({ length: QUANTIDADE_DE_LEVAS }, (_, posicao) =>
+    deOesteParaLeste.slice(posicao * tamanhoDaLeva, (posicao + 1) * tamanhoDaLeva),
+  );
+}
+
+// As cores saem do d3-scale-chromatic e viram variáveis de CSS, uma por faixa e por tema.
+const cores = montarCoresDasFaixas(QUANTIDADE_DE_FAIXAS);
+const declararCores = (lista: string[]) =>
+  lista.map((cor, posicao) => `--faixa-${posicao}:${cor}`).join(";");
+const cssDasCores =
+  `.mapa-interativo{${declararCores(cores.claro)}}` +
+  `@media (prefers-color-scheme:dark){.mapa-interativo{${declararCores(cores.escuro)}}}` +
+  cores.claro.map((_, posicao) => `.faixa-${posicao}{--cor:var(--faixa-${posicao})}`).join("") +
+  Array.from(
+    { length: QUANTIDADE_DE_LEVAS },
+    (_, posicao) => `.leva:nth-child(${posicao + 1}){animation-delay:${posicao * 25}ms}`,
+  ).join("");
+
+const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.malha];
+---
+
+<figure
+  class="mapa-interativo"
+  data-mapa
+  data-endereco-dos-dados={montarEndereco("/mapa/dados.json")}
+  data-endereco-dos-conjuntos={montarEndereco("/mapa/conjuntos.json")}
+>
+  <style is:inline set:html={cssDasCores} />
+  <noscript>
+    <!-- Sem JavaScript os controles não funcionam; o mapa e a tabela continuam. -->
+    <style is:inline>
+      .mapa-interativo [data-controles],
+      .mapa-interativo [data-linha-do-tempo] {
+        display: none;
+      }
+    </style>
+  </noscript>
+
+  <div class="controles" data-controles>
+    {
+      temCamadaDeConjuntos && (
+        <div class="grupo-de-botoes" role="group" aria-label="Divisão do mapa">
+          <button type="button" data-camada="municipios" aria-pressed="true">
+            {NOME_DE_CADA_CAMADA.municipios}
+          </button>
+          <button type="button" data-camada="conjuntos" aria-pressed="false">
+            {NOME_DE_CADA_CAMADA.conjuntos}
+          </button>
+        </div>
+      )
+    }
+    <div class="grupo-de-botoes indicadores" role="group" aria-label="Indicador" data-indicadores>
+      {
+        camada.indicadores.map((opcao, posicao) => (
+          <button
+            type="button"
+            data-indicador={posicao}
+            aria-pressed={String(posicao === POSICAO_DO_INDICADOR_INICIAL)}
+          >
+            <strong>{opcao.titulo}</strong>
+            <span>{opcao.complemento}</span>
+          </button>
+        ))
+      }
+    </div>
+    <form class="busca" role="search" data-busca>
+      <label class="so-para-leitor-de-tela" for="campo-de-busca-do-mapa" data-rotulo-da-busca>
+        Buscar município
+      </label>
+      <div class="campo-com-botao">
+        <input
+          id="campo-de-busca-do-mapa"
+          type="search"
+          list="sugestoes-da-busca-do-mapa"
+          autocomplete="off"
+          placeholder="Buscar município"
+          data-campo-de-busca
+        />
+        <button type="submit">Ir</button>
+      </div>
+      <datalist id="sugestoes-da-busca-do-mapa" data-sugestoes></datalist>
+      <span class="aviso-da-busca" role="status" data-aviso-da-busca></span>
+    </form>
+  </div>
+
+  <a class="pular-o-mapa" href="#depois-do-mapa">
+    Pular o mapa ({camada.itens.length} municípios)
+  </a>
+
+  <div class="palco" data-palco>
+    <svg
+      viewBox={`0 0 ${malhaDosMunicipios.largura} ${malhaDosMunicipios.altura}`}
+      role="group"
+      aria-label="Mapa do Paraná. Cada município é um link para a sua página."
+      data-desenho
+    >
+      <g data-camera>
+        <g data-formas="municipios">
+          {
+            dividirEmLevas(malhaDosMunicipios.formas).map((leva) => (
+              <g class="leva">
+                {leva.map((forma) => {
+                  const item = itemPorChave.get(forma.chave);
+                  if (!item) return <path class="forma sem-dado" d={forma.desenho} />;
+                  return (
+                    <a
+                      class={`forma ${montarClasseDeCor(forma.chave)}`}
+                      href={item.endereco}
+                      data-chave={forma.chave}
+                      aria-label={montarRotuloAcessivel(
+                        item,
+                        indicador,
+                        POSICAO_DO_INDICADOR_INICIAL,
+                        posicaoDoAno,
+                        rotuloDoAno,
+                      )}
+                    >
+                      <path d={forma.desenho} />
+                    </a>
+                  );
+                })}
+              </g>
+            ))
+          }
+        </g>
+        <g data-formas="conjuntos" class="oculta"></g>
+        <path class="contorno-selecionado" data-selecionado d=""></path>
+        <path class="contorno-em-destaque" data-destaque d=""></path>
+      </g>
+    </svg>
+
+    <button type="button" class="voltar" data-voltar hidden>← Paraná inteiro</button>
+    <div class="dica" data-dica hidden>
+      <strong data-nome></strong>
+      <span data-valor></span>
+    </div>
+
+    <aside class="painel" data-painel inert aria-labelledby="nome-no-painel-do-mapa">
+      <button type="button" class="fechar" data-fechar aria-label="Fechar e voltar ao Paraná inteiro">
+        ×
+      </button>
+      <h3 id="nome-no-painel-do-mapa" tabindex="-1" data-nome></h3>
+      <p class="observacao" data-descricao></p>
+      <p class="ano-do-painel" data-ano-do-painel></p>
+      <dl data-valores></dl>
+      <p class="titulo-da-serie" data-titulo-da-serie></p>
+      <svg class="serie-anual" viewBox="0 0 260 72" role="img" data-serie></svg>
+      <a class="pagina-completa" data-pagina>Ver a página completa →</a>
+    </aside>
+  </div>
+
+  <div class="legenda" data-legenda>
+    <p class="titulo-da-legenda" data-titulo-da-legenda>
+      {montarNomeDoIndicador(indicador)}, em {rotuloDoAno}
+    </p>
+    <ul>
+      {
+        indicador.rotulos.map((rotulo, posicao) => (
+          <li>
+            <span class={`amostra faixa-${posicao}`} />
+            <span data-rotulo-da-faixa>{rotulo}</span>
+          </li>
+        ))
+      }
+      <li>
+        <span class="amostra sem-dado"></span>
+        <span>sem dado</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="linha-do-tempo" data-linha-do-tempo>
+    <button type="button" data-reproduzir aria-pressed="false">
+      <span data-texto-do-botao>Reproduzir</span>
+    </button>
+    <label for="ano-do-mapa">Ano</label>
+    <input
+      id="ano-do-mapa"
+      type="range"
+      min="0"
+      max={dados.anos.length - 1}
+      step="1"
+      value={posicaoDoAno}
+      data-ano
+    />
+    <output for="ano-do-mapa" data-ano-mostrado>{rotuloDoAno}</output>
+  </div>
+
+  <p class="observacao" id="depois-do-mapa">
+    Cada município é pintado com os números dos conjuntos elétricos que concentram a maior parte
+    das interrupções registradas nele; municípios que dividem os mesmos conjuntos aparecem com
+    valores iguais. As faixas de cor são as mesmas em todos os anos.
+    {
+      temCamadaDeConjuntos && dataBaseDosConjuntos && (
+        <>
+          O contorno dos conjuntos elétricos é o de {formatarData(dataBaseDosConjuntos)}, publicado
+          pela ANEEL na base geográfica das distribuidoras.
+        </>
+      )
+    }
+    Veja a <a href={montarEndereco("/metodologia/")}>metodologia</a>.
+  </p>
+
+  <details>
+    <summary>Ver os dados do mapa em tabela</summary>
+    <div class="rolagem-horizontal">
+      <table data-tabela>
+        <caption>Valores de {rotuloDoAno}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Município</th>
+            {camada.indicadores.map((opcao) => <th scope="col">{montarNomeDoIndicador(opcao)}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {
+            camada.itens.map((item) => (
+              <tr>
+                <th scope="row">
+                  <a href={item.endereco}>{item.nome}</a>
+                </th>
+                {camada.indicadores.map((opcao, posicao) => (
+                  <td>{formatarValorDoItem(item, opcao, posicao, posicaoDoAno)}</td>
+                ))}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <FonteDosDados fontes={fontes} />
+</figure>
+
+<script>
+  import "../mapa/cliente/principal.ts";
+</script>
+
+<style is:global>
+  .mapa-interativo {
+    --sem-dado: #d4d4d4;
+    --sombra: rgb(0 0 0 / 0.2);
+    margin: 1.25rem 0 2rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    .mapa-interativo {
+      --sem-dado: #3d3d3d;
+      --sombra: rgb(0 0 0 / 0.6);
+    }
+  }
+  /* Em telas largas o mapa ocupa mais que a coluna de texto. */
+  @media (min-width: 76rem) {
+    .mapa-interativo {
+      margin-inline: -13rem;
+    }
+  }
+  .mapa-interativo .controles {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  .mapa-interativo .grupo-de-botoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .mapa-interativo button {
+    min-height: 2.75rem;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--linha-discreta);
+    border-radius: 0.75rem;
+    background: var(--superficie-secundaria);
+    color: var(--texto-principal);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      background-color 0.2s,
+      border-color 0.2s,
+      color 0.2s,
+      transform 0.1s;
+  }
+  .mapa-interativo button:hover {
+    border-color: var(--destaque);
+  }
+  .mapa-interativo button:active {
+    transform: scale(0.97);
+  }
+  .mapa-interativo button[aria-pressed="true"] {
+    background: var(--destaque);
+    border-color: var(--destaque);
+    color: var(--superficie);
+  }
+  .mapa-interativo :focus-visible {
+    outline: 3px solid var(--destaque);
+    outline-offset: 2px;
+  }
+  .mapa-interativo .grupo-de-botoes button {
+    flex: 1 1 9rem;
+    text-align: left;
+  }
+  .mapa-interativo .indicadores button {
+    min-height: 3.75rem;
+  }
+  .mapa-interativo .indicadores strong,
+  .mapa-interativo .indicadores span {
+    display: block;
+  }
+  .mapa-interativo .indicadores span {
+    font-size: 0.8rem;
+    opacity: 0.85;
+  }
+  .mapa-interativo .so-para-leitor-de-tela {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* No celular os controles ficam mais baixos, para o mapa aparecer logo. */
+  @media (max-width: 47.99rem) {
+    .mapa-interativo .indicadores button {
+      flex-basis: 100%;
+      min-height: 3rem;
+      padding-block: 0.35rem;
+    }
+    .mapa-interativo .indicadores strong {
+      font-size: 0.95rem;
+    }
+    .mapa-interativo .grupo-de-botoes button {
+      flex-basis: 8rem;
+    }
+  }
+  .mapa-interativo .campo-com-botao {
+    display: flex;
+    gap: 0.5rem;
+    max-width: 26rem;
+  }
+  .mapa-interativo input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--linha-discreta);
+    border-radius: 0.75rem;
+    background: var(--superficie);
+    color: var(--texto-principal);
+    font: inherit;
+  }
+  .mapa-interativo .aviso-da-busca {
+    font-size: 0.875rem;
+    color: var(--texto-secundario);
+  }
+  .mapa-interativo .pular-o-mapa {
+    position: absolute;
+    left: -100rem;
+  }
+  .mapa-interativo .pular-o-mapa:focus {
+    position: static;
+  }
+
+  .mapa-interativo .palco {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: var(--superficie-secundaria);
+  }
+  .mapa-interativo [data-desenho] {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    /* O mapa inteiro cabe na tela junto com os controles. */
+    max-height: 78vh;
+    /* Um dedo rola a página; dois dedos ampliam o mapa. */
+    touch-action: pan-y;
+  }
+  .mapa-interativo [data-desenho].ampliado {
+    touch-action: none;
+    cursor: grab;
+  }
+  .mapa-interativo .forma {
+    cursor: pointer;
+    outline: none;
+  }
+  .mapa-interativo .forma path,
+  .mapa-interativo path.forma {
+    fill: var(--cor, var(--sem-dado));
+    stroke: var(--superficie);
+    stroke-width: 0.6;
+    vector-effect: non-scaling-stroke;
+    transition: fill 0.3s;
+  }
+  /* Sem JavaScript, o contorno do próprio município marca o foco e o ponteiro. */
+  .mapa-interativo .forma:hover path,
+  .mapa-interativo .forma:focus-visible path {
+    stroke: var(--texto-principal);
+    stroke-width: 1.5;
+  }
+  .mapa-interativo .oculta {
+    display: none;
+  }
+  .mapa-interativo .leva {
+    animation: entrada-do-mapa 0.24s ease-out both;
+  }
+  @keyframes entrada-do-mapa {
+    from {
+      opacity: 0;
+    }
+  }
+  .mapa-interativo .contorno-selecionado,
+  .mapa-interativo .contorno-em-destaque {
+    fill: none;
+    stroke: var(--texto-principal);
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
+  .mapa-interativo .contorno-selecionado {
+    stroke-width: 2.5;
+  }
+  /* Cópia da forma sob o ponteiro: sobe um pouco, com sombra e contorno. */
+  .mapa-interativo .contorno-em-destaque {
+    fill: var(--cor, none);
+    stroke-width: 2;
+    opacity: 0;
+    filter: drop-shadow(0 1.5px 1.5px var(--sombra));
+    transition:
+      opacity 0.15s,
+      transform 0.15s;
+  }
+  .mapa-interativo .contorno-em-destaque.visivel {
+    opacity: 1;
+    transform: translateY(-1.5px);
+  }
+
+  .mapa-interativo .voltar {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    background: var(--superficie);
+    box-shadow: 0 2px 8px var(--sombra);
+  }
+  .mapa-interativo .dica {
+    position: absolute;
+    z-index: 2;
+    max-width: 14rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.5rem;
+    background: var(--texto-principal);
+    color: var(--superficie);
+    font-size: 0.875rem;
+    line-height: 1.3;
+    pointer-events: none;
+  }
+  .mapa-interativo .dica strong,
+  .mapa-interativo .dica span {
+    display: block;
+  }
+
+  .mapa-interativo .painel {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 3;
+    width: min(20rem, 45%);
+    overflow: auto;
+    padding: 1rem;
+    border: 1px solid var(--linha-discreta);
+    border-radius: 0.9rem;
+    background: var(--superficie);
+    box-shadow: 0 8px 24px var(--sombra);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(1rem);
+    transition:
+      transform 0.3s ease-out,
+      opacity 0.3s,
+      visibility 0s 0.3s;
+  }
+  .mapa-interativo .painel.aberto {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+  /* No celular o painel vira uma gaveta que sobe de baixo. */
+  @media (max-width: 47.99rem) {
+    .mapa-interativo .painel {
+      position: fixed;
+      inset: auto 0 0 0;
+      width: auto;
+      max-height: 46vh;
+      border-radius: 1rem 1rem 0 0;
+      transform: translateY(100%);
+    }
+  }
+  .mapa-interativo .painel h3 {
+    margin: 0 2.5rem 0.25rem 0;
+    font-size: 1.2rem;
+    outline: none;
+  }
+  .mapa-interativo .painel .observacao {
+    margin: 0 0 0.75rem;
+  }
+  .mapa-interativo .painel .fechar {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 2.75rem;
+    padding: 0;
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+  .mapa-interativo .ano-do-painel {
+    margin: 0 0 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .mapa-interativo .painel dl {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+  }
+  .mapa-interativo .painel dt small {
+    display: block;
+  }
+  /* Na gaveta do celular os valores ficam lado a lado, para sobrar tela para o mapa. */
+  @media (max-width: 47.99rem) {
+    .mapa-interativo .painel dl {
+      grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    }
+    .mapa-interativo .painel dd {
+      font-size: 1rem;
+      white-space: nowrap;
+    }
+    .mapa-interativo .painel dt small {
+      display: none;
+    }
+    .mapa-interativo .painel dl div {
+      padding: 0.4rem 0.5rem;
+    }
+    .mapa-interativo .serie-anual {
+      max-width: 14rem;
+    }
+  }
+  .mapa-interativo .painel dl div {
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.6rem;
+    background: var(--superficie-secundaria);
+    border-left: 4px solid transparent;
+  }
+  .mapa-interativo .painel dl .em-uso {
+    border-left-color: var(--destaque);
+  }
+  .mapa-interativo .painel dt {
+    font-size: 0.8rem;
+    color: var(--texto-secundario);
+  }
+  .mapa-interativo .painel dd {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .mapa-interativo .titulo-da-serie {
+    margin: 0.9rem 0 0.2rem;
+    font-size: 0.8rem;
+    color: var(--texto-secundario);
+  }
+  .mapa-interativo .serie-anual {
+    display: block;
+    width: 100%;
+    max-width: 18rem;
+    height: auto;
+  }
+  .mapa-interativo .linha-da-serie {
+    fill: none;
+    stroke: var(--serie-1);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .mapa-interativo .ponto-do-ano {
+    fill: var(--serie-1);
+    stroke: var(--superficie);
+    stroke-width: 2;
+  }
+  .mapa-interativo .serie-anual text {
+    fill: var(--texto-secundario);
+    font-size: 11px;
+  }
+  .mapa-interativo .pagina-completa {
+    display: inline-block;
+    margin-top: 0.75rem;
+    padding: 0.4rem 0;
+    font-weight: 600;
+  }
+
+  .mapa-interativo .legenda {
+    margin-top: 0.75rem;
+  }
+  .mapa-interativo .titulo-da-legenda {
+    margin: 0 0 0.3rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .mapa-interativo .legenda ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85rem;
+  }
+  .mapa-interativo .legenda li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .mapa-interativo .amostra {
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 0.25rem;
+    border: 1px solid var(--linha-discreta);
+    background: var(--cor, var(--sem-dado));
+    transition: background-color 0.3s;
+  }
+  .mapa-interativo .linha-do-tempo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin: 0.9rem 0;
+  }
+  .mapa-interativo .linha-do-tempo input {
+    flex: 1 1 10rem;
+    min-height: 2.75rem;
+    accent-color: var(--destaque);
+  }
+  .mapa-interativo .linha-do-tempo output {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .mapa-interativo caption {
+    padding: 0.4rem 0;
+    text-align: left;
+    font-weight: 600;
+  }
+  /* O "!important" garante que nenhuma regra mais específica acima religue o movimento. */
+  @media (prefers-reduced-motion: reduce) {
+    .mapa-interativo * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
