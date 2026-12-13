@@ -411,6 +411,16 @@ def _analisar_sensibilidade(
     )
 
 
+def _formatar_cnpj(cnpj: str) -> str:
+    """CNPJ no formato 00.000.000/0000-00, como aparece em documentos.
+
+    O site identifica cada distribuidora pelo CNPJ dos arquivos da ANEEL, para
+    que nenhum número seja atribuído a outra empresa do mesmo grupo.
+    """
+    numeros = cnpj.zfill(14)
+    return f"{numeros[:2]}.{numeros[2:5]}.{numeros[5:8]}/{numeros[8:12]}-{numeros[12:]}"
+
+
 def _encontrar_ultimo_dia_com_interrupcao(interrupcoes: pd.DataFrame) -> date:
     """Dia da última interrupção publicada, sem aceitar datas no futuro.
 
@@ -559,7 +569,11 @@ def _montar_metadados(dados: DadosDeEntrada, data_da_execucao: date) -> dict[str
         "primeiro_ano": configuracao.primeiro_ano,
         "sigla_da_unidade_federativa": configuracao.abrangencia.sigla_da_unidade_federativa,
         "distribuidoras": [
-            {"sigla": distribuidora.sigla, "nome": distribuidora.nome}
+            {
+                "sigla": distribuidora.sigla,
+                "nome": distribuidora.nome,
+                "cnpj": _formatar_cnpj(distribuidora.cnpj),
+            }
             for distribuidora in configuracao.distribuidoras
         ],
         "quantidade_de_municipios": len(dados.municipios),
