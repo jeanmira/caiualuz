@@ -1,0 +1,129 @@
+"""Testes do download de arquivos com novas tentativas."""
+
+from pathlib import Path
+
+import pytest
+import responses
+
+from cadealuz.download.cliente_http import (
+    ErroDeDownload,
+    baixar_arquivo,
+    buscar_json,
+    criar_sessao,
+)
+
+pytestmark = pytest.mark.unit
+
+ENDERECO = "https://exemplo.test/arquivo.parquet"
+
+
+def nao_esperar(_segundos: float) -> None:
+    """Substitui a pausa entre tentativas para o teste não demorar."""
+
+
+@responses.activate
+def test_baixa_o_conteudo_para_o_destino(tmp_path: Path) -> None:
+    responses.get(ENDERECO, body=b"conteudo")
+    destino = tmp_path / "pasta" / "arquivo.parquet"
+
+    caminho = baixar_arquivo(criar_sessao(), ENDERECO, destino)
+
+    assert caminho.read_bytes() == b"conteudo"
+
+
+@responses.activate
+def test_tenta_de_novo_quando_o_servidor_responde_503(tmp_path: Path) -> None:
+    responses.get(ENDERECO, status=503)
+    responses.get(ENDERECO, status=503)
+    responses.get(ENDERECO, body=b"conteudo")
+    destino = tmp_path / "arquivo.parquet"
+
+    baixar_arquivo(criar_sessao(), ENDERECO, destino, esperar=nao_esperar)
+
+    assert destino.read_bytes() == b"conteudo"
+    assert len(responses.calls) == 3
+
+
+@responses.activate
+def test_desiste_depois_do_numero_maximo_de_tentativas(tmp_path: Path) -> None:
+    responses.get(ENDERECO, status=503)
+    destino = tmp_path / "arquivo.parquet"
+
+    with pytest.raises(ErroDeDownload, match=r"exemplo\.test"):
+        baixar_arquivo(
+            criar_sessao(), ENDERECO, destino, quantidade_de_tentativas=3, esperar=nao_esperar
+        )
+
+    assert len(responses.calls) == 3
+
+
+@responses.activate
+def test_falha_nao_deixa_arquivo_incompleto_para_tras(tmp_path: Path) -> None:
+    responses.get(ENDERECO, status=503)
+    destino = tmp_path / "arquivo.parquet"
+
+    with pytest.raises(ErroDeDownload):
+        baixar_arquivo(
+            criar_sessao(), ENDERECO, destino, quantidade_de_tentativas=2, esperar=nao_esperar
+        )
+
+    assert list(tmp_path.iterdir()) == []
+
+
+@responses.activate
+def test_erro_404_nao_e_tentado_de_novo(tmp_path: Path) -> None:
+    responses.get(ENDERECO, status=404)
+
+    with pytest.raises(ErroDeDownload):
+        baixar_arquivo(criar_sessao(), ENDERECO, tmp_path / "arquivo", esperar=nao_esperar)
+
+    assert len(responses.calls) == 1
+
+
+@responses.activate
+def test_nao_baixa_de_novo_arquivo_que_ja_esta_atualizado(tmp_path: Path) -> None:
+    destino = tmp_path / "arquivo.parquet"
+    destino.write_bytes(b"conteudo antigo")
+    responses.get(
+        ENDERECO,
+        body=b"conteudo novo!!",
+        headers={"Last-Modified": "Mon, 01 Jan 2001 00:00:00 GMT"},
+    )
+
+    baixar_arquivo(criar_sessao(), ENDERECO, destino)
+
+    assert destino.read_bytes() == b"conteudo antigo"
+
+
+@responses.activate
+def test_baixa_de_novo_quando_o_arquivo_remoto_e_mais_recente(tmp_path: Path) -> None:
+    destino = tmp_path / "arquivo.parquet"
+    destino.write_bytes(b"conteudo antigo")
+    responses.get(
+        ENDERECO,
+        body=b"conteudo novo!!",
+        headers={"Last-Modified": "Fri, 01 Jan 2100 00:00:00 GMT"},
+    )
+
+    baixar_arquivo(criar_sessao(), ENDERECO, destino)
+
+    assert destino.read_bytes() == b"conteudo novo!!"
+
+
+@responses.activate
+def test_toda_requisicao_se_identifica_com_user_agent(tmp_path: Path) -> None:
+    responses.get(ENDERECO, body=b"conteudo")
+
+    baixar_arquivo(criar_sessao(), ENDERECO, tmp_path / "arquivo")
+
+    assert responses.calls[0].request.headers["User-Agent"].startswith("Mozilla/5.0")
+
+
+@responses.activate
+def test_busca_json_com_nova_tentativa() -> None:
+    responses.get("https://exemplo.test/api", status=503)
+    responses.get("https://exemplo.test/api", json={"success": True})
+
+    conteudo = buscar_json(criar_sessao(), "https://exemplo.test/api", esperar=nao_esperar)
+
+    assert conteudo == {"success": True}
