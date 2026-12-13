@@ -1,0 +1,65 @@
+"""Download dos dados históricos das estações automáticas do INMET.
+
+O INMET publica um arquivo ZIP por ano com um CSV para cada estação do país.
+O projeto guarda o ZIP em ``data/raw`` e extrai apenas as estações configuradas.
+"""
+
+import shutil
+import zipfile
+from pathlib import Path, PurePosixPath
+
+import requests
+
+from cadealuz.download.cliente_http import baixar_arquivo
+
+ENDERECO_DOS_DADOS_HISTORICOS = "https://portal.inmet.gov.br/uploads/dadoshistoricos"
+
+
+def endereco_do_arquivo_anual(ano: int) -> str:
+    """Endereço do ZIP com as medições de todas as estações em um ano."""
+    return f"{ENDERECO_DOS_DADOS_HISTORICOS}/{ano}.zip"
+
+
+def baixar_arquivo_anual(sessao: requests.Session, ano: int, pasta_de_destino: Path) -> Path:
+    """Baixa o ZIP de um ano e devolve o caminho local."""
+    return baixar_arquivo(sessao, endereco_do_arquivo_anual(ano), pasta_de_destino / f"{ano}.zip")
+
+
+def extrair_arquivo_da_estacao(
+    caminho_do_arquivo_anual: Path, codigo_da_estacao: str, ano: int, pasta_de_destino: Path
+) -> Path | None:
+    """Extrai do ZIP anual o CSV de uma estação.
+
+    O arquivo extraído recebe um nome fixo (``<código>_<ano>.csv``). O nome que
+    vem dentro do ZIP nunca é usado como caminho, então um ZIP adulterado não
+    consegue gravar fora da pasta de destino.
+
+    Returns:
+        O caminho do CSV extraído, ou ``None`` se a estação não tiver arquivo
+        naquele ano (por exemplo, por ainda não existir).
+    """
+    with zipfile.ZipFile(caminho_do_arquivo_anual) as arquivo_anual:
+        nome_dentro_do_arquivo = _encontrar_arquivo_da_estacao(arquivo_anual, codigo_da_estacao)
+        if nome_dentro_do_arquivo is None:
+            return None
+        pasta_de_destino.mkdir(parents=True, exist_ok=True)
+        destino = pasta_de_destino / f"{codigo_da_estacao}_{ano}.csv"
+        with arquivo_anual.open(nome_dentro_do_arquivo) as origem, destino.open("wb") as saida:
+            shutil.copyfileobj(origem, saida)
+    return destino
+
+
+def _encontrar_arquivo_da_estacao(
+    arquivo_anual: zipfile.ZipFile, codigo_da_estacao: str
+) -> str | None:
+    """Procura o CSV cujo nome contém o código da estação entre sublinhados.
+
+    Os nomes seguem o padrão ``INMET_S_PR_A820_NOME_..._.CSV`` e, em alguns
+    anos, ficam dentro de uma subpasta com o ano.
+    """
+    trecho_com_o_codigo = f"_{codigo_da_estacao}_"
+    for nome in arquivo_anual.namelist():
+        nome_sem_pastas = PurePosixPath(nome).name
+        if trecho_com_o_codigo in nome_sem_pastas and nome_sem_pastas.upper().endswith(".CSV"):
+            return nome
+    return None

@@ -137,3 +137,40 @@ def test_baixa_a_populacao_dos_municipios_do_estado(tmp_path: Path) -> None:
 
     assert json.loads(caminho.read_text(encoding="utf-8")) == resposta_do_ibge
     assert "N6[N3[41]]" in responses.calls[0].request.params["localidades"]
+
+
+@responses.activate
+def test_baixa_cada_fonte_da_aneel_com_o_nome_do_arquivo_publicado(tmp_path: Path) -> None:
+    nomes_dos_recursos = [
+        "indicadores-continuidade-coletivos-2020-2029.parquet",
+        "indicadores-continuidade-coletivos-compensacao-2020-2029.parquet",
+        aneel.RECURSO_DE_LIMITES,
+        aneel.RECURSO_DE_MUNICIPIOS,
+        aneel.RECURSO_DE_AUTOS_DE_INFRACAO,
+        "interrupcoes-energia-eletrica-2024.parquet",
+    ]
+    recursos = [
+        {"name": nome, "format": "X", "url": f"https://exemplo.test/pasta/arquivo-{posicao}.dat"}
+        for posicao, nome in enumerate(nomes_dos_recursos)
+    ]
+    responses.get(
+        aneel.ENDERECO_DA_CONSULTA_DE_CONJUNTO,
+        json={"success": True, "result": {"resources": recursos}},
+    )
+    for recurso in recursos:
+        responses.get(recurso["url"], body=b"conteudo")
+
+    caminhos = aneel.baixar_fontes_da_aneel(criar_sessao(), tmp_path, anos=[2024])
+
+    assert sorted(caminho.name for caminho in caminhos) == [
+        f"arquivo-{posicao}.dat" for posicao in range(6)
+    ]
+
+
+@responses.activate
+def test_baixa_o_arquivo_anual_do_inmet(tmp_path: Path) -> None:
+    responses.get(inmet.endereco_do_arquivo_anual(2024), body=b"zip")
+
+    caminho = inmet.baixar_arquivo_anual(criar_sessao(), 2024, tmp_path)
+
+    assert caminho == tmp_path / "2024.zip"
