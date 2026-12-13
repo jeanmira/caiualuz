@@ -8,8 +8,9 @@ import pytest
 import amostras
 from cadealuz.limpeza.interrupcoes import (
     EsquemaDesconhecido,
+    descompactar_interrupcoes,
     identificar_esquema,
-    ler_interrupcoes_dos_conjuntos,
+    ler_interrupcoes_da_distribuidora,
     padronizar_interrupcoes,
 )
 
@@ -116,27 +117,33 @@ def test_motivo_do_expurgo_usa_os_mesmos_rotulos_nos_dois_esquemas() -> None:
     ]
 
 
-def test_le_do_arquivo_somente_os_conjuntos_pedidos(tmp_path: Path) -> None:
-    caminho = tmp_path / "interrupcoes-2024.parquet"
+@pytest.mark.parametrize(
+    "tabela_bruta",
+    [amostras.interrupcoes_brutas_ate_2025(), amostras.interrupcoes_brutas_a_partir_de_2026()],
+    ids=["esquema_ate_2025", "esquema_a_partir_de_2026"],
+)
+def test_le_do_arquivo_todos_os_conjuntos_da_distribuidora(
+    tmp_path: Path, tabela_bruta: pd.DataFrame
+) -> None:
+    caminho = tmp_path / "interrupcoes.parquet"
+    tabela_bruta.to_parquet(caminho)
+
+    interrupcoes = ler_interrupcoes_da_distribuidora(caminho, amostras.CNPJ_DA_DISTRIBUIDORA)
+
+    assert set(interrupcoes["codigo_do_conjunto"]) == {15928, 15968}
+    assert len(interrupcoes) == 4
+
+
+def test_tabela_compactada_volta_a_ter_textos_comuns(tmp_path: Path) -> None:
+    caminho = tmp_path / "interrupcoes.parquet"
     amostras.interrupcoes_brutas_ate_2025().to_parquet(caminho)
+    compactada = ler_interrupcoes_da_distribuidora(caminho, amostras.CNPJ_DA_DISTRIBUIDORA)
 
-    interrupcoes = ler_interrupcoes_dos_conjuntos(
-        caminho, amostras.CNPJ_DA_DISTRIBUIDORA, codigos_dos_conjuntos=(15968,)
-    )
+    descompactada = descompactar_interrupcoes(compactada)
 
-    assert set(interrupcoes["codigo_do_conjunto"]) == {15968}
-    assert len(interrupcoes) == 2
-
-
-def test_le_os_conjuntos_pedidos_tambem_no_esquema_novo(tmp_path: Path) -> None:
-    caminho = tmp_path / "interrupcoes-2026.parquet"
-    amostras.interrupcoes_brutas_a_partir_de_2026().to_parquet(caminho)
-
-    interrupcoes = ler_interrupcoes_dos_conjuntos(
-        caminho, amostras.CNPJ_DA_DISTRIBUIDORA, codigos_dos_conjuntos=(15928,)
-    )
-
-    assert set(interrupcoes["codigo_do_conjunto"]) == {15928}
+    assert compactada["causa"].dtype == "category"
+    assert descompactada["causa"].dtype == "object"
+    assert descompactada["causa"].tolist() == compactada["causa"].tolist()
 
 
 def test_interrupcoes_diferentes_com_os_mesmos_dados_nao_sao_fundidas() -> None:

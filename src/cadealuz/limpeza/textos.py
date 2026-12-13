@@ -1,5 +1,6 @@
 """Padronização de textos que variam de um arquivo para outro."""
 
+import re
 import unicodedata
 
 PALAVRAS_QUE_FICAM_EM_MINUSCULAS = frozenset({"da", "das", "de", "do", "dos", "e"})
@@ -34,3 +35,13 @@ def padronizar_nome_proprio(nome: str) -> str:
         for posicao, palavra in enumerate(palavras)
     ]
     return " ".join(palavras_padronizadas)
+
+
+def montar_endereco_da_pagina(nome: str) -> str:
+    """Transforma um nome em trecho de endereço: minúsculas, números e hífens.
+
+    Exemplo: ``"São José dos Pinhais"`` vira ``"sao-jose-dos-pinhais"``. Como o
+    resultado vira nome de arquivo e de pasta, nada além desses caracteres passa.
+    """
+    nome_sem_acentos = remover_acentos_e_passar_para_maiusculas(nome).lower()
+    return re.sub(r"[^a-z0-9]+", "-", nome_sem_acentos).strip("-")

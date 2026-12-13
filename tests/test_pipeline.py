@@ -73,8 +73,11 @@ def test_pipeline_grava_todos_os_arquivos_do_site(pasta_processada: Path) -> Non
     )
 
     assert arquivos == [
+        "clima_do_estado.json",
         "distribuidora.json",
+        "mapa.json",
         "metadados.json",
+        "municipios/ouro-verde-do-oeste.json",
         "municipios/toledo.json",
         "ranking_de_conjuntos.json",
     ]
@@ -97,10 +100,26 @@ def test_pagina_do_municipio_tem_populacao_conjuntos_e_interrupcoes(
 ) -> None:
     toledo = ler_json_estrito(pasta_processada / "municipios" / "toledo.json")
 
+    assert toledo["municipio"]["nome"] == "Toledo"
     assert toledo["municipio"]["populacao"] == 150470
     assert [conjunto["codigo_do_conjunto"] for conjunto in toledo["conjuntos"]] == [15928]
+    assert toledo["conjuntos"][0]["parcela_das_interrupcoes"] == pytest.approx(0.6667, abs=1e-4)
     assert toledo["conjuntos"][0]["compensacoes_por_ano"][0]["valor_pago_em_reais"] == 150.0
-    assert toledo["interrupcoes"]["por_ano"][0]["quantidade"] == 3
+    quantidade_por_ano = {
+        linha["ano"]: linha["quantidade"] for linha in toledo["interrupcoes"]["por_ano"]
+    }
+    # Em 2026 entra também a interrupção do município vizinho: ela é do mesmo conjunto.
+    assert quantidade_por_ano == {2024: 3, 2026: 4}
+
+
+@pytest.mark.integration
+def test_cada_municipio_com_interrupcoes_registradas_ganha_uma_pagina(
+    pasta_processada: Path,
+) -> None:
+    vizinho = ler_json_estrito(pasta_processada / "municipios" / "ouro-verde-do-oeste.json")
+
+    assert vizinho["municipio"]["codigo_ibge"] == amostras.CODIGO_IBGE_DE_OURO_VERDE_DO_OESTE
+    assert [conjunto["codigo_do_conjunto"] for conjunto in vizinho["conjuntos"]] == [15928]
 
 
 @pytest.mark.integration
@@ -110,7 +129,65 @@ def test_pagina_do_municipio_separa_clima_severo_de_tempo_bom(pasta_processada: 
     resumo_por_tipo = {linha["tipo_de_dia"]: linha for linha in toledo["clima"]["resumo"]}
     assert resumo_por_tipo["clima_severo"]["dias"] == 1
     assert resumo_por_tipo["clima_severo"]["interrupcoes"] == 1
-    assert toledo["clima"]["periodo"] == {"inicio": "2020-01-01", "fim": "2024-03-12"}
+    assert toledo["clima"]["periodo"] == {"inicio": "2020-01-01", "fim": "2026-03-12"}
+
+
+@pytest.mark.integration
+def test_dia_sem_medicao_nao_entra_como_tempo_bom_e_a_segunda_estacao_reduz_a_falta(
+    pasta_processada: Path,
+) -> None:
+    toledo = ler_json_estrito(pasta_processada / "municipios" / "toledo.json")
+
+    resumo_por_tipo = {linha["tipo_de_dia"]: linha for linha in toledo["clima"]["resumo"]}
+    dias_do_periodo = (date(2026, 3, 12) - date(2020, 1, 1)).days + 1
+    # A estação mais próxima mediu um dia (de clima severo); a alternativa, outro (calmo).
+    assert resumo_por_tipo["tempo_bom"]["dias"] == 1
+    assert resumo_por_tipo["sem_dado_meteorologico"]["dias"] == dias_do_periodo - 2
+    assert toledo["clima"]["dias_sem_dado_so_com_a_estacao_mais_proxima"] == dias_do_periodo - 1
+    # As interrupções de 2026 caem em dias sem medição: ficam fora das duas categorias.
+    assert resumo_por_tipo["tempo_bom"]["interrupcoes"] == 0
+    assert resumo_por_tipo["sem_dado_meteorologico"]["interrupcoes"] == 4
+
+
+@pytest.mark.integration
+def test_pagina_do_municipio_lista_as_estacoes_usadas_com_distancia(
+    pasta_processada: Path,
+) -> None:
+    toledo = ler_json_estrito(pasta_processada / "municipios" / "toledo.json")
+
+    estacoes = toledo["estacoes_meteorologicas"]
+    assert [estacao["codigo_inmet"] for estacao in estacoes] == ["A999", "A820"]
+    assert [estacao["dias_usados"] for estacao in estacoes] == [1, 1]
+    assert estacoes[0]["distancia_em_quilometros"] < estacoes[1]["distancia_em_quilometros"]
+
+
+@pytest.mark.integration
+def test_mapa_tem_os_indicadores_de_cada_municipio_por_ano(pasta_processada: Path) -> None:
+    mapa = ler_json_estrito(pasta_processada / "mapa.json")
+
+    assert mapa["anos"] == [2024, 2026]
+    assert mapa["anos_incompletos"] == [2026]
+    toledo = next(m for m in mapa["municipios"] if m["endereco_da_pagina"] == "toledo")
+    indicadores_de_2024 = toledo["indicadores_por_ano"][0]
+    assert indicadores_de_2024["ano"] == 2024
+    assert indicadores_de_2024["mediana_de_restabelecimento_em_minutos"] == pytest.approx(76.5)
+    assert indicadores_de_2024["percentual_em_tempo_bom"] == 0.0
+
+
+@pytest.mark.integration
+def test_clima_do_estado_tem_a_analise_de_sensibilidade_e_as_estacoes(
+    pasta_processada: Path,
+) -> None:
+    clima_do_estado = ler_json_estrito(pasta_processada / "clima_do_estado.json")
+
+    assert len(clima_do_estado["sensibilidade"]) == 9
+    em_uso = [linha for linha in clima_do_estado["sensibilidade"] if linha["limiares_em_uso"]]
+    assert [(linha["chuva_em_milimetros_por_dia"], linha["rajada_em_quilometros_por_hora"])
+            for linha in em_uso] == [(50.0, 60.0)]  # fmt: skip
+    assert sorted(estacao["codigo_inmet"] for estacao in clima_do_estado["estacoes"]) == [
+        "A820",
+        "A999",
+    ]
 
 
 @pytest.mark.integration
@@ -128,8 +205,9 @@ def test_metadados_registram_data_limiares_e_data_de_cada_fonte(pasta_processada
     assert metadados["gerado_em"] == "2026-12-13"
     assert metadados["limiares_de_clima"]["rajada_em_quilometros_por_hora"] == 60.0
     assert metadados["fontes"]["indicadores"]["atualizado_em"] == "2026-12-05"
-    assert metadados["fontes"]["interrupcoes"]["atualizado_em"] == "2026-09-21"
-    assert metadados["fontes"]["clima"]["atualizado_em"] == "2024-03-10"
+    assert metadados["fontes"]["interrupcoes"]["atualizado_em"] == "2026-11-12"
+    assert metadados["fontes"]["clima"]["atualizado_em"] == "2024-03-11"
+    assert metadados["quantidade_de_municipios"] == 2
     assert metadados["fontes"]["municipios_dos_conjuntos"]["atualizado_em"] == "2026-12-05"
     assert metadados["fontes"]["autos_de_infracao"]["atualizado_em"] is not None
 

@@ -1,9 +1,10 @@
 """Download dos dados históricos das estações automáticas do INMET.
 
 O INMET publica um arquivo ZIP por ano com um CSV para cada estação do país.
-O projeto guarda o ZIP em ``data/raw`` e extrai apenas as estações configuradas.
+O projeto guarda o ZIP em ``data/raw`` e extrai as estações do estado analisado.
 """
 
+import re
 import shutil
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -28,24 +29,47 @@ def baixar_arquivo_anual(sessao: requests.Session, ano: int, pasta_de_destino: P
     return baixar_arquivo(sessao, endereco_do_arquivo_anual(ano), pasta_de_destino / f"{ano}.zip")
 
 
-def extrair_arquivo_da_estacao(
-    caminho_do_arquivo_anual: Path, codigo_da_estacao: str, ano: int, pasta_de_destino: Path
-) -> Path | None:
-    """Extrai do ZIP anual o CSV de uma estação.
+def extrair_arquivos_das_estacoes_do_estado(
+    caminho_do_arquivo_anual: Path,
+    sigla_da_unidade_federativa: str,
+    ano: int,
+    pasta_de_destino: Path,
+) -> list[Path]:
+    """Extrai do ZIP anual o CSV de cada estação de um estado.
 
-    O arquivo extraído recebe um nome fixo (``<código>_<ano>.csv``). O nome que
-    vem dentro do ZIP nunca é usado como caminho, então um ZIP adulterado não
-    consegue gravar fora da pasta de destino.
-
-    Returns:
-        O caminho do CSV extraído, ou ``None`` se a estação não tiver arquivo
-        naquele ano (por exemplo, por ainda não existir).
+    Cada arquivo extraído recebe um nome fixo (``<código>_<ano>.csv``). O nome
+    que vem dentro do ZIP nunca é usado como caminho, então um ZIP adulterado
+    não consegue gravar fora da pasta de destino.
 
     Raises:
-        ErroDeDownload: se o arquivo anual não for um ZIP válido.
+        ErroDeDownload: se o arquivo anual não for um ZIP válido ou trouxer um
+            arquivo de estação maior que o esperado.
     """
+    formato_do_nome = _montar_formato_do_nome(sigla_da_unidade_federativa)
+    pasta_de_destino.mkdir(parents=True, exist_ok=True)
+    extraidos = []
+    with _abrir_arquivo_anual(caminho_do_arquivo_anual) as arquivo_anual:
+        for nome_dentro_do_arquivo in arquivo_anual.namelist():
+            nome_reconhecido = formato_do_nome.fullmatch(PurePosixPath(nome_dentro_do_arquivo).name)
+            if nome_reconhecido is None:
+                continue
+            destino = pasta_de_destino / f"{nome_reconhecido['codigo']}_{ano}.csv"
+            _extrair_um_arquivo(arquivo_anual, nome_dentro_do_arquivo, destino)
+            extraidos.append(destino)
+    return extraidos
+
+
+def _montar_formato_do_nome(sigla_da_unidade_federativa: str) -> re.Pattern[str]:
+    """Formato ``INMET_<região>_<estado>_<código>_<nome>_<período>.CSV``."""
+    return re.compile(
+        rf"INMET_[A-Z]{{1,2}}_{re.escape(sigla_da_unidade_federativa)}_(?P<codigo>[A-Z]\d{{3}})_.*\.CSV",
+        re.IGNORECASE,
+    )
+
+
+def _abrir_arquivo_anual(caminho_do_arquivo_anual: Path) -> zipfile.ZipFile:
     try:
-        arquivo_anual = zipfile.ZipFile(caminho_do_arquivo_anual)
+        return zipfile.ZipFile(caminho_do_arquivo_anual)
     except zipfile.BadZipFile as falha:
         # Um ZIP inválido (por exemplo, uma página de erro gravada no lugar do
         # arquivo) é apagado: assim a próxima execução baixa de novo, em vez de
@@ -56,40 +80,17 @@ def extrair_arquivo_da_estacao(
             "execute o download novamente."
         ) from falha
 
-    with arquivo_anual:
-        nome_dentro_do_arquivo = _encontrar_arquivo_da_estacao(arquivo_anual, codigo_da_estacao)
-        if nome_dentro_do_arquivo is None:
-            return None
-        tamanho_descompactado = arquivo_anual.getinfo(nome_dentro_do_arquivo).file_size
-        if tamanho_descompactado > TAMANHO_MAXIMO_DO_ARQUIVO_DA_ESTACAO_EM_BYTES:
-            raise ErroDeDownload(
-                f"O arquivo da estação {codigo_da_estacao} em {caminho_do_arquivo_anual.name} "
-                f"é maior que o esperado ({tamanho_descompactado} bytes)."
-            )
-        pasta_de_destino.mkdir(parents=True, exist_ok=True)
-        destino = pasta_de_destino / f"{codigo_da_estacao}_{ano}.csv"
-        # Mesma técnica dos downloads: só o arquivo completo recebe o nome final.
-        arquivo_parcial = destino.with_name(destino.name + ".parcial")
-        with (
-            arquivo_anual.open(nome_dentro_do_arquivo) as origem,
-            arquivo_parcial.open("wb") as saida,
-        ):
-            shutil.copyfileobj(origem, saida)
-        arquivo_parcial.replace(destino)
-    return destino
 
-
-def _encontrar_arquivo_da_estacao(
-    arquivo_anual: zipfile.ZipFile, codigo_da_estacao: str
-) -> str | None:
-    """Procura o CSV cujo nome contém o código da estação entre sublinhados.
-
-    Os nomes seguem o padrão ``INMET_S_PR_A820_NOME_..._.CSV`` e, em alguns
-    anos, ficam dentro de uma subpasta com o ano.
-    """
-    trecho_com_o_codigo = f"_{codigo_da_estacao}_"
-    for nome in arquivo_anual.namelist():
-        nome_sem_pastas = PurePosixPath(nome).name
-        if trecho_com_o_codigo in nome_sem_pastas and nome_sem_pastas.upper().endswith(".CSV"):
-            return nome
-    return None
+def _extrair_um_arquivo(
+    arquivo_anual: zipfile.ZipFile, nome_dentro_do_arquivo: str, destino: Path
+) -> None:
+    tamanho_descompactado = arquivo_anual.getinfo(nome_dentro_do_arquivo).file_size
+    if tamanho_descompactado > TAMANHO_MAXIMO_DO_ARQUIVO_DA_ESTACAO_EM_BYTES:
+        raise ErroDeDownload(
+            f"O arquivo {destino.name} é maior que o esperado ({tamanho_descompactado} bytes)."
+        )
+    # Mesma técnica dos downloads: só o arquivo completo recebe o nome final.
+    arquivo_parcial = destino.with_name(destino.name + ".parcial")
+    with arquivo_anual.open(nome_dentro_do_arquivo) as origem, arquivo_parcial.open("wb") as saida:
+        shutil.copyfileobj(origem, saida)
+    arquivo_parcial.replace(destino)

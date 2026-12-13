@@ -1,6 +1,7 @@
 """Execução do pipeline: dos arquivos brutos aos arquivos JSON que o site lê.
 
-Este módulo só organiza a ordem das etapas. As regras de limpeza ficam em
+Este módulo só organiza a ordem das etapas e o formato dos arquivos de saída.
+A leitura fica em ``cadealuz.leitura``, as regras de limpeza em
 ``cadealuz.limpeza`` e os cálculos em ``cadealuz.metricas``.
 """
 
@@ -12,44 +13,48 @@ from typing import Any
 
 import pandas as pd
 
-from cadealuz.configuracao import Configuracao, Municipio
+from cadealuz.clima_dos_municipios import ClimaDosMunicipios
+from cadealuz.configuracao import Configuracao
 from cadealuz.exportacao import converter_tabela_em_registros, gravar_json
-from cadealuz.juncao.classificacao_do_dia import classificar_dias
-from cadealuz.limpeza.arquivos_da_aneel import ler_csv_da_aneel, ler_data_de_geracao_do_parquet
-from cadealuz.limpeza.clima import ler_medicoes_horarias_do_inmet, resumir_clima_por_dia
-from cadealuz.limpeza.indicadores import ler_indicadores_da_distribuidora
-from cadealuz.limpeza.interrupcoes import ler_interrupcoes_dos_conjuntos
-from cadealuz.limpeza.limites import padronizar_limites
-from cadealuz.limpeza.municipios import (
-    ler_populacao_dos_municipios,
-    padronizar_ligacao_entre_conjuntos_e_municipios,
+from cadealuz.geografia.municipios import ler_centros_dos_municipios
+from cadealuz.juncao.classificacao_do_dia import (
+    COLUNA_DA_ESTACAO,
+    SEM_DADO_METEOROLOGICO,
 )
-from cadealuz.limpeza.penalidades import padronizar_autos_de_infracao
+from cadealuz.juncao.conjuntos_principais import (
+    calcular_parcela_de_cada_conjunto,
+    escolher_municipio_sede_de_cada_conjunto,
+)
+from cadealuz.leitura import (
+    ClimaDeUmaEstacao,
+    InterrupcoesDaDistribuidora,
+    TabelasDaDistribuidora,
+    ler_clima_de_todas_as_estacoes,
+    ler_interrupcoes_de_todos_os_anos,
+    ler_tabelas_da_distribuidora,
+)
+from cadealuz.limpeza.interrupcoes import descompactar_interrupcoes
 from cadealuz.metricas.clima import listar_dias_com_mais_interrupcoes, resumir_por_tipo_de_dia
 from cadealuz.metricas.compensacoes import somar_compensacoes_por_ano
-from cadealuz.metricas.indicadores_anuais import calcular_indicadores_anuais
 from cadealuz.metricas.interrupcoes import (
     contar_interrupcoes_por_causa,
-    contar_interrupcoes_por_mes,
     distribuir_por_faixa_de_duracao,
     resumir_interrupcoes_por_ano,
 )
+from cadealuz.metricas.mapa import calcular_indicadores_do_mapa
 from cadealuz.metricas.ranking import (
     contar_conjuntos_acima_do_limite_por_ano,
     montar_ranking,
     ultimo_ano_completo,
 )
+from cadealuz.metricas.sensibilidade import LocalidadeAnalisada, analisar_sensibilidade
+from cadealuz.municipios_atendidos import MunicipioAtendido, descobrir_municipios_atendidos
 
 registro = logging.getLogger(__name__)
 
-PADRAO_DOS_ARQUIVOS_DE_INDICADORES = "indicadores-continuidade-coletivos-[0-9]*.parquet"
-PADRAO_DOS_ARQUIVOS_DE_COMPENSACOES = "indicadores-continuidade-coletivos-compensacao-*.parquet"
-PADRAO_DOS_ARQUIVOS_DE_INTERRUPCOES = "interrupcoes-energia-eletrica-*.parquet"
-ARQUIVO_DE_LIMITES = "indicadores-continuidade-coletivos-limite.csv"
-ARQUIVO_DE_MUNICIPIOS = "indqual-municipio.csv"
-ARQUIVO_DE_AUTOS_DE_INFRACAO = "auto-infracao.csv"
-ARQUIVO_DE_POPULACAO = "populacao_censo_2022.json"
-COLUNA_DA_DATA_DE_GERACAO = "DatGeracaoConjuntoDados"
+ARQUIVO_DA_MALHA_DOS_MUNICIPIOS = "malha_dos_municipios.geojson"
+ULTIMO_DIA_DE_UM_ANO = (12, 31)
+QUANTIDADE_DE_MUNICIPIOS_ENTRE_AVISOS_DE_ANDAMENTO = 50
 
 COLUNAS_DO_RANKING = [
     "posicao",
@@ -78,26 +83,19 @@ COLUNAS_DA_SERIE_ANUAL = [
 
 
 @dataclass(frozen=True)
-class TabelasDaDistribuidora:
-    """Tabelas já limpas que valem para toda a distribuidora."""
+class DadosDeEntrada:
+    """Tudo o que foi lido dos arquivos brutos, pronto para montar as páginas."""
 
-    indicadores_anuais: pd.DataFrame
-    compensacoes: pd.DataFrame
-    autos_de_infracao: pd.DataFrame
-    municipios_por_conjunto: dict[int, list[str]]
-    populacao_por_municipio: dict[str, int]
-    data_dos_indicadores: date
-    data_da_ligacao_com_municipios: str | None
-    data_dos_autos_de_infracao: str | None
-
-
-@dataclass(frozen=True)
-class DadosDeUmMunicipio:
-    """Conteúdo da página de um município e as datas de atualização das fontes usadas."""
-
-    conteudo: dict[str, Any]
-    data_das_interrupcoes: str | None
-    data_do_clima: date | None
+    configuracao: Configuracao
+    tabelas: TabelasDaDistribuidora
+    interrupcoes: InterrupcoesDaDistribuidora
+    # Interrupções separadas por conjunto elétrico, para montar cada município
+    # sem percorrer a tabela inteira de novo.
+    interrupcoes_por_conjunto: dict[int, pd.DataFrame]
+    parcelas_por_conjunto: pd.DataFrame
+    clima_por_estacao: dict[str, ClimaDeUmaEstacao]
+    clima: ClimaDosMunicipios
+    municipios: tuple[MunicipioAtendido, ...]
 
 
 def processar(
@@ -106,7 +104,7 @@ def processar(
     """Lê os arquivos brutos, calcula as métricas e grava os JSON do site.
 
     Args:
-        configuracao: escolhas do projeto (distribuidora, municípios, limiares).
+        configuracao: escolhas do projeto (distribuidora, estado, limiares).
         pasta_bruta: pasta com os downloads (``data/raw``).
         pasta_processada: pasta de saída (``data/processed``).
         data_da_execucao: data registrada nos metadados como "gerado em".
@@ -114,91 +112,71 @@ def processar(
     Returns:
         Os caminhos dos arquivos gravados.
     """
-    tabelas = _ler_tabelas_da_distribuidora(configuracao, pasta_bruta)
+    dados = _ler_dados_de_entrada(configuracao, pasta_bruta)
     arquivos_gravados = [
-        gravar_json(_montar_ranking(tabelas), pasta_processada / "ranking_de_conjuntos.json"),
+        gravar_json(_montar_ranking(dados.tabelas), pasta_processada / "ranking_de_conjuntos.json"),
         gravar_json(
-            _montar_dados_da_distribuidora(configuracao, tabelas),
+            _montar_dados_da_distribuidora(configuracao, dados.tabelas),
             pasta_processada / "distribuidora.json",
         ),
+        gravar_json(_montar_clima_do_estado(dados), pasta_processada / "clima_do_estado.json"),
     ]
-    dados_dos_municipios = [
-        _montar_dados_do_municipio(configuracao, municipio, tabelas, pasta_bruta)
-        for municipio in configuracao.municipios
-    ]
-    for municipio, dados in zip(configuracao.municipios, dados_dos_municipios, strict=True):
+    paginas = []
+    for posicao, municipio in enumerate(dados.municipios, start=1):
+        pagina = _montar_pagina_do_municipio(dados, municipio)
         destino = pasta_processada / "municipios" / f"{municipio.endereco_da_pagina}.json"
-        arquivos_gravados.append(gravar_json(dados.conteudo, destino))
+        arquivos_gravados.append(gravar_json(pagina, destino))
+        paginas.append(pagina)
+        if posicao % QUANTIDADE_DE_MUNICIPIOS_ENTRE_AVISOS_DE_ANDAMENTO == 0:
+            registro.info("%d de %d municípios processados.", posicao, len(dados.municipios))
 
-    metadados = _montar_metadados(configuracao, tabelas, dados_dos_municipios, data_da_execucao)
-    arquivos_gravados.append(gravar_json(metadados, pasta_processada / "metadados.json"))
+    arquivos_gravados.append(
+        gravar_json(_montar_mapa(dados, paginas), pasta_processada / "mapa.json")
+    )
+    arquivos_gravados.append(
+        gravar_json(_montar_metadados(dados, data_da_execucao), pasta_processada / "metadados.json")
+    )
     return arquivos_gravados
 
 
-def _ler_tabelas_da_distribuidora(
-    configuracao: Configuracao, pasta_bruta: Path
-) -> TabelasDaDistribuidora:
-    pasta_da_aneel = pasta_bruta / "aneel"
-    cnpj = configuracao.distribuidora.cnpj_numerico
-
-    indicadores = _ler_e_juntar_indicadores(
-        pasta_da_aneel, PADRAO_DOS_ARQUIVOS_DE_INDICADORES, cnpj, configuracao.primeiro_ano
-    )
-    compensacoes = _ler_e_juntar_indicadores(
-        pasta_da_aneel, PADRAO_DOS_ARQUIVOS_DE_COMPENSACOES, cnpj, configuracao.primeiro_ano
-    )
-    limites = padronizar_limites(ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_LIMITES), cnpj)
-    ligacao_bruta = ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_MUNICIPIOS)
-    ligacao = padronizar_ligacao_entre_conjuntos_e_municipios(ligacao_bruta)
-    autos_brutos = ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_AUTOS_DE_INFRACAO)
-    autos = padronizar_autos_de_infracao(autos_brutos, cnpj)
-    return TabelasDaDistribuidora(
-        indicadores_anuais=calcular_indicadores_anuais(indicadores, limites),
-        compensacoes=compensacoes,
-        autos_de_infracao=autos,
-        municipios_por_conjunto=_agrupar_municipios_por_conjunto(ligacao),
-        populacao_por_municipio=ler_populacao_dos_municipios(
-            pasta_bruta / "ibge" / ARQUIVO_DE_POPULACAO
-        ),
-        data_dos_indicadores=indicadores["data_de_geracao"].max(),
-        data_da_ligacao_com_municipios=_ler_data_de_geracao_do_csv(ligacao_bruta),
-        data_dos_autos_de_infracao=_ler_data_de_geracao_do_csv(autos_brutos),
-    )
-
-
-def _ler_data_de_geracao_do_csv(tabela_bruta: pd.DataFrame) -> str | None:
-    """Data (``AAAA-MM-DD``) em que a ANEEL gerou o arquivo, ou ``None`` se ele não informa."""
-    if COLUNA_DA_DATA_DE_GERACAO not in tabela_bruta.columns or tabela_bruta.empty:
-        return None
-    return str(tabela_bruta[COLUNA_DA_DATA_DE_GERACAO].max())[: len("AAAA-MM-DD")]
-
-
-def _ler_e_juntar_indicadores(
-    pasta: Path, padrao_dos_arquivos: str, cnpj_numerico: int, primeiro_ano: int
-) -> pd.DataFrame:
-    """Lê todos os arquivos de década que casam com o padrão e junta em uma tabela."""
-    arquivos = _listar_arquivos(pasta, padrao_dos_arquivos)
-    tabela = pd.concat(
-        [ler_indicadores_da_distribuidora(arquivo, cnpj_numerico) for arquivo in arquivos],
-        ignore_index=True,
-    )
-    return tabela[tabela["ano"] >= primeiro_ano]
-
-
-def _listar_arquivos(pasta: Path, padrao_dos_arquivos: str) -> list[Path]:
-    arquivos = sorted(pasta.glob(padrao_dos_arquivos))
-    if not arquivos:
-        raise FileNotFoundError(
-            f"Nenhum arquivo {padrao_dos_arquivos!r} em {pasta}. "
-            "Execute antes o download: python -m cadealuz baixar"
+def _ler_dados_de_entrada(configuracao: Configuracao, pasta_bruta: Path) -> DadosDeEntrada:
+    tabelas = ler_tabelas_da_distribuidora(configuracao, pasta_bruta)
+    interrupcoes = ler_interrupcoes_de_todos_os_anos(configuracao, pasta_bruta)
+    clima_por_estacao = ler_clima_de_todas_as_estacoes(pasta_bruta / "inmet" / "estacoes")
+    parcelas_por_conjunto = calcular_parcela_de_cada_conjunto(interrupcoes.tabela)
+    if parcelas_por_conjunto.empty:
+        raise ValueError(
+            "Nenhum arquivo de interrupções informa o município (isso começa em 2026); "
+            "sem eles não é possível ligar municípios a conjuntos elétricos."
         )
-    return arquivos
-
-
-def _agrupar_municipios_por_conjunto(ligacao: pd.DataFrame) -> dict[int, list[str]]:
-    """Para cada conjunto elétrico, os nomes dos municípios atendidos, em ordem alfabética."""
-    nomes_por_conjunto = ligacao.groupby("codigo_do_conjunto")["nome_do_municipio"]
-    return {int(codigo): sorted(set(nomes)) for codigo, nomes in nomes_por_conjunto}
+    municipios = descobrir_municipios_atendidos(
+        configuracao,
+        parcelas_por_conjunto,
+        tabelas.nome_por_municipio,
+        ler_centros_dos_municipios(pasta_bruta / "ibge" / ARQUIVO_DA_MALHA_DOS_MUNICIPIOS),
+        tuple(clima.estacao for clima in clima_por_estacao.values()),
+    )
+    # O período vai do primeiro dia do primeiro ano configurado até o dia da
+    # última interrupção publicada: depois disso não há como contar interrupções.
+    clima = ClimaDosMunicipios(
+        {codigo: clima.clima_diario for codigo, clima in clima_por_estacao.items()},
+        configuracao.limiares_de_clima,
+        primeiro_dia=date(configuracao.primeiro_ano, 1, 1),
+        ultimo_dia=interrupcoes.tabela["inicio"].max().date(),
+    )
+    return DadosDeEntrada(
+        configuracao=configuracao,
+        tabelas=tabelas,
+        interrupcoes=interrupcoes,
+        interrupcoes_por_conjunto={
+            int(codigo): tabela
+            for codigo, tabela in interrupcoes.tabela.groupby("codigo_do_conjunto")
+        },
+        parcelas_por_conjunto=parcelas_por_conjunto,
+        clima_por_estacao=clima_por_estacao,
+        clima=clima,
+        municipios=municipios,
+    )
 
 
 def _montar_ranking(tabelas: TabelasDaDistribuidora) -> dict[str, Any]:
@@ -227,96 +205,91 @@ def _montar_dados_da_distribuidora(
     }
 
 
-def _montar_dados_do_municipio(
-    configuracao: Configuracao,
-    municipio: Municipio,
-    tabelas: TabelasDaDistribuidora,
-    pasta_bruta: Path,
-) -> DadosDeUmMunicipio:
-    arquivos_de_interrupcoes = _listar_arquivos(
-        pasta_bruta / "aneel", PADRAO_DOS_ARQUIVOS_DE_INTERRUPCOES
-    )
-    interrupcoes = _ler_interrupcoes_do_municipio(configuracao, municipio, arquivos_de_interrupcoes)
-    clima_diario = _ler_clima_diario(municipio, pasta_bruta / "inmet" / "estacoes")
-    conteudo = {
-        "municipio": {
-            "nome": municipio.nome,
-            "sigla_da_unidade_federativa": municipio.sigla_da_unidade_federativa,
-            "endereco_da_pagina": municipio.endereco_da_pagina,
-            "codigo_ibge": municipio.codigo_ibge,
-            "populacao": tabelas.populacao_por_municipio.get(municipio.codigo_ibge),
-        },
-        "estacao_meteorologica": {
-            "codigo_inmet": municipio.estacao_meteorologica.codigo_inmet,
-            "nome": municipio.estacao_meteorologica.nome,
-            "distancia_em_quilometros": municipio.estacao_meteorologica.distancia_em_quilometros,
-        },
-        "conjuntos": _montar_conjuntos_do_municipio(municipio, tabelas),
-        "interrupcoes": _montar_resumo_das_interrupcoes(interrupcoes),
-        "clima": _montar_resumo_do_clima(configuracao, interrupcoes, clima_diario),
-    }
-    return DadosDeUmMunicipio(
-        conteudo=conteudo,
-        data_das_interrupcoes=max(
-            ler_data_de_geracao_do_parquet(arquivo) for arquivo in arquivos_de_interrupcoes
-        ),
-        data_do_clima=None if clima_diario.empty else clima_diario["data"].max(),
-    )
-
-
-def _ler_interrupcoes_do_municipio(
-    configuracao: Configuracao, municipio: Municipio, arquivos_de_interrupcoes: list[Path]
+def _selecionar_interrupcoes_dos_conjuntos(
+    dados: DadosDeEntrada, codigos_dos_conjuntos: tuple[int, ...]
 ) -> pd.DataFrame:
-    """Junta as interrupções dos conjuntos principais do município em todos os anos.
+    """Junta as interrupções dos conjuntos pedidos em todos os anos.
 
     Entram todas as interrupções dos conjuntos, inclusive as registradas em
     municípios vizinhos atendidos pelo mesmo conjunto. Só os arquivos a partir
     de 2026 informam o município de cada interrupção; filtrar apenas esses anos
     quebraria a série, e o DEC e o FEC também são do conjunto inteiro.
     """
-    tabelas_anuais = [
-        ler_interrupcoes_dos_conjuntos(
-            arquivo, configuracao.distribuidora.cnpj_numerico, municipio.conjuntos_principais
-        )
-        for arquivo in arquivos_de_interrupcoes
+    tabelas = [
+        dados.interrupcoes_por_conjunto[codigo]
+        for codigo in codigos_dos_conjuntos
+        if codigo in dados.interrupcoes_por_conjunto
     ]
-    interrupcoes = pd.concat(tabelas_anuais, ignore_index=True)
-    return interrupcoes[interrupcoes["inicio"].dt.year >= configuracao.primeiro_ano]
+    return descompactar_interrupcoes(pd.concat(tabelas, ignore_index=True))
 
 
-def _ler_clima_diario(municipio: Municipio, pasta_das_estacoes: Path) -> pd.DataFrame:
-    """Lê todos os anos da estação do município e resume por dia.
-
-    Os anos são juntados antes do resumo porque o arquivo está em UTC: as
-    últimas horas de 31 de dezembro, no horário local, estão no arquivo do ano
-    seguinte.
-    """
-    codigo_da_estacao = municipio.estacao_meteorologica.codigo_inmet
-    arquivos_da_estacao = sorted(pasta_das_estacoes.glob(f"{codigo_da_estacao}_*.csv"))
-    if not arquivos_da_estacao:
-        registro.warning("Nenhum arquivo de clima para a estação %s.", codigo_da_estacao)
-        return pd.DataFrame(
-            columns=[
-                "data",
-                "chuva_em_milimetros",
-                "rajada_maxima_em_quilometros_por_hora",
-                "horas_medidas",
-            ]
-        )
-    medicoes = pd.concat(
-        [ler_medicoes_horarias_do_inmet(arquivo) for arquivo in arquivos_da_estacao],
-        ignore_index=True,
+def _montar_pagina_do_municipio(
+    dados: DadosDeEntrada, municipio: MunicipioAtendido
+) -> dict[str, Any]:
+    interrupcoes = _selecionar_interrupcoes_dos_conjuntos(dados, municipio.codigos_dos_conjuntos)
+    dias = dados.clima.classificar(municipio.codigos_das_estacoes)
+    interrupcoes_por_ano = resumir_interrupcoes_por_ano(interrupcoes)
+    clima = _montar_resumo_do_clima(dados, municipio, interrupcoes, dias)
+    indicadores_do_mapa = calcular_indicadores_do_mapa(
+        interrupcoes_por_ano,
+        _somar_consumidores_por_ano(dados.tabelas, municipio.codigos_dos_conjuntos),
+        pd.DataFrame(clima["resumo_por_ano"]),
     )
-    clima_diario = resumir_clima_por_dia(medicoes)
-    return clima_diario[clima_diario["horas_medidas"] > 0]
+    return {
+        "municipio": {
+            "nome": municipio.nome,
+            "sigla_da_unidade_federativa": municipio.sigla_da_unidade_federativa,
+            "endereco_da_pagina": municipio.endereco_da_pagina,
+            "codigo_ibge": municipio.codigo_ibge,
+            "populacao": dados.tabelas.populacao_por_municipio.get(municipio.codigo_ibge),
+        },
+        "estacoes_meteorologicas": _montar_estacoes_do_municipio(municipio, dias),
+        "conjuntos": _montar_conjuntos_do_municipio(municipio, dados.tabelas),
+        "interrupcoes": {
+            "por_ano": converter_tabela_em_registros(interrupcoes_por_ano),
+            "por_faixa_de_duracao": converter_tabela_em_registros(
+                distribuir_por_faixa_de_duracao(interrupcoes)
+            ),
+            "por_causa": converter_tabela_em_registros(contar_interrupcoes_por_causa(interrupcoes)),
+        },
+        "clima": clima,
+        "indicadores_do_mapa": converter_tabela_em_registros(indicadores_do_mapa),
+    }
+
+
+def _somar_consumidores_por_ano(
+    tabelas: TabelasDaDistribuidora, codigos_dos_conjuntos: tuple[int, ...]
+) -> pd.Series:
+    """Unidades consumidoras dos conjuntos em cada ano, com o ano como índice."""
+    indicadores = tabelas.indicadores_anuais
+    dos_conjuntos = indicadores[indicadores["codigo_do_conjunto"].isin(codigos_dos_conjuntos)]
+    return dos_conjuntos.groupby("ano")["consumidores"].sum(min_count=1)
+
+
+def _montar_estacoes_do_municipio(
+    municipio: MunicipioAtendido, dias: pd.DataFrame
+) -> list[dict[str, Any]]:
+    """Estações do município, com a distância e em quantos dias cada uma foi usada."""
+    dias_com_dado = dias[dias["tipo_de_dia"] != SEM_DADO_METEOROLOGICO]
+    dias_por_estacao = dias_com_dado.groupby(COLUNA_DA_ESTACAO).size()
+    return [
+        {
+            "codigo_inmet": estacao.codigo_inmet,
+            "nome": estacao.nome,
+            "distancia_em_quilometros": round(estacao.distancia_em_quilometros),
+            "dias_usados": int(dias_por_estacao.get(estacao.codigo_inmet, 0)),
+        }
+        for estacao in municipio.estacoes
+    ]
 
 
 def _montar_conjuntos_do_municipio(
-    municipio: Municipio, tabelas: TabelasDaDistribuidora
+    municipio: MunicipioAtendido, tabelas: TabelasDaDistribuidora
 ) -> list[dict[str, Any]]:
     """Série anual e compensações de cada conjunto principal que tem indicadores."""
     conjuntos = []
-    for codigo_do_conjunto in municipio.conjuntos_principais:
+    for conjunto in municipio.conjuntos_principais:
+        codigo_do_conjunto = conjunto.codigo_do_conjunto
         serie_anual = tabelas.indicadores_anuais[
             tabelas.indicadores_anuais["codigo_do_conjunto"] == codigo_do_conjunto
         ]
@@ -330,6 +303,7 @@ def _montar_conjuntos_do_municipio(
             {
                 "codigo_do_conjunto": codigo_do_conjunto,
                 "nome_do_conjunto": serie_anual["nome_do_conjunto"].iloc[-1],
+                "parcela_das_interrupcoes": round(conjunto.parcela_das_interrupcoes, 4),
                 "municipios_atendidos": tabelas.municipios_por_conjunto.get(codigo_do_conjunto, []),
                 "indicadores_por_ano": converter_tabela_em_registros(
                     serie_anual[COLUNAS_DA_SERIE_ANUAL]
@@ -342,79 +316,180 @@ def _montar_conjuntos_do_municipio(
     return conjuntos
 
 
-def _montar_resumo_das_interrupcoes(interrupcoes: pd.DataFrame) -> dict[str, Any]:
-    return {
-        "por_ano": converter_tabela_em_registros(resumir_interrupcoes_por_ano(interrupcoes)),
-        "por_mes": converter_tabela_em_registros(contar_interrupcoes_por_mes(interrupcoes)),
-        "por_faixa_de_duracao": converter_tabela_em_registros(
-            distribuir_por_faixa_de_duracao(interrupcoes)
-        ),
-        "por_causa": converter_tabela_em_registros(contar_interrupcoes_por_causa(interrupcoes)),
-    }
-
-
 def _montar_resumo_do_clima(
-    configuracao: Configuracao, interrupcoes: pd.DataFrame, clima_diario: pd.DataFrame
+    dados: DadosDeEntrada,
+    municipio: MunicipioAtendido,
+    interrupcoes: pd.DataFrame,
+    dias: pd.DataFrame,
 ) -> dict[str, Any]:
-    """Classifica os dias do período analisado e resume as interrupções por tipo de dia.
-
-    O período vai do primeiro dia do primeiro ano configurado até o dia da
-    última interrupção publicada: depois disso não há como contar interrupções.
-    """
-    primeiro_dia = date(configuracao.primeiro_ano, 1, 1)
-    ultimo_dia = primeiro_dia if interrupcoes.empty else interrupcoes["inicio"].max().date()
-    dias = classificar_dias(clima_diario, configuracao.limiares_de_clima, primeiro_dia, ultimo_dia)
+    """Resume as interrupções por tipo de dia e mostra o efeito das escolhas feitas."""
+    so_com_a_mais_proxima = dados.clima.classificar(municipio.codigos_das_estacoes[:1])
+    sensibilidade = _analisar_sensibilidade(
+        dados, [_montar_localidade(dados, municipio.codigos_das_estacoes, interrupcoes)]
+    )
     return {
-        "periodo": {"inicio": primeiro_dia.isoformat(), "fim": ultimo_dia.isoformat()},
+        "periodo": {
+            "inicio": dados.clima.primeiro_dia.isoformat(),
+            "fim": dados.clima.ultimo_dia.isoformat(),
+        },
         "resumo": converter_tabela_em_registros(resumir_por_tipo_de_dia(interrupcoes, dias)),
         "resumo_por_ano": _resumir_clima_de_cada_ano(interrupcoes, dias),
+        "dias_sem_dado_so_com_a_estacao_mais_proxima": _contar_dias_sem_dado(so_com_a_mais_proxima),
         "dias_com_mais_interrupcoes": converter_tabela_em_registros(
             listar_dias_com_mais_interrupcoes(interrupcoes, dias)
         ),
+        "sensibilidade": converter_tabela_em_registros(sensibilidade),
     }
+
+
+def _contar_dias_sem_dado(dias: pd.DataFrame) -> int:
+    return int((dias["tipo_de_dia"] == SEM_DADO_METEOROLOGICO).sum())
 
 
 def _resumir_clima_de_cada_ano(
     interrupcoes: pd.DataFrame, dias: pd.DataFrame
 ) -> list[dict[str, Any]]:
     ano_de_cada_dia = pd.to_datetime(dias["data"]).dt.year
+    ano_de_cada_interrupcao = interrupcoes["inicio"].dt.year
     resumos = []
     for ano in sorted(ano_de_cada_dia.unique()):
         resumo_do_ano = resumir_por_tipo_de_dia(
-            interrupcoes[interrupcoes["inicio"].dt.year == ano], dias[ano_de_cada_dia == ano]
+            interrupcoes[ano_de_cada_interrupcao == ano], dias[ano_de_cada_dia == ano]
         )
         resumos.extend(converter_tabela_em_registros(resumo_do_ano.assign(ano=int(ano))))
     return resumos
 
 
-def _montar_metadados(
-    configuracao: Configuracao,
-    tabelas: TabelasDaDistribuidora,
-    dados_dos_municipios: list[DadosDeUmMunicipio],
-    data_da_execucao: date,
-) -> dict[str, Any]:
-    """Registra quando os arquivos foram gerados e de quando é cada fonte.
+def _montar_localidade(
+    dados: DadosDeEntrada, codigos_das_estacoes: tuple[str, ...], interrupcoes: pd.DataFrame
+) -> LocalidadeAnalisada:
+    nao_programadas = interrupcoes[interrupcoes["entra_na_contagem"] & ~interrupcoes["programada"]]
+    return LocalidadeAnalisada(
+        clima_diario=dados.clima.combinar(codigos_das_estacoes),
+        interrupcoes_por_dia=nao_programadas.groupby(nao_programadas["inicio"].dt.date).size(),
+    )
+
+
+def _analisar_sensibilidade(
+    dados: DadosDeEntrada, localidades: list[LocalidadeAnalisada]
+) -> pd.DataFrame:
+    sensibilidade = dados.configuracao.analise_de_sensibilidade
+    return analisar_sensibilidade(
+        localidades,
+        dados.configuracao.limiares_de_clima,
+        sensibilidade.limiares_de_chuva_em_milimetros_por_dia,
+        sensibilidade.limiares_de_rajada_em_quilometros_por_hora,
+        dados.clima.primeiro_dia,
+        dados.clima.ultimo_dia,
+    )
+
+
+def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
+    """Análise de sensibilidade com todos os conjuntos elétricos e lista das estações.
+
+    Cada conjunto entra uma vez, com o clima do município em que ele teve mais
+    interrupções. Somar por município contaria várias vezes o conjunto que
+    atende mais de um.
+    """
+    municipio_por_codigo = {municipio.codigo_ibge: municipio for municipio in dados.municipios}
+    sede_por_conjunto = escolher_municipio_sede_de_cada_conjunto(dados.parcelas_por_conjunto)
+    localidades = []
+    dias_sem_dado_so_com_a_mais_proxima = 0
+    for codigo_do_conjunto, codigo_ibge in sorted(sede_por_conjunto.items()):
+        if codigo_ibge not in municipio_por_codigo:
+            continue
+        estacoes = municipio_por_codigo[codigo_ibge].codigos_das_estacoes
+        interrupcoes = _selecionar_interrupcoes_dos_conjuntos(dados, (codigo_do_conjunto,))
+        localidades.append(_montar_localidade(dados, estacoes, interrupcoes))
+        dias_sem_dado_so_com_a_mais_proxima += _contar_dias_sem_dado(
+            dados.clima.classificar(estacoes[:1])
+        )
+    return {
+        "periodo": {
+            "inicio": dados.clima.primeiro_dia.isoformat(),
+            "fim": dados.clima.ultimo_dia.isoformat(),
+        },
+        "quantidade_de_conjuntos": len(localidades),
+        "dias_sem_dado_so_com_a_estacao_mais_proxima": dias_sem_dado_so_com_a_mais_proxima,
+        "sensibilidade": converter_tabela_em_registros(_analisar_sensibilidade(dados, localidades)),
+        "estacoes": [
+            {
+                "codigo_inmet": clima.estacao.codigo_inmet,
+                "nome": clima.estacao.nome,
+                "latitude": clima.estacao.latitude,
+                "longitude": clima.estacao.longitude,
+                "dias_com_medicao": len(clima.clima_diario),
+            }
+            for clima in dados.clima_por_estacao.values()
+        ],
+    }
+
+
+def _montar_mapa(dados: DadosDeEntrada, paginas: list[dict[str, Any]]) -> dict[str, Any]:
+    """Resumo de todos os municípios, com os indicadores que colorem o mapa."""
+    anos = sorted({linha["ano"] for pagina in paginas for linha in pagina["indicadores_do_mapa"]})
+    ultimo_dia = dados.clima.ultimo_dia
+    ultimo_ano_esta_incompleto = (ultimo_dia.month, ultimo_dia.day) != ULTIMO_DIA_DE_UM_ANO
+    return {
+        "anos": anos,
+        # No ano em curso as contagens ainda vão crescer; o site avisa.
+        "anos_incompletos": [ultimo_dia.year] if ultimo_ano_esta_incompleto else [],
+        "ultimo_dia_com_interrupcoes": ultimo_dia.isoformat(),
+        "municipios": [
+            {
+                "codigo_ibge": pagina["municipio"]["codigo_ibge"],
+                "nome": pagina["municipio"]["nome"],
+                "endereco_da_pagina": pagina["municipio"]["endereco_da_pagina"],
+                "populacao": pagina["municipio"]["populacao"],
+                "conjuntos": [conjunto["nome_do_conjunto"] for conjunto in pagina["conjuntos"]],
+                "indicadores_por_ano": pagina["indicadores_do_mapa"],
+            }
+            for pagina in paginas
+        ],
+    }
+
+
+def _montar_metadados(dados: DadosDeEntrada, data_da_execucao: date) -> dict[str, Any]:
+    """Registra quando os arquivos foram gerados, com quais escolhas e de quando é cada fonte.
 
     O site mostra essas datas junto de cada gráfico.
     """
-    datas_das_interrupcoes = [
-        dados.data_das_interrupcoes for dados in dados_dos_municipios if dados.data_das_interrupcoes
-    ]
-    datas_do_clima = [dados.data_do_clima for dados in dados_dos_municipios if dados.data_do_clima]
+    configuracao = dados.configuracao
+    tabelas = dados.tabelas
     limiares = configuracao.limiares_de_clima
+    ultimo_dia_de_clima = max(
+        clima.clima_diario["data"].max()
+        for clima in dados.clima_por_estacao.values()
+        if not clima.clima_diario.empty
+    )
     return {
         "gerado_em": data_da_execucao.isoformat(),
         "primeiro_ano": configuracao.primeiro_ano,
+        "sigla_da_unidade_federativa": configuracao.abrangencia.sigla_da_unidade_federativa,
+        "quantidade_de_municipios": len(dados.municipios),
         "limiares_de_clima": {
             "rajada_em_quilometros_por_hora": limiares.rajada_em_quilometros_por_hora,
             "chuva_em_milimetros_por_dia": limiares.chuva_em_milimetros_por_dia,
             "minimo_de_horas_medidas_por_dia": limiares.minimo_de_horas_medidas_por_dia,
         },
+        "escolha_de_conjuntos": {
+            "parcela_minima_das_interrupcoes": (
+                configuracao.escolha_de_conjuntos.parcela_minima_das_interrupcoes
+            ),
+        },
+        "escolha_de_estacoes": {
+            "quantidade_maxima_por_municipio": (
+                configuracao.escolha_de_estacoes.quantidade_maxima_por_municipio
+            ),
+            "distancia_maxima_em_quilometros": (
+                configuracao.escolha_de_estacoes.distancia_maxima_em_quilometros
+            ),
+        },
         "fontes": {
             "indicadores": {"atualizado_em": tabelas.data_dos_indicadores.isoformat()},
             "municipios_dos_conjuntos": {"atualizado_em": tabelas.data_da_ligacao_com_municipios},
             "autos_de_infracao": {"atualizado_em": tabelas.data_dos_autos_de_infracao},
-            "interrupcoes": {"atualizado_em": max(datas_das_interrupcoes, default=None)},
-            "clima": {"atualizado_em": max(datas_do_clima).isoformat() if datas_do_clima else None},
+            "interrupcoes": {"atualizado_em": dados.interrupcoes.data_de_geracao},
+            "clima": {"atualizado_em": ultimo_dia_de_clima.isoformat()},
         },
     }

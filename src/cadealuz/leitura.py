@@ -1,0 +1,193 @@
+"""Leitura dos arquivos brutos em tabelas limpas, uma vez só para o estado inteiro."""
+
+import logging
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+
+from cadealuz.configuracao import Configuracao
+from cadealuz.limpeza.arquivos_da_aneel import ler_csv_da_aneel, ler_data_de_geracao_do_parquet
+from cadealuz.limpeza.clima import ler_medicoes_horarias_do_inmet, resumir_clima_por_dia
+from cadealuz.limpeza.estacoes import EstacaoMeteorologica, ler_identificacao_da_estacao
+from cadealuz.limpeza.indicadores import ler_indicadores_da_distribuidora
+from cadealuz.limpeza.interrupcoes import ler_interrupcoes_da_distribuidora
+from cadealuz.limpeza.limites import padronizar_limites
+from cadealuz.limpeza.municipios import (
+    ler_nomes_dos_municipios,
+    ler_populacao_dos_municipios,
+    padronizar_ligacao_entre_conjuntos_e_municipios,
+)
+from cadealuz.limpeza.penalidades import padronizar_autos_de_infracao
+from cadealuz.metricas.indicadores_anuais import calcular_indicadores_anuais
+
+registro = logging.getLogger(__name__)
+
+PADRAO_DOS_ARQUIVOS_DE_INDICADORES = "indicadores-continuidade-coletivos-[0-9]*.parquet"
+PADRAO_DOS_ARQUIVOS_DE_COMPENSACOES = "indicadores-continuidade-coletivos-compensacao-*.parquet"
+PADRAO_DOS_ARQUIVOS_DE_INTERRUPCOES = "interrupcoes-energia-eletrica-*.parquet"
+ARQUIVO_DE_LIMITES = "indicadores-continuidade-coletivos-limite.csv"
+ARQUIVO_DE_MUNICIPIOS = "indqual-municipio.csv"
+ARQUIVO_DE_AUTOS_DE_INFRACAO = "auto-infracao.csv"
+ARQUIVO_DE_POPULACAO = "populacao_censo_2022.json"
+COLUNA_DA_DATA_DE_GERACAO = "DatGeracaoConjuntoDados"
+
+
+@dataclass(frozen=True)
+class TabelasDaDistribuidora:
+    """Tabelas já limpas que valem para toda a distribuidora."""
+
+    indicadores_anuais: pd.DataFrame
+    compensacoes: pd.DataFrame
+    autos_de_infracao: pd.DataFrame
+    municipios_por_conjunto: dict[int, list[str]]
+    populacao_por_municipio: dict[str, int]
+    nome_por_municipio: dict[str, str]
+    data_dos_indicadores: date
+    data_da_ligacao_com_municipios: str | None
+    data_dos_autos_de_infracao: str | None
+
+
+@dataclass(frozen=True)
+class InterrupcoesDaDistribuidora:
+    """Todas as interrupções do período e a data em que a ANEEL gerou os arquivos."""
+
+    tabela: pd.DataFrame
+    data_de_geracao: str | None
+
+
+@dataclass(frozen=True)
+class ClimaDeUmaEstacao:
+    """Identificação de uma estação e o clima que ela mediu em cada dia."""
+
+    estacao: EstacaoMeteorologica
+    clima_diario: pd.DataFrame
+
+
+def ler_tabelas_da_distribuidora(
+    configuracao: Configuracao, pasta_bruta: Path
+) -> TabelasDaDistribuidora:
+    """Lê indicadores, limites, compensações, autos de infração e dados dos municípios."""
+    pasta_da_aneel = pasta_bruta / "aneel"
+    cnpj = configuracao.distribuidora.cnpj_numerico
+
+    indicadores = _ler_e_juntar_indicadores(
+        pasta_da_aneel, PADRAO_DOS_ARQUIVOS_DE_INDICADORES, cnpj, configuracao.primeiro_ano
+    )
+    compensacoes = _ler_e_juntar_indicadores(
+        pasta_da_aneel, PADRAO_DOS_ARQUIVOS_DE_COMPENSACOES, cnpj, configuracao.primeiro_ano
+    )
+    limites = padronizar_limites(ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_LIMITES), cnpj)
+    ligacao_bruta = ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_MUNICIPIOS)
+    ligacao = padronizar_ligacao_entre_conjuntos_e_municipios(ligacao_bruta)
+    autos_brutos = ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_AUTOS_DE_INFRACAO)
+    arquivo_de_populacao = pasta_bruta / "ibge" / ARQUIVO_DE_POPULACAO
+    return TabelasDaDistribuidora(
+        indicadores_anuais=calcular_indicadores_anuais(indicadores, limites),
+        compensacoes=compensacoes,
+        autos_de_infracao=padronizar_autos_de_infracao(autos_brutos, cnpj),
+        municipios_por_conjunto=_agrupar_municipios_por_conjunto(ligacao),
+        populacao_por_municipio=ler_populacao_dos_municipios(arquivo_de_populacao),
+        nome_por_municipio=ler_nomes_dos_municipios(arquivo_de_populacao),
+        data_dos_indicadores=indicadores["data_de_geracao"].max(),
+        data_da_ligacao_com_municipios=_ler_data_de_geracao_do_csv(ligacao_bruta),
+        data_dos_autos_de_infracao=_ler_data_de_geracao_do_csv(autos_brutos),
+    )
+
+
+def ler_interrupcoes_de_todos_os_anos(
+    configuracao: Configuracao, pasta_bruta: Path
+) -> InterrupcoesDaDistribuidora:
+    """Lê cada arquivo anual de interrupções uma única vez e junta todos.
+
+    As páginas de todos os municípios são montadas a partir desta tabela; ler
+    os arquivos de novo para cada município levaria horas com o estado inteiro.
+    """
+    arquivos = _listar_arquivos(pasta_bruta / "aneel", PADRAO_DOS_ARQUIVOS_DE_INTERRUPCOES)
+    tabelas_anuais = []
+    for arquivo in arquivos:
+        registro.info("Lendo %s.", arquivo.name)
+        tabelas_anuais.append(
+            ler_interrupcoes_da_distribuidora(arquivo, configuracao.distribuidora.cnpj_numerico)
+        )
+    # union_categoricals é feito pelo concat só quando as categorias coincidem;
+    # como cada ano tem as suas, as colunas voltam a ser categoria depois.
+    tabela = pd.concat(tabelas_anuais, ignore_index=True)
+    colunas_de_texto = tabela.select_dtypes(include="object").columns
+    tabela = tabela.astype(dict.fromkeys(colunas_de_texto, "category"))
+    tabela = tabela[tabela["inicio"].dt.year >= configuracao.primeiro_ano]
+    return InterrupcoesDaDistribuidora(
+        tabela=tabela.reset_index(drop=True),
+        data_de_geracao=max(ler_data_de_geracao_do_parquet(arquivo) for arquivo in arquivos),
+    )
+
+
+def ler_clima_de_todas_as_estacoes(pasta_das_estacoes: Path) -> dict[str, ClimaDeUmaEstacao]:
+    """Lê os arquivos de todas as estações extraídas e resume o clima por dia.
+
+    Os anos de uma estação são juntados antes do resumo porque o arquivo está
+    em UTC: as últimas horas de 31 de dezembro, no horário local, estão no
+    arquivo do ano seguinte.
+    """
+    arquivos_por_estacao: dict[str, list[Path]] = {}
+    for arquivo in sorted(pasta_das_estacoes.glob("*_*.csv")):
+        codigo_da_estacao = arquivo.stem.split("_")[0]
+        arquivos_por_estacao.setdefault(codigo_da_estacao, []).append(arquivo)
+    if not arquivos_por_estacao:
+        raise FileNotFoundError(
+            f"Nenhum arquivo de estação em {pasta_das_estacoes}. "
+            "Execute antes o download: python -m cadealuz baixar"
+        )
+    return {
+        codigo: _ler_clima_de_uma_estacao(arquivos)
+        for codigo, arquivos in arquivos_por_estacao.items()
+    }
+
+
+def _ler_clima_de_uma_estacao(arquivos_da_estacao: list[Path]) -> ClimaDeUmaEstacao:
+    medicoes = pd.concat(
+        [ler_medicoes_horarias_do_inmet(arquivo) for arquivo in arquivos_da_estacao],
+        ignore_index=True,
+    )
+    clima_diario = resumir_clima_por_dia(medicoes)
+    return ClimaDeUmaEstacao(
+        # O arquivo mais recente tem a posição atual da estação.
+        estacao=ler_identificacao_da_estacao(arquivos_da_estacao[-1]),
+        clima_diario=clima_diario[clima_diario["horas_medidas"] > 0].reset_index(drop=True),
+    )
+
+
+def _ler_data_de_geracao_do_csv(tabela_bruta: pd.DataFrame) -> str | None:
+    """Data (``AAAA-MM-DD``) em que a ANEEL gerou o arquivo, ou ``None`` se ele não informa."""
+    if COLUNA_DA_DATA_DE_GERACAO not in tabela_bruta.columns or tabela_bruta.empty:
+        return None
+    return str(tabela_bruta[COLUNA_DA_DATA_DE_GERACAO].max())[: len("AAAA-MM-DD")]
+
+
+def _ler_e_juntar_indicadores(
+    pasta: Path, padrao_dos_arquivos: str, cnpj_numerico: int, primeiro_ano: int
+) -> pd.DataFrame:
+    """Lê todos os arquivos de década que casam com o padrão e junta em uma tabela."""
+    arquivos = _listar_arquivos(pasta, padrao_dos_arquivos)
+    tabela = pd.concat(
+        [ler_indicadores_da_distribuidora(arquivo, cnpj_numerico) for arquivo in arquivos],
+        ignore_index=True,
+    )
+    return tabela[tabela["ano"] >= primeiro_ano]
+
+
+def _listar_arquivos(pasta: Path, padrao_dos_arquivos: str) -> list[Path]:
+    arquivos = sorted(pasta.glob(padrao_dos_arquivos))
+    if not arquivos:
+        raise FileNotFoundError(
+            f"Nenhum arquivo {padrao_dos_arquivos!r} em {pasta}. "
+            "Execute antes o download: python -m cadealuz baixar"
+        )
+    return arquivos
+
+
+def _agrupar_municipios_por_conjunto(ligacao: pd.DataFrame) -> dict[int, list[str]]:
+    """Para cada conjunto elétrico, os nomes dos municípios atendidos, em ordem alfabética."""
+    nomes_por_conjunto = ligacao.groupby("codigo_do_conjunto")["nome_do_municipio"]
+    return {int(codigo): sorted(set(nomes)) for codigo, nomes in nomes_por_conjunto}

@@ -76,16 +76,18 @@ def criar_arquivo_anual_do_inmet(caminho: Path, nomes_dos_arquivos: list[str]) -
     return caminho
 
 
-def test_extrai_somente_o_arquivo_da_estacao_pedida(tmp_path: Path) -> None:
+def test_extrai_o_arquivo_da_estacao_com_nome_fixo(tmp_path: Path) -> None:
     arquivo_anual = criar_arquivo_anual_do_inmet(
         tmp_path / "2024.zip",
         [
             "INMET_S_PR_A820_MAL. CANDIDO RONDON_01-01-2024_A_31-12-2024.CSV",
-            "INMET_S_PR_A825_GOIOERE_01-01-2024_A_31-12-2024.CSV",
+            "INMET_SE_SP_A701_SAO PAULO_01-01-2024_A_31-12-2024.CSV",
         ],
     )
 
-    caminho = inmet.extrair_arquivo_da_estacao(arquivo_anual, "A820", 2024, tmp_path / "estacoes")
+    [caminho] = inmet.extrair_arquivos_das_estacoes_do_estado(
+        arquivo_anual, "PR", 2024, tmp_path / "estacoes"
+    )
 
     assert caminho == tmp_path / "estacoes" / "A820_2024.csv"
     assert "CANDIDO RONDON" in caminho.read_text(encoding="utf-8")
@@ -97,9 +99,11 @@ def test_encontra_a_estacao_dentro_de_uma_subpasta_do_arquivo_anual(tmp_path: Pa
         ["2020/INMET_S_PR_A820_MAL. CANDIDO RONDON_01-01-2020_A_31-12-2020.CSV"],
     )
 
-    caminho = inmet.extrair_arquivo_da_estacao(arquivo_anual, "A820", 2020, tmp_path / "estacoes")
+    [caminho] = inmet.extrair_arquivos_das_estacoes_do_estado(
+        arquivo_anual, "PR", 2020, tmp_path / "estacoes"
+    )
 
-    assert caminho is not None and caminho.exists()
+    assert caminho.exists()
 
 
 def test_nome_malicioso_dentro_do_arquivo_nao_escapa_da_pasta_de_destino(tmp_path: Path) -> None:
@@ -108,20 +112,38 @@ def test_nome_malicioso_dentro_do_arquivo_nao_escapa_da_pasta_de_destino(tmp_pat
     )
     pasta_de_destino = tmp_path / "interna" / "estacoes"
 
-    caminho = inmet.extrair_arquivo_da_estacao(arquivo_anual, "A820", 2024, pasta_de_destino)
+    [caminho] = inmet.extrair_arquivos_das_estacoes_do_estado(
+        arquivo_anual, "PR", 2024, pasta_de_destino
+    )
 
-    assert caminho is not None and caminho.parent == pasta_de_destino
+    assert caminho.parent == pasta_de_destino
     assert [arquivo.name for arquivo in tmp_path.iterdir() if arquivo.is_file()] == ["2024.zip"]
 
 
-def test_estacao_ausente_no_arquivo_anual_devolve_nada(tmp_path: Path) -> None:
+def test_arquivo_anual_sem_estacoes_do_estado_nao_extrai_nada(tmp_path: Path) -> None:
     arquivo_anual = criar_arquivo_anual_do_inmet(
-        tmp_path / "2024.zip", ["INMET_S_PR_A825_GOIOERE_01-01-2024_A_31-12-2024.CSV"]
+        tmp_path / "2024.zip", ["INMET_SE_SP_A701_SAO PAULO_01-01-2024_A_31-12-2024.CSV"]
     )
 
-    caminho = inmet.extrair_arquivo_da_estacao(arquivo_anual, "A820", 2024, tmp_path / "estacoes")
+    extraidos = inmet.extrair_arquivos_das_estacoes_do_estado(
+        arquivo_anual, "PR", 2024, tmp_path / "estacoes"
+    )
 
-    assert caminho is None
+    assert extraidos == []
+
+
+@responses.activate
+def test_baixa_a_malha_dos_municipios_nos_dois_formatos(tmp_path: Path) -> None:
+    responses.get(ibge.endereco_da_malha_dos_municipios("41"), json={"type": "qualquer"})
+
+    caminhos = ibge.baixar_malha_dos_municipios(criar_sessao(), "41", tmp_path)
+
+    assert [caminho.name for caminho in caminhos] == [
+        ibge.NOME_DA_MALHA_EM_GEOJSON,
+        ibge.NOME_DA_MALHA_EM_TOPOJSON,
+    ]
+    formatos_pedidos = [chamada.request.params["formato"] for chamada in responses.calls]
+    assert formatos_pedidos == ["application/vnd.geo+json", "application/json"]
 
 
 def test_endereco_do_arquivo_anual_do_inmet() -> None:
@@ -200,7 +222,9 @@ def test_arquivo_anual_corrompido_e_apagado_para_ser_baixado_de_novo(tmp_path: P
     arquivo_corrompido.write_bytes(b"<html>pagina de erro</html>")
 
     with pytest.raises(ErroDeDownload, match=r"2024\.zip"):
-        inmet.extrair_arquivo_da_estacao(arquivo_corrompido, "A820", 2024, tmp_path / "estacoes")
+        inmet.extrair_arquivos_das_estacoes_do_estado(
+            arquivo_corrompido, "PR", 2024, tmp_path / "estacoes"
+        )
 
     assert not arquivo_corrompido.exists()
 
@@ -219,6 +243,8 @@ def test_arquivo_da_estacao_maior_que_o_teto_nao_e_extraido(
     monkeypatch.setattr(inmet, "TAMANHO_MAXIMO_DO_ARQUIVO_DA_ESTACAO_EM_BYTES", 5)
 
     with pytest.raises(ErroDeDownload, match="maior que o esperado"):
-        inmet.extrair_arquivo_da_estacao(arquivo_anual, "A820", 2024, tmp_path / "estacoes")
+        inmet.extrair_arquivos_das_estacoes_do_estado(
+            arquivo_anual, "PR", 2024, tmp_path / "estacoes"
+        )
 
     assert not (tmp_path / "estacoes" / "A820_2024.csv").exists()
