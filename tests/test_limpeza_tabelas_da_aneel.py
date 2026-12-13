@@ -3,10 +3,10 @@
 import json
 from pathlib import Path
 
-import amostras
 import pandas as pd
 import pytest
 
+import amostras
 from cadealuz.limpeza.arquivos_da_aneel import (
     ler_csv_da_aneel,
     ler_parquet_da_distribuidora,

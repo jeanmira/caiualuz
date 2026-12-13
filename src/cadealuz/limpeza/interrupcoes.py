@@ -1,0 +1,251 @@
+"""Unificação dos dois formatos em que a ANEEL publica as interrupções.
+
+Até 2025 cada linha traz o conjunto elétrico, um código numérico de expurgo e
+o fato gerador em um único texto (``ORIGEM-TIPO-CAUSA-DETALHE``). A partir de
+2026 o arquivo traz também o município, descreve o expurgo por extenso, separa
+o fato gerador em quatro colunas e guarda tudo como texto.
+
+Este módulo converte os dois formatos para as mesmas colunas, de modo que o
+resto do pipeline não precise saber de qual ano veio cada linha.
+"""
+
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Literal
+
+import pandas as pd
+
+from cadealuz.limpeza.arquivos_da_aneel import (
+    ler_parquet_da_distribuidora,
+    listar_colunas_do_parquet,
+)
+from cadealuz.limpeza.textos import (
+    padronizar_nome_proprio,
+    remover_acentos_e_passar_para_maiusculas,
+)
+
+Esquema = Literal["ate_2025", "a_partir_de_2026"]
+
+# Pelas regras da ANEEL (PRODIST, Módulo 8), só interrupções com duração igual
+# ou superior a 3 minutos entram no cálculo do DEC e do FEC.
+DURACAO_MINIMA_EM_MINUTOS = 3.0
+
+COLUNAS_QUE_SO_EXISTEM_ATE_2025 = {"IdeConjuntoUnidadeConsumidora", "DscFatoGeradorInterrupcao"}
+COLUNAS_QUE_SO_EXISTEM_A_PARTIR_DE_2026 = {"CodConjUnidadeConsumidora", "DscFatoGeradorCausa"}
+
+COLUNA_DO_CNPJ_POR_ESQUEMA: dict[Esquema, str] = {
+    "ate_2025": "NumCPFCNPJ",
+    "a_partir_de_2026": "NumCNPJDistribuidora",
+}
+COLUNA_DO_CONJUNTO_POR_ESQUEMA: dict[Esquema, str] = {
+    "ate_2025": "IdeConjuntoUnidadeConsumidora",
+    "a_partir_de_2026": "CodConjUnidadeConsumidora",
+}
+
+POSICAO_DA_CAUSA_NO_FATO_GERADOR = 2
+CAUSA_QUANDO_NAO_INFORMADA = "Não classificada"
+ROTULOS_DAS_CAUSAS = {
+    "MEIO AMBIENTE": "Meio ambiente",
+    "PROPRIAS DO SISTEMA": "Próprias do sistema",
+    "TERCEIROS": "Terceiros",
+    "FALHA OPERACIONAL": "Falha operacional",
+    "MANUTENCAO": "Manutenção programada",
+    "ALTERACAO": "Alteração programada",
+    "NAO CLASSIFICADA": CAUSA_QUANDO_NAO_INFORMADA,
+}
+
+# Códigos do dicionário de dados publicado pela ANEEL para os arquivos até 2025.
+ROTULOS_DOS_CODIGOS_DE_EXPURGO = {
+    0: "Sem expurgo",
+    1: "Falha na unidade consumidora",
+    2: "Obra de interesse do consumidor",
+    3: "Situação de emergência",
+    4: "Suspensão prevista em regulamentação",
+    5: "Racionamento",
+    6: "Dia crítico",
+    7: "Alívio de carga solicitado pelo ONS",
+    8: "Origem externa à distribuição",
+}
+# A partir de 2026 o motivo vem por extenso. Cada trecho abaixo, já sem acentos
+# e em maiúsculas, identifica o mesmo motivo dos códigos antigos.
+TRECHOS_QUE_IDENTIFICAM_O_EXPURGO = (
+    ("NAO HOUVE", 0),
+    ("FALHA NAS INSTALACOES", 1),
+    ("OBRAS DE INTERESSE", 2),
+    ("EMERGENCIA", 3),
+    ("SUSPENSAO", 4),
+    ("RACIONAMENTO", 5),
+    ("DIA CRITICO", 6),
+    ("ONS", 7),
+    ("EXTERNA", 8),
+)
+EXPURGO_NAO_RECONHECIDO = "Outro motivo"
+
+COLUNAS_PADRONIZADAS = [
+    "codigo_do_conjunto",
+    "nome_do_conjunto",
+    "codigo_ibge_do_municipio",
+    "inicio",
+    "fim",
+    "duracao_em_minutos",
+    "programada",
+    "causa",
+    "motivo_do_expurgo",
+    "unidades_consumidoras_atingidas",
+    "entra_na_contagem",
+]
+
+
+class EsquemaDesconhecido(ValueError):
+    """As colunas do arquivo não correspondem a nenhum formato conhecido."""
+
+
+def identificar_esquema(colunas: Iterable[str]) -> Esquema:
+    """Descobre o formato do arquivo pelas colunas, e não pelo ano no nome.
+
+    Raises:
+        EsquemaDesconhecido: se as colunas não forem de nenhum dos dois
+            formatos. A mensagem lista as colunas recebidas, para facilitar a
+            adaptação quando a ANEEL mudar o arquivo outra vez.
+    """
+    colunas_recebidas = set(colunas)
+    if colunas_recebidas >= COLUNAS_QUE_SO_EXISTEM_ATE_2025:
+        return "ate_2025"
+    if colunas_recebidas >= COLUNAS_QUE_SO_EXISTEM_A_PARTIR_DE_2026:
+        return "a_partir_de_2026"
+    raise EsquemaDesconhecido(
+        "Formato de interrupções não reconhecido. Colunas recebidas: "
+        + ", ".join(sorted(colunas_recebidas))
+    )
+
+
+def ler_interrupcoes_dos_conjuntos(
+    caminho: Path, cnpj_numerico: int, codigos_dos_conjuntos: tuple[int, ...]
+) -> pd.DataFrame:
+    """Lê de um arquivo anual as interrupções dos conjuntos pedidos, já padronizadas."""
+    esquema = identificar_esquema(listar_colunas_do_parquet(caminho))
+    tabela_bruta = ler_parquet_da_distribuidora(
+        caminho,
+        COLUNA_DO_CNPJ_POR_ESQUEMA[esquema],
+        cnpj_numerico,
+        coluna_do_conjunto=COLUNA_DO_CONJUNTO_POR_ESQUEMA[esquema],
+        codigos_dos_conjuntos=codigos_dos_conjuntos,
+    )
+    return padronizar_interrupcoes(tabela_bruta)
+
+
+def padronizar_interrupcoes(tabela_bruta: pd.DataFrame) -> pd.DataFrame:
+    """Converte uma tabela de qualquer um dos formatos para as colunas padronizadas."""
+    if identificar_esquema(tabela_bruta.columns) == "ate_2025":
+        tabela = _extrair_colunas_do_esquema_ate_2025(tabela_bruta)
+    else:
+        tabela = _extrair_colunas_do_esquema_a_partir_de_2026(tabela_bruta)
+    return _concluir_padronizacao(tabela)
+
+
+def _extrair_colunas_do_esquema_ate_2025(tabela_bruta: pd.DataFrame) -> pd.DataFrame:
+    partes_do_fato_gerador = (
+        tabela_bruta["DscFatoGeradorInterrupcao"].astype("string").str.split("-", n=3)
+    )
+    return pd.DataFrame(
+        {
+            "codigo_do_conjunto": tabela_bruta["IdeConjuntoUnidadeConsumidora"],
+            "nome_do_conjunto": tabela_bruta["DscConjuntoUnidadeConsumidora"],
+            "codigo_ibge_do_municipio": None,
+            "inicio": tabela_bruta["DatInicioInterrupcao"],
+            "fim": tabela_bruta["DatFimInterrupcao"],
+            "programada": tabela_bruta["DscTipoInterrupcao"].astype("string").str.strip()
+            == "Programada",
+            "causa": partes_do_fato_gerador.map(_causa_dentro_do_fato_gerador),
+            "motivo_do_expurgo": tabela_bruta["IdeMotivoInterrupcao"].map(
+                _rotulo_do_codigo_de_expurgo
+            ),
+            "unidades_consumidoras_atingidas": tabela_bruta["NumUnidadeConsumidora"],
+        }
+    )
+
+
+def _extrair_colunas_do_esquema_a_partir_de_2026(tabela_bruta: pd.DataFrame) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "codigo_do_conjunto": tabela_bruta["CodConjUnidadeConsumidora"],
+            "nome_do_conjunto": tabela_bruta["DscConjuntoUnidadeConsumidora"],
+            "codigo_ibge_do_municipio": tabela_bruta["CodMunicipioIBGE"],
+            "inicio": tabela_bruta["DatInicioInterrupcao"],
+            "fim": tabela_bruta["DatFimInterrupcao"],
+            "programada": tabela_bruta["DscFatoGeradorTipo"].astype("string").str.strip()
+            == "Programada",
+            "causa": tabela_bruta["DscFatoGeradorCausa"],
+            "motivo_do_expurgo": tabela_bruta["DscMotivoExpurgo"].map(_rotulo_do_texto_de_expurgo),
+            "unidades_consumidoras_atingidas": tabela_bruta["QtdConsumidoresAfetados"],
+        }
+    )
+
+
+def _concluir_padronizacao(tabela: pd.DataFrame) -> pd.DataFrame:
+    """Aplica os tipos finais e as colunas calculadas, iguais para os dois formatos."""
+    tabela = tabela.assign(
+        codigo_do_conjunto=pd.to_numeric(tabela["codigo_do_conjunto"]).astype("int64"),
+        nome_do_conjunto=tabela["nome_do_conjunto"]
+        .astype("string")
+        .map(padronizar_nome_proprio)
+        .astype("object"),
+        codigo_ibge_do_municipio=tabela["codigo_ibge_do_municipio"].astype("object"),
+        inicio=_converter_para_data_e_hora(tabela["inicio"]),
+        fim=_converter_para_data_e_hora(tabela["fim"]),
+        programada=tabela["programada"].fillna(False).astype("bool"),
+        causa=tabela["causa"].map(_rotulo_da_causa).astype("object"),
+        motivo_do_expurgo=tabela["motivo_do_expurgo"].astype("object"),
+        unidades_consumidoras_atingidas=pd.to_numeric(
+            tabela["unidades_consumidoras_atingidas"], errors="coerce"
+        )
+        .fillna(0)
+        .astype("int64"),
+    )
+    tabela["duracao_em_minutos"] = (tabela["fim"] - tabela["inicio"]).dt.total_seconds() / 60
+    # Comparação com valor ausente resulta em falso: interrupção sem data de
+    # fim não tem duração conhecida e por isso não entra na contagem.
+    tabela["entra_na_contagem"] = tabela["duracao_em_minutos"] >= DURACAO_MINIMA_EM_MINUTOS
+    return (
+        tabela[COLUNAS_PADRONIZADAS]
+        .drop_duplicates()
+        .sort_values(["inicio", "codigo_do_conjunto"], kind="stable")
+        .reset_index(drop=True)
+    )
+
+
+def _converter_para_data_e_hora(valores: pd.Series) -> pd.Series:
+    """Converte para data e hora com precisão de segundos, a mesma dos arquivos."""
+    return pd.to_datetime(valores, errors="coerce").dt.as_unit("s")
+
+
+def _causa_dentro_do_fato_gerador(partes_do_fato_gerador: list[str] | None) -> str:
+    """Extrai a causa de um fato gerador já dividido em ORIGEM, TIPO, CAUSA e DETALHE."""
+    if not isinstance(partes_do_fato_gerador, list):
+        return CAUSA_QUANDO_NAO_INFORMADA
+    if len(partes_do_fato_gerador) <= POSICAO_DA_CAUSA_NO_FATO_GERADOR:
+        return CAUSA_QUANDO_NAO_INFORMADA
+    return partes_do_fato_gerador[POSICAO_DA_CAUSA_NO_FATO_GERADOR]
+
+
+def _rotulo_da_causa(causa_como_publicada: object) -> str:
+    if not isinstance(causa_como_publicada, str):
+        return CAUSA_QUANDO_NAO_INFORMADA
+    chave = remover_acentos_e_passar_para_maiusculas(causa_como_publicada)
+    return ROTULOS_DAS_CAUSAS.get(chave, CAUSA_QUANDO_NAO_INFORMADA)
+
+
+def _rotulo_do_codigo_de_expurgo(codigo: object) -> str:
+    if pd.isna(codigo):
+        return EXPURGO_NAO_RECONHECIDO
+    return ROTULOS_DOS_CODIGOS_DE_EXPURGO.get(int(codigo), EXPURGO_NAO_RECONHECIDO)
+
+
+def _rotulo_do_texto_de_expurgo(texto: object) -> str:
+    if not isinstance(texto, str):
+        return EXPURGO_NAO_RECONHECIDO
+    texto_comparavel = remover_acentos_e_passar_para_maiusculas(texto)
+    for trecho, codigo in TRECHOS_QUE_IDENTIFICAM_O_EXPURGO:
+        if trecho in texto_comparavel:
+            return ROTULOS_DOS_CODIGOS_DE_EXPURGO[codigo]
+    return EXPURGO_NAO_RECONHECIDO
