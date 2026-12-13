@@ -3,6 +3,14 @@
 export interface Metadados {
   gerado_em: string;
   primeiro_ano: number;
+  sigla_da_unidade_federativa: string;
+  quantidade_de_municipios: number;
+  distribuidoras: { sigla: string; nome: string }[];
+  escolha_de_conjuntos: { parcela_minima_das_interrupcoes: number };
+  escolha_de_estacoes: {
+    quantidade_maxima_por_municipio: number;
+    distancia_maxima_em_quilometros: number;
+  };
   limiares_de_clima: {
     rajada_em_quilometros_por_hora: number;
     chuva_em_milimetros_por_dia: number;
@@ -37,6 +45,9 @@ export interface CompensacoesDeUmAno {
 export interface ConjuntoDoMunicipio {
   codigo_do_conjunto: number;
   nome_do_conjunto: string;
+  sigla_da_distribuidora: string;
+  /** Parcela das interrupções do município registradas neste conjunto (0 a 1). */
+  parcela_das_interrupcoes: number;
   municipios_atendidos: string[];
   indicadores_por_ano: IndicadoresDeUmAno[];
   compensacoes_por_ano: CompensacoesDeUmAno[];
@@ -71,6 +82,39 @@ export interface DiaEmDestaque {
   interrupcoes: number;
   chuva_em_milimetros: number | null;
   rajada_maxima_em_quilometros_por_hora: number | null;
+  /** Estação que forneceu o clima do dia; ausente quando nenhuma mediu. */
+  codigo_da_estacao: string | null;
+}
+
+/** Resultado da separação entre clima severo e tempo bom com um par de limiares. */
+export interface LinhaDeSensibilidade {
+  chuva_em_milimetros_por_dia: number;
+  rajada_em_quilometros_por_hora: number;
+  limiares_em_uso: boolean;
+  dias_de_clima_severo: number;
+  dias_de_tempo_bom: number;
+  dias_sem_dado: number;
+  interrupcoes_em_clima_severo: number;
+  interrupcoes_em_tempo_bom: number;
+  interrupcoes_por_dia_em_clima_severo: number | null;
+  interrupcoes_por_dia_em_tempo_bom: number | null;
+  razao_entre_clima_severo_e_tempo_bom: number | null;
+  percentual_em_tempo_bom: number | null;
+}
+
+export interface EstacaoDoMunicipio {
+  codigo_inmet: string;
+  nome: string;
+  distancia_em_quilometros: number;
+  /** Dias do período em que o clima do município veio desta estação. */
+  dias_usados: number;
+}
+
+export interface IndicadoresDoMapaEmUmAno {
+  ano: number;
+  interrupcoes_por_mil_unidades_consumidoras: number | null;
+  mediana_de_restabelecimento_em_minutos: number | null;
+  percentual_em_tempo_bom: number | null;
 }
 
 export interface DadosDoMunicipio {
@@ -81,11 +125,12 @@ export interface DadosDoMunicipio {
     codigo_ibge: string;
     populacao: number | null;
   };
-  estacao_meteorologica: { codigo_inmet: string; nome: string; distancia_em_quilometros: number };
+  /** Em ordem de preferência: a primeira com medição no dia fornece o clima. */
+  estacoes_meteorologicas: EstacaoDoMunicipio[];
+  indicadores_do_mapa: IndicadoresDoMapaEmUmAno[];
   conjuntos: ConjuntoDoMunicipio[];
   interrupcoes: {
     por_ano: InterrupcoesDeUmAno[];
-    por_mes: { ano: number; mes: number; quantidade: number }[];
     por_faixa_de_duracao: { ano: number; faixa: string; quantidade: number }[];
     por_causa: { ano: number; causa: string; quantidade: number }[];
   };
@@ -94,6 +139,9 @@ export interface DadosDoMunicipio {
     resumo: ResumoDeUmTipoDeDia[];
     resumo_por_ano: ResumoDeUmTipoDeDia[];
     dias_com_mais_interrupcoes: DiaEmDestaque[];
+    /** Dias que ficariam sem dado se só a estação mais próxima fosse usada. */
+    dias_sem_dado_so_com_a_estacao_mais_proxima: number;
+    sensibilidade: LinhaDeSensibilidade[];
   };
 }
 
@@ -109,6 +157,7 @@ export interface ConjuntoDoRanking {
   razao_de_fec: number | null;
   consumidores: number | null;
   municipios_atendidos: string[];
+  sigla_da_distribuidora: string;
 }
 
 export interface Ranking {
@@ -117,6 +166,7 @@ export interface Ranking {
 }
 
 export interface AutoDeInfracao {
+  sigla_da_distribuidora: string;
   numero_do_auto: string;
   data_da_lavratura: string | null;
   natureza_da_fiscalizacao: string;
@@ -126,8 +176,8 @@ export interface AutoDeInfracao {
   valor_apos_recursos_em_reais: number | null;
 }
 
-export interface DadosDaDistribuidora {
-  sigla: string;
+export interface DadosDasDistribuidoras {
+  distribuidoras: { sigla: string; nome: string; quantidade_de_conjuntos: number }[];
   conjuntos_acima_do_limite_por_ano: {
     ano: number;
     conjuntos_com_limite: number;
@@ -137,4 +187,51 @@ export interface DadosDaDistribuidora {
   }[];
   compensacoes_por_ano: CompensacoesDeUmAno[];
   autos_de_infracao: AutoDeInfracao[];
+}
+
+export interface ConjuntoDoMapa {
+  codigo_do_conjunto: number;
+  nome_do_conjunto: string;
+  sigla_da_distribuidora: string;
+  municipios_atendidos: string[];
+  indicadores_por_ano: IndicadoresDeUmAno[];
+}
+
+export interface MunicipioDoMapa {
+  codigo_ibge: string;
+  nome: string;
+  endereco_da_pagina: string;
+  populacao: number | null;
+  /** Nomes dos conjuntos elétricos principais do município. */
+  conjuntos: string[];
+  /** Siglas das distribuidoras desses conjuntos. */
+  distribuidoras: string[];
+  indicadores_por_ano: IndicadoresDoMapaEmUmAno[];
+}
+
+export interface Mapa {
+  anos: number[];
+  anos_incompletos: number[];
+  ultimo_dia_com_interrupcoes: string;
+  municipios: MunicipioDoMapa[];
+  /** Municípios do estado sem interrupções registradas pelas distribuidoras analisadas. */
+  municipios_sem_dados: { codigo_ibge: string; nome: string }[];
+  conjuntos: ConjuntoDoMapa[];
+}
+
+export interface EstacaoDoEstado {
+  codigo_inmet: string;
+  nome: string;
+  latitude: number;
+  longitude: number;
+  dias_com_medicao: number;
+}
+
+export interface ClimaDoEstado {
+  periodo: { inicio: string; fim: string };
+  /** Conjuntos elétricos somados na análise do estado. */
+  quantidade_de_conjuntos: number;
+  dias_sem_dado_so_com_a_estacao_mais_proxima: number;
+  sensibilidade: LinhaDeSensibilidade[];
+  estacoes: EstacaoDoEstado[];
 }

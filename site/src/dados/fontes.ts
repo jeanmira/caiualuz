@@ -37,6 +37,14 @@ export const FONTES = {
     endereco: "https://portal.inmet.gov.br/dadoshistoricos",
     chaveDaAtualizacao: "clima",
   },
+  malha: {
+    nome: "IBGE, Malha municipal (API de malhas)",
+    endereco: "https://servicodados.ibge.gov.br/api/docs/malhas?versao=4",
+  },
+  baseGeografica: {
+    nome: "ANEEL, Base de Dados Geográfica da Distribuidora (BDGD)",
+    endereco: "https://dadosabertos-aneel.opendata.arcgis.com/",
+  },
   populacao: {
     nome: "IBGE, Censo Demográfico 2022 (tabela 4709)",
     endereco: "https://sidra.ibge.gov.br/tabela/4709",
