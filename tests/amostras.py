@@ -19,7 +19,7 @@ def indicadores_brutos() -> pd.DataFrame:
     """Indicadores mensais de 2024 (12 meses) e 2025 (9 meses) do conjunto 15928.
 
     Cada mês tem DEC 0,50 e FEC 0,25. Todas as linhas aparecem duas vezes, como
-    no arquivo real, e há uma linha de outra distribuidora.
+    no arquivo real.
     """
     linhas = [
         _linha_de_indicador(ano, mes, indicador, valor)
@@ -27,12 +27,21 @@ def indicadores_brutos() -> pd.DataFrame:
         for mes in range(1, quantidade_de_meses + 1)
         for indicador, valor in (("DEC", 0.50), ("FEC", 0.25), ("NumCon", 37000.0))
     ]
+    return pd.DataFrame([*linhas, *linhas])
+
+
+def indicadores_brutos_de_duas_distribuidoras() -> pd.DataFrame:
+    """Os mesmos indicadores, mais uma linha de outra distribuidora."""
     linha_de_outra_distribuidora = {
         **_linha_de_indicador(2024, 1, "DEC", 9.99),
         "NumCNPJ": CNPJ_DE_OUTRA_DISTRIBUIDORA,
         "SigAgente": "EDP ES              ",
+        "IdeConjUndConsumidoras": 15394,
+        "DscConjUndConsumidoras": "GUACUI",
     }
-    return pd.DataFrame([*linhas, *linhas, linha_de_outra_distribuidora])
+    return pd.concat(
+        [indicadores_brutos(), pd.DataFrame([linha_de_outra_distribuidora])], ignore_index=True
+    )
 
 
 def _linha_de_indicador(ano: int, mes: int, indicador: str, valor: float) -> dict:

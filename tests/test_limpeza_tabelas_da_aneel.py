@@ -56,7 +56,7 @@ def test_le_csv_da_aneel_em_utf8_e_em_latin1(tmp_path: Path) -> None:
 
 def test_le_do_parquet_somente_as_linhas_da_distribuidora(tmp_path: Path) -> None:
     caminho = tmp_path / "indicadores.parquet"
-    amostras.indicadores_brutos().to_parquet(caminho)
+    amostras.indicadores_brutos_de_duas_distribuidoras().to_parquet(caminho)
 
     tabela = ler_parquet_da_distribuidora(caminho, "NumCNPJ", amostras.CNPJ_DA_DISTRIBUIDORA)
 
