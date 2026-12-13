@@ -155,8 +155,11 @@ const colunasDeCompensacoes = totais.compensacoes_por_ano.map((compensacoes) => 
   <p>
     Autos de infração registrados no conjunto de dados da ANEEL para as distribuidoras que atendem
     o Paraná. O arquivo não informa a que estado cada auto se refere: no caso das distribuidoras que
-    também atuam em outros estados, o auto pode tratar de fatos ocorridos fora do Paraná. O valor após recursos aparece como "não informado" enquanto o processo não tem decisão final
-    publicada.
+    também atuam em outros estados, o auto pode tratar de fatos ocorridos fora do Paraná (os autos
+    com "ARSESP" no número foram lavrados pela agência reguladora de São Paulo). Um auto de infração
+    abre um processo administrativo em que a distribuidora pode se defender e recorrer; ele não é,
+    por si só, uma decisão final. O valor após recursos aparece como "não informado" enquanto o
+    processo não tem decisão final publicada.
   </p>
   <div class="rolagem-horizontal">
     <table>
