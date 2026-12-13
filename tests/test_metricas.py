@@ -1,0 +1,245 @@
+"""Testes dos cálculos exibidos no site."""
+
+from datetime import date
+
+import pandas as pd
+import pytest
+
+import amostras
+from cadealuz.juncao.classificacao_do_dia import (
+    CLIMA_SEVERO,
+    SEM_DADO_METEOROLOGICO,
+    TEMPO_BOM,
+)
+from cadealuz.limpeza.indicadores import padronizar_indicadores
+from cadealuz.limpeza.interrupcoes import padronizar_interrupcoes
+from cadealuz.limpeza.limites import padronizar_limites
+from cadealuz.metricas.clima import resumir_por_tipo_de_dia
+from cadealuz.metricas.compensacoes import somar_compensacoes_por_ano
+from cadealuz.metricas.indicadores_anuais import calcular_indicadores_anuais
+from cadealuz.metricas.interrupcoes import (
+    contar_interrupcoes_por_causa,
+    contar_interrupcoes_por_mes,
+    distribuir_por_faixa_de_duracao,
+    resumir_interrupcoes_por_ano,
+)
+from cadealuz.metricas.ranking import montar_ranking, ultimo_ano_completo
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.fixture
+def indicadores_anuais() -> pd.DataFrame:
+    indicadores = padronizar_indicadores(amostras.indicadores_brutos())
+    limites = padronizar_limites(amostras.limites_brutos(), amostras.CNPJ_DA_DISTRIBUIDORA)
+    return calcular_indicadores_anuais(indicadores, limites)
+
+
+def linha_do_ano(indicadores_anuais: pd.DataFrame, ano: int) -> pd.Series:
+    return indicadores_anuais.query("ano == @ano").iloc[0]
+
+
+def test_dec_e_fec_anuais_sao_a_soma_dos_meses(indicadores_anuais: pd.DataFrame) -> None:
+    ano_de_2024 = linha_do_ano(indicadores_anuais, 2024)
+
+    assert ano_de_2024["dec"] == pytest.approx(6.0)
+    assert ano_de_2024["fec"] == pytest.approx(3.0)
+
+
+def test_ano_com_doze_meses_e_completo_e_com_nove_e_parcial(
+    indicadores_anuais: pd.DataFrame,
+) -> None:
+    assert linha_do_ano(indicadores_anuais, 2024)["ano_completo"]
+    assert not linha_do_ano(indicadores_anuais, 2025)["ano_completo"]
+    assert linha_do_ano(indicadores_anuais, 2025)["meses_com_dado"] == 9
+
+
+def test_razao_compara_o_apurado_com_o_limite_do_mesmo_ano(
+    indicadores_anuais: pd.DataFrame,
+) -> None:
+    ano_de_2024 = linha_do_ano(indicadores_anuais, 2024)
+
+    assert ano_de_2024["limite_de_dec"] == pytest.approx(8.0)
+    assert ano_de_2024["razao_de_dec"] == pytest.approx(0.75)
+    assert ano_de_2024["razao_de_fec"] == pytest.approx(3.0 / 6.5)
+
+
+def test_ano_sem_limite_publicado_fica_com_razao_ausente(
+    indicadores_anuais: pd.DataFrame,
+) -> None:
+    ano_de_2025 = linha_do_ano(indicadores_anuais, 2025)
+
+    assert pd.isna(ano_de_2025["limite_de_dec"])
+    assert pd.isna(ano_de_2025["razao_de_dec"])
+
+
+def test_numero_de_consumidores_e_o_do_ultimo_mes_do_ano(
+    indicadores_anuais: pd.DataFrame,
+) -> None:
+    assert linha_do_ano(indicadores_anuais, 2024)["consumidores"] == 37000
+
+
+def test_ultimo_ano_completo_ignora_o_ano_parcial(indicadores_anuais: pd.DataFrame) -> None:
+    assert ultimo_ano_completo(indicadores_anuais) == 2024
+
+
+def indicadores_anuais_de_tres_conjuntos() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "codigo_do_conjunto": [30, 10, 20, 40],
+            "nome_do_conjunto": ["C", "A", "B", "D"],
+            "ano": [2024, 2024, 2024, 2024],
+            "razao_de_dec": [1.5, 0.8, 1.5, None],
+            "ano_completo": [True, True, True, True],
+        }
+    )
+
+
+def test_ranking_vai_da_maior_razao_para_a_menor() -> None:
+    ranking = montar_ranking(indicadores_anuais_de_tres_conjuntos(), 2024)
+
+    assert ranking["codigo_do_conjunto"].tolist() == [20, 30, 10, 40]
+
+
+def test_empate_no_ranking_e_desfeito_pelo_codigo_do_conjunto() -> None:
+    ranking = montar_ranking(indicadores_anuais_de_tres_conjuntos(), 2024)
+
+    assert ranking["posicao"].tolist()[:2] == [1, 2]
+    assert ranking["codigo_do_conjunto"].tolist()[:2] == [20, 30]
+
+
+def test_conjunto_sem_limite_vai_para_o_fim_do_ranking_sem_posicao() -> None:
+    ranking = montar_ranking(indicadores_anuais_de_tres_conjuntos(), 2024)
+
+    ultimo = ranking.iloc[-1]
+    assert ultimo["codigo_do_conjunto"] == 40
+    assert pd.isna(ultimo["posicao"])
+
+
+def test_ranking_so_inclui_o_ano_pedido_e_anos_completos() -> None:
+    tabela = indicadores_anuais_de_tres_conjuntos()
+    tabela.loc[0, "ano_completo"] = False
+    tabela.loc[1, "ano"] = 2023
+
+    ranking = montar_ranking(tabela, 2024)
+
+    assert ranking["codigo_do_conjunto"].tolist() == [20, 40]
+
+
+@pytest.fixture
+def interrupcoes() -> pd.DataFrame:
+    return padronizar_interrupcoes(amostras.interrupcoes_brutas_ate_2025())
+
+
+def test_resumo_anual_conta_somente_as_de_tres_minutos_ou_mais(
+    interrupcoes: pd.DataFrame,
+) -> None:
+    resumo = resumir_interrupcoes_por_ano(interrupcoes).iloc[0]
+
+    assert resumo["ano"] == 2024
+    assert resumo["quantidade"] == 3
+    assert resumo["quantidade_programada"] == 1
+    assert resumo["quantidade_nao_programada"] == 2
+
+
+def test_resumo_anual_traz_mediana_e_media_do_restabelecimento(
+    interrupcoes: pd.DataFrame,
+) -> None:
+    resumo = resumir_interrupcoes_por_ano(interrupcoes).iloc[0]
+
+    # Durações consideradas: 150, 20 e 3 minutos.
+    assert resumo["mediana_de_restabelecimento_em_minutos"] == pytest.approx(20.0)
+    assert resumo["media_de_restabelecimento_em_minutos"] == pytest.approx(173 / 3)
+    assert resumo["unidades_consumidoras_atingidas"] == 131
+
+
+def test_contagem_por_mes(interrupcoes: pd.DataFrame) -> None:
+    por_mes = contar_interrupcoes_por_mes(interrupcoes)
+
+    assert por_mes.to_dict("records") == [{"ano": 2024, "mes": 3, "quantidade": 3}]
+
+
+def test_faixas_de_duracao_aparecem_todas_mesmo_as_vazias(interrupcoes: pd.DataFrame) -> None:
+    por_faixa = distribuir_por_faixa_de_duracao(interrupcoes)
+
+    quantidade_por_faixa = dict(zip(por_faixa["faixa"], por_faixa["quantidade"], strict=True))
+    assert quantidade_por_faixa == {
+        "Até 1 hora": 2,
+        "De 1 a 3 horas": 1,
+        "De 3 a 8 horas": 0,
+        "De 8 a 24 horas": 0,
+        "Mais de 24 horas": 0,
+    }
+
+
+def test_contagem_por_causa_vai_da_mais_frequente_para_a_menos(
+    interrupcoes: pd.DataFrame,
+) -> None:
+    por_causa = contar_interrupcoes_por_causa(interrupcoes)
+
+    assert set(por_causa["causa"]) == {"Meio ambiente", "Manutenção programada", "Terceiros"}
+    assert por_causa["quantidade"].tolist() == [1, 1, 1]
+
+
+def dias_classificados() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "data": [date(2024, 3, 10), date(2024, 3, 11), date(2024, 3, 12)],
+            "tipo_de_dia": [CLIMA_SEVERO, TEMPO_BOM, TEMPO_BOM],
+        }
+    )
+
+
+def test_resumo_por_tipo_de_dia_usa_so_interrupcoes_nao_programadas(
+    interrupcoes: pd.DataFrame,
+) -> None:
+    resumo = resumir_por_tipo_de_dia(interrupcoes, dias_classificados()).set_index("tipo_de_dia")
+
+    # Dia 10 (severo): 1 não programada (a programada das 23h50 fica fora).
+    # Dias 11 e 12 (tempo bom): 1 não programada de 3 minutos; a de 2min59s não conta.
+    assert resumo.loc[CLIMA_SEVERO, "dias"] == 1
+    assert resumo.loc[CLIMA_SEVERO, "interrupcoes"] == 1
+    assert resumo.loc[CLIMA_SEVERO, "interrupcoes_por_dia"] == pytest.approx(1.0)
+    assert resumo.loc[TEMPO_BOM, "dias"] == 2
+    assert resumo.loc[TEMPO_BOM, "interrupcoes_por_dia"] == pytest.approx(0.5)
+
+
+def test_tipo_de_dia_sem_nenhum_dia_aparece_com_zeros(interrupcoes: pd.DataFrame) -> None:
+    resumo = resumir_por_tipo_de_dia(interrupcoes, dias_classificados()).set_index("tipo_de_dia")
+
+    sem_dado = resumo.loc[SEM_DADO_METEOROLOGICO]
+    assert sem_dado["dias"] == 0
+    assert sem_dado["interrupcoes"] == 0
+    assert sem_dado["interrupcoes_por_dia"] == 0.0
+
+
+def compensacoes(linhas: list[tuple[str, int, int, float]]) -> pd.DataFrame:
+    return pd.DataFrame(linhas, columns=["indicador", "ano", "mes", "valor"]).assign(
+        codigo_do_conjunto=15928
+    )
+
+
+def test_compensacoes_somam_valores_pagos_e_quantidades_por_ano() -> None:
+    tabela = compensacoes(
+        [
+            ("PGUCBTU", 2024, 1, 100.0),
+            ("PGUCMTNUDC", 2024, 2, 50.0),
+            ("PGUGMTU", 2024, 2, 25.0),
+            ("QTUCBTU", 2024, 1, 4.0),
+            ("QTUGMTU", 2024, 2, 1.0),
+        ]
+    )
+
+    resumo = somar_compensacoes_por_ano(tabela).iloc[0]
+
+    assert resumo["valor_pago_em_reais"] == pytest.approx(175.0)
+    assert resumo["quantidade_de_compensacoes"] == 5
+    assert resumo["meses_com_dado"] == 2
+
+
+def test_compensacoes_por_tensao_nao_entram_na_soma_de_continuidade() -> None:
+    tabela = compensacoes([("PGUCBTU", 2024, 1, 100.0), ("PGUCTRP", 2024, 1, 999.0)])
+
+    resumo = somar_compensacoes_por_ano(tabela).iloc[0]
+
+    assert resumo["valor_pago_em_reais"] == pytest.approx(100.0)
