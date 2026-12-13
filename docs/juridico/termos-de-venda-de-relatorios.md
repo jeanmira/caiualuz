@@ -26,6 +26,16 @@ os dados públicos já mostrados no site, organizados em um só arquivo:
 O relatório traz os dados disponíveis na data em que é gerado, que aparece na
 capa. Ele não é atualizado depois da compra.
 
+### O que se vende
+
+O que se vende é o **relatório pronto**: o documento com a organização, os
+textos, os gráficos e o trabalho de montagem. **Não se vende a base de dados.**
+Os dados derivados da ANEEL usados no relatório continuam disponíveis de graça,
+sob a licença ODbL 1.0, no repositório do projeto e no site. O relatório é uma
+obra produzida com esses dados (ODbL, seção 4.5) e traz o aviso: "Contém dados
+da ANEEL, disponibilizados sob a licença ODbL 1.0", com o link para a licença e
+para os dados.
+
 ## 3. O que o relatório não é e não prova
 
 - **Não é laudo técnico, perícia nem parecer jurídico**, e não substitui a
@@ -66,6 +76,11 @@ projeto envia uma versão corrigida sem custo ou, se o comprador preferir,
 devolve o valor pago. Pedidos por [canal], com resposta em até [prazo].
 
 ## 7. Uso permitido
+
+Os dados dentro do relatório seguem a ODbL 1.0: quem os extrair do relatório
+pode usá-los nos termos dessa licença, com crédito à ANEEL. As condições abaixo
+valem para o relatório como obra (textos, organização e gráficos).
+
 
 O comprador pode usar o relatório para fins pessoais, inclusive para instruir
 reclamações e processos, e compartilhá-lo com quem precisar dele para esse fim

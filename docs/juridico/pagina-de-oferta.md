@@ -18,8 +18,9 @@ clima severo e de tempo bom.
 
 **Antes de comprar, saiba**
 
-- Os mesmos números estão no site, de graça. O relatório só os organiza em um
-  arquivo.
+- Os mesmos números estão no site e no repositório, de graça. O que se vende é
+  o relatório pronto, e não os dados: os dados derivados da ANEEL continuam
+  livres sob a licença ODbL 1.0.
 - O relatório **não é laudo técnico nem perícia** e não prova a causa de
   nenhuma interrupção.
 - Os números são do conjunto elétrico inteiro, não do seu endereço. Os
@@ -30,5 +31,7 @@ clima severo e de tempo bom.
 **Preço:** [valor]. **Arrependimento:** até 7 dias, com devolução integral.
 
 [Nome ou razão social] · [CPF ou CNPJ] · [endereço] · [contato]
+
+Contém dados da ANEEL, disponibilizados sob a licença ODbL 1.0.
 
 [Termos de compra] · [Política de privacidade]
