@@ -8,6 +8,8 @@ dois por mês; o valor do ano é a soma dos meses.
 import pandas as pd
 
 MESES_DE_UM_ANO_COMPLETO = 12
+# A ANEEL publica DEC e FEC com duas casas decimais.
+CASAS_DECIMAIS_DOS_INDICADORES = 2
 SIGLA_DO_NUMERO_DE_CONSUMIDORES = "NumCon"
 COLUNAS_QUE_IDENTIFICAM_UM_ANO = ["codigo_do_conjunto", "ano"]
 
@@ -37,9 +39,11 @@ def calcular_indicadores_anuais(indicadores: pd.DataFrame, limites: pd.DataFrame
             on=COLUNAS_QUE_IDENTIFICAM_UM_ANO,
             how="left",
         )
-        tabela_anual[f"razao_de_{nome_da_coluna}"] = (
-            tabela_anual[nome_da_coluna] / tabela_anual[f"limite_de_{nome_da_coluna}"]
+        # Limite zero ou negativo não permite comparação: a razão fica ausente.
+        limite_valido = tabela_anual[f"limite_de_{nome_da_coluna}"].where(
+            tabela_anual[f"limite_de_{nome_da_coluna}"] > 0
         )
+        tabela_anual[f"razao_de_{nome_da_coluna}"] = tabela_anual[nome_da_coluna] / limite_valido
     tabela_anual["ano_completo"] = tabela_anual["meses_com_dado"] == MESES_DE_UM_ANO_COMPLETO
     tabela_anual = tabela_anual.merge(
         _nome_mais_recente_de_cada_conjunto(indicadores), on="codigo_do_conjunto", how="left"
@@ -52,13 +56,18 @@ def _somar_meses(indicadores: pd.DataFrame, sigla: str, nome_da_coluna: str) -> 
     return (
         valores_do_indicador.groupby(COLUNAS_QUE_IDENTIFICAM_UM_ANO)["valor"]
         .sum()
+        # Somar números de ponto flutuante deixa resíduos como 3,8500000000000005.
+        # Sem o arredondamento, dois conjuntos com o mesmo DEC ficariam em ordem
+        # arbitrária no ranking e um DEC igual ao limite poderia parecer maior.
+        .round(CASAS_DECIMAIS_DOS_INDICADORES)
         .rename(nome_da_coluna)
         .reset_index()
     )
 
 
 def _contar_meses_com_dado(indicadores: pd.DataFrame) -> pd.DataFrame:
-    meses_do_dec = indicadores[indicadores["indicador"] == "DEC"]
+    """Conta os meses em que o DEC foi publicado com valor."""
+    meses_do_dec = indicadores[(indicadores["indicador"] == "DEC") & indicadores["valor"].notna()]
     return (
         meses_do_dec.groupby(COLUNAS_QUE_IDENTIFICAM_UM_ANO)["mes"]
         .nunique()
@@ -73,9 +82,10 @@ def _consumidores_no_ultimo_mes(indicadores: pd.DataFrame) -> pd.DataFrame:
     ultimo_mes_de_cada_ano = consumidores.sort_values("mes").drop_duplicates(
         COLUNAS_QUE_IDENTIFICAM_UM_ANO, keep="last"
     )
-    return ultimo_mes_de_cada_ano[[*COLUNAS_QUE_IDENTIFICAM_UM_ANO, "valor"]].rename(
+    tabela = ultimo_mes_de_cada_ano[[*COLUNAS_QUE_IDENTIFICAM_UM_ANO, "valor"]].rename(
         columns={"valor": "consumidores"}
     )
+    return tabela.assign(consumidores=tabela["consumidores"].round().astype("Int64"))
 
 
 def _limites_de_um_indicador(

@@ -4,6 +4,14 @@ Quando uma unidade consumidora fica sem energia por mais tempo ou mais vezes do
 que o limite individual (indicadores DIC, FIC, DMIC e DICRI), a distribuidora
 credita uma compensação na fatura. A ANEEL publica, por conjunto e por mês, o
 valor pago e a quantidade de compensações, separados por faixa de tensão.
+
+As siglas seguem o arquivo ``dominio-indicadores.csv`` da ANEEL. O sufixo diz
+qual limite foi violado: sem sufixo, o limite do mês; ``T``, o do trimestre;
+``A``, o do ano; ``DC``, o de dia crítico (DICRI); ``DS``, o de situação de
+emergência (DISE). São pagamentos distintos, por isso a soma de todos é o
+total pago. Nem todas as siglas existem em todos os anos (nos dados de 2020 a
+2026, ``T`` e ``A`` só têm valores até 2021 e ``DS`` só aparece em 2026), o que
+limita a comparação entre anos.
 """
 
 import pandas as pd

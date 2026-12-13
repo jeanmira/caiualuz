@@ -49,6 +49,7 @@ ARQUIVO_DE_LIMITES = "indicadores-continuidade-coletivos-limite.csv"
 ARQUIVO_DE_MUNICIPIOS = "indqual-municipio.csv"
 ARQUIVO_DE_AUTOS_DE_INFRACAO = "auto-infracao.csv"
 ARQUIVO_DE_POPULACAO = "populacao_censo_2022.json"
+COLUNA_DA_DATA_DE_GERACAO = "DatGeracaoConjuntoDados"
 
 COLUNAS_DO_RANKING = [
     "posicao",
@@ -86,6 +87,8 @@ class TabelasDaDistribuidora:
     municipios_por_conjunto: dict[int, list[str]]
     populacao_por_municipio: dict[str, int]
     data_dos_indicadores: date
+    data_da_ligacao_com_municipios: str | None
+    data_dos_autos_de_infracao: str | None
 
 
 @dataclass(frozen=True)
@@ -145,12 +148,10 @@ def _ler_tabelas_da_distribuidora(
         pasta_da_aneel, PADRAO_DOS_ARQUIVOS_DE_COMPENSACOES, cnpj, configuracao.primeiro_ano
     )
     limites = padronizar_limites(ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_LIMITES), cnpj)
-    ligacao = padronizar_ligacao_entre_conjuntos_e_municipios(
-        ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_MUNICIPIOS)
-    )
-    autos = padronizar_autos_de_infracao(
-        ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_AUTOS_DE_INFRACAO), cnpj
-    )
+    ligacao_bruta = ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_MUNICIPIOS)
+    ligacao = padronizar_ligacao_entre_conjuntos_e_municipios(ligacao_bruta)
+    autos_brutos = ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_AUTOS_DE_INFRACAO)
+    autos = padronizar_autos_de_infracao(autos_brutos, cnpj)
     return TabelasDaDistribuidora(
         indicadores_anuais=calcular_indicadores_anuais(indicadores, limites),
         compensacoes=compensacoes,
@@ -160,7 +161,16 @@ def _ler_tabelas_da_distribuidora(
             pasta_bruta / "ibge" / ARQUIVO_DE_POPULACAO
         ),
         data_dos_indicadores=indicadores["data_de_geracao"].max(),
+        data_da_ligacao_com_municipios=_ler_data_de_geracao_do_csv(ligacao_bruta),
+        data_dos_autos_de_infracao=_ler_data_de_geracao_do_csv(autos_brutos),
     )
+
+
+def _ler_data_de_geracao_do_csv(tabela_bruta: pd.DataFrame) -> str | None:
+    """Data (``AAAA-MM-DD``) em que a ANEEL gerou o arquivo, ou ``None`` se ele não informa."""
+    if COLUNA_DA_DATA_DE_GERACAO not in tabela_bruta.columns or tabela_bruta.empty:
+        return None
+    return str(tabela_bruta[COLUNA_DA_DATA_DE_GERACAO].max())[: len("AAAA-MM-DD")]
 
 
 def _ler_e_juntar_indicadores(
@@ -257,7 +267,13 @@ def _montar_dados_do_municipio(
 def _ler_interrupcoes_do_municipio(
     configuracao: Configuracao, municipio: Municipio, arquivos_de_interrupcoes: list[Path]
 ) -> pd.DataFrame:
-    """Junta as interrupções dos conjuntos principais do município em todos os anos."""
+    """Junta as interrupções dos conjuntos principais do município em todos os anos.
+
+    Entram todas as interrupções dos conjuntos, inclusive as registradas em
+    municípios vizinhos atendidos pelo mesmo conjunto. Só os arquivos a partir
+    de 2026 informam o município de cada interrupção; filtrar apenas esses anos
+    quebraria a série, e o DEC e o FEC também são do conjunto inteiro.
+    """
     tabelas_anuais = [
         ler_interrupcoes_dos_conjuntos(
             arquivo, configuracao.distribuidora.cnpj_numerico, municipio.conjuntos_principais
@@ -396,6 +412,8 @@ def _montar_metadados(
         },
         "fontes": {
             "indicadores": {"atualizado_em": tabelas.data_dos_indicadores.isoformat()},
+            "municipios_dos_conjuntos": {"atualizado_em": tabelas.data_da_ligacao_com_municipios},
+            "autos_de_infracao": {"atualizado_em": tabelas.data_dos_autos_de_infracao},
             "interrupcoes": {"atualizado_em": max(datas_das_interrupcoes, default=None)},
             "clima": {"atualizado_em": max(datas_do_clima).isoformat() if datas_do_clima else None},
         },

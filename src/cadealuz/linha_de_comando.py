@@ -14,19 +14,34 @@ from datetime import date
 from pathlib import Path
 
 from cadealuz.configuracao import Configuracao, carregar_configuracao
-from cadealuz.download.cliente_http import criar_sessao
+from cadealuz.download.cliente_http import ErroDeDownload, criar_sessao
 from cadealuz.download.todas_as_fontes import baixar_todas_as_fontes
 from cadealuz.pipeline import processar
 
 registro = logging.getLogger(__name__)
 
 COMANDOS = ("baixar", "processar", "tudo")
+CODIGO_DE_SUCESSO = 0
+CODIGO_DE_ERRO = 1
 
 
 def executar(argumentos: Sequence[str] | None = None) -> int:
-    """Interpreta os argumentos, executa o comando pedido e devolve o código de saída."""
+    """Interpreta os argumentos, executa o comando pedido e devolve o código de saída.
+
+    Erros previsíveis (arquivo ausente, falha de download, dado inválido) viram
+    uma mensagem curta e o código 1, em vez de uma pilha de chamadas.
+    """
     opcoes = _interpretar_argumentos(argumentos)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    try:
+        _executar_comando(opcoes)
+    except (FileNotFoundError, ErroDeDownload, ValueError) as erro:
+        registro.error("%s", erro)
+        return CODIGO_DE_ERRO
+    return CODIGO_DE_SUCESSO
+
+
+def _executar_comando(opcoes: argparse.Namespace) -> None:
     configuracao = carregar_configuracao(opcoes.configuracao)
     pasta_bruta = opcoes.pasta_de_dados / "raw"
     pasta_processada = opcoes.pasta_de_dados / "processed"
@@ -37,7 +52,6 @@ def executar(argumentos: Sequence[str] | None = None) -> int:
     if opcoes.comando in ("processar", "tudo"):
         arquivos_gravados = processar(configuracao, pasta_bruta, pasta_processada, hoje)
         registro.info("%d arquivos gravados em %s", len(arquivos_gravados), pasta_processada)
-    return 0
 
 
 def _interpretar_argumentos(argumentos: Sequence[str] | None) -> argparse.Namespace:

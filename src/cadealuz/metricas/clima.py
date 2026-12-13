@@ -39,12 +39,12 @@ def resumir_por_tipo_de_dia(
     colunas_de_contagem = ["dias", "interrupcoes", "unidades_consumidoras_atingidas"]
     resumo[colunas_de_contagem] = resumo[colunas_de_contagem].fillna(0).astype("int64")
 
-    # Onde não houve nenhum dia, a média por dia é zero, e não uma divisão por zero.
+    # Onde não houve nenhum dia não existe média por dia: o valor fica ausente.
     dias_ou_ausente = resumo["dias"].where(resumo["dias"] > 0)
-    resumo["interrupcoes_por_dia"] = (resumo["interrupcoes"] / dias_ou_ausente).fillna(0.0)
+    resumo["interrupcoes_por_dia"] = resumo["interrupcoes"] / dias_ou_ausente
     resumo["unidades_consumidoras_atingidas_por_dia"] = (
         resumo["unidades_consumidoras_atingidas"] / dias_ou_ausente
-    ).fillna(0.0)
+    )
     return resumo.rename_axis("tipo_de_dia").reset_index()
 
 
