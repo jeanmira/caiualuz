@@ -54,3 +54,13 @@ distancia_maxima_em_quilometros = 100.0
 # combinações destes limiares, para mostrar se a conclusão depende da escolha.
 limiares_de_chuva_em_milimetros_por_dia = [30.0, 40.0, 50.0]
 limiares_de_rajada_em_quilometros_por_hora = [50.0, 60.0, 70.0]
+
+[base_geografica_da_distribuidora]
+# Arquivo da Base de Dados Geográfica da Distribuidora (BDGD) publicado pela
+# ANEEL, de onde sai o contorno dos conjuntos elétricos. A ANEEL publica um
+# arquivo novo por ano; para atualizar, procure a distribuidora em
+# https://dadosabertos-aneel.opendata.arcgis.com e copie o identificador que
+# aparece no endereço da página do arquivo. Depois execute
+# "python -m cadealuz conjuntos".
+identificador_do_arquivo = "5b9890585186452c8e78dfac89bf9519"
+data_base = 2025-12-31

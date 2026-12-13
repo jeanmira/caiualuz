@@ -13,6 +13,7 @@ import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -82,6 +83,14 @@ class AnaliseDeSensibilidade:
 
 
 @dataclass(frozen=True)
+class BaseGeografica:
+    """Arquivo da BDGD de onde sai o contorno dos conjuntos elétricos."""
+
+    identificador_do_arquivo: str
+    data_base: date
+
+
+@dataclass(frozen=True)
 class Configuracao:
     """Todas as escolhas do projeto lidas do arquivo de configuração."""
 
@@ -92,6 +101,7 @@ class Configuracao:
     escolha_de_conjuntos: EscolhaDeConjuntos
     escolha_de_estacoes: EscolhaDeEstacoes
     analise_de_sensibilidade: AnaliseDeSensibilidade
+    base_geografica: BaseGeografica
 
 
 def carregar_configuracao(caminho_do_arquivo: Path) -> Configuracao:
@@ -115,6 +125,7 @@ def carregar_configuracao(caminho_do_arquivo: Path) -> Configuracao:
             analise_de_sensibilidade=_montar_analise_de_sensibilidade(
                 conteudo["analise_de_sensibilidade"]
             ),
+            base_geografica=_montar_base_geografica(conteudo["base_geografica_da_distribuidora"]),
         )
     except KeyError as campo_ausente:
         raise ValueError(
@@ -213,6 +224,15 @@ def _montar_analise_de_sensibilidade(dados: dict[str, Any]) -> AnaliseDeSensibil
         ),
     )
     return analise
+
+
+def _montar_base_geografica(dados: dict[str, Any]) -> BaseGeografica:
+    data_base = dados["data_base"]
+    if not isinstance(data_base, date):
+        raise ValueError("data_base deve ser uma data no formato AAAA-MM-DD, sem aspas.")
+    return BaseGeografica(
+        identificador_do_arquivo=str(dados["identificador_do_arquivo"]), data_base=data_base
+    )
 
 
 def _converter_em_limiares(valores: Any) -> tuple[float, ...]:

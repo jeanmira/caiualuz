@@ -6,6 +6,7 @@ então o endereço é sempre descoberto pelo nome do recurso, na hora do downloa
 """
 
 import logging
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
@@ -18,6 +19,10 @@ registro = logging.getLogger(__name__)
 
 ENDERECO_DA_CONSULTA_DE_CONJUNTO = "https://dadosabertos.aneel.gov.br/api/3/action/package_show"
 
+# O portal de dados abertos da ANEEL guarda a BDGD no ArcGIS; cada arquivo tem
+# um identificador de 32 caracteres hexadecimais.
+ENDERECO_DOS_ARQUIVOS_DA_BASE_GEOGRAFICA = "https://www.arcgis.com/sharing/rest/content/items"
+FORMATO_DO_IDENTIFICADOR_DA_BASE_GEOGRAFICA = re.compile(r"[0-9a-f]{32}")
 CONJUNTO_DE_INDICADORES = "indicadores-coletivos-de-continuidade-dec-e-fec"
 CONJUNTO_DE_INTERRUPCOES = "interrupcoes-de-energia-eletrica-nas-redes-de-distribuicao"
 CONJUNTO_DE_MUNICIPIOS = "indqual-municipio"
@@ -157,3 +162,28 @@ def _nome_do_arquivo_local(recurso: RecursoRemoto) -> str:
             f"{recurso.endereco}"
         )
     return nome_do_arquivo
+
+
+def endereco_da_base_geografica(identificador_do_arquivo: str) -> str:
+    """Endereço do arquivo da BDGD de uma distribuidora no portal de dados abertos da ANEEL.
+
+    Raises:
+        ValueError: se o identificador não tiver o formato usado pelo portal.
+    """
+    if not FORMATO_DO_IDENTIFICADOR_DA_BASE_GEOGRAFICA.fullmatch(identificador_do_arquivo):
+        raise ValueError(
+            "O identificador da base geográfica deve ter 32 caracteres hexadecimais; "
+            f"valor recebido: {identificador_do_arquivo!r}."
+        )
+    return f"{ENDERECO_DOS_ARQUIVOS_DA_BASE_GEOGRAFICA}/{identificador_do_arquivo}/data"
+
+
+def baixar_base_geografica(
+    sessao: requests.Session, identificador_do_arquivo: str, pasta_de_destino: Path
+) -> Path:
+    """Baixa o arquivo compactado da BDGD (mais de 1 GB) e devolve o caminho local."""
+    return baixar_arquivo(
+        sessao,
+        endereco_da_base_geografica(identificador_do_arquivo),
+        pasta_de_destino / f"{identificador_do_arquivo}.gdb.zip",
+    )

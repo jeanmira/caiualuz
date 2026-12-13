@@ -5,6 +5,7 @@ Uso::
     python -m cadealuz baixar      # baixa os arquivos públicos para data/raw
     python -m cadealuz processar   # calcula e grava data/processed
     python -m cadealuz tudo        # as duas etapas em sequência
+    python -m cadealuz conjuntos   # baixa a base geográfica e extrai o contorno dos conjuntos
 """
 
 import argparse
@@ -14,13 +15,15 @@ from datetime import date
 from pathlib import Path
 
 from cadealuz.configuracao import Configuracao, carregar_configuracao
+from cadealuz.download import aneel
 from cadealuz.download.cliente_http import ErroDeDownload, criar_sessao
 from cadealuz.download.todas_as_fontes import baixar_todas_as_fontes
 from cadealuz.pipeline import processar
 
 registro = logging.getLogger(__name__)
 
-COMANDOS = ("baixar", "processar", "tudo")
+COMANDOS = ("baixar", "processar", "tudo", "conjuntos")
+ARQUIVO_DA_MALHA_DOS_CONJUNTOS = "malha_dos_conjuntos.geojson"
 CODIGO_DE_SUCESSO = 0
 CODIGO_DE_ERRO = 1
 
@@ -52,6 +55,8 @@ def _executar_comando(opcoes: argparse.Namespace) -> None:
     if opcoes.comando in ("processar", "tudo"):
         arquivos_gravados = processar(configuracao, pasta_bruta, pasta_processada, hoje)
         registro.info("%d arquivos gravados em %s", len(arquivos_gravados), pasta_processada)
+    if opcoes.comando == "conjuntos":
+        _atualizar_malha_dos_conjuntos(configuracao, pasta_bruta, pasta_processada)
 
 
 def _interpretar_argumentos(argumentos: Sequence[str] | None) -> argparse.Namespace:
@@ -77,3 +82,25 @@ def _interpretar_argumentos(argumentos: Sequence[str] | None) -> argparse.Namesp
 def _baixar(configuracao: Configuracao, pasta_bruta: Path, hoje: date) -> None:
     with criar_sessao() as sessao:
         baixar_todas_as_fontes(sessao, configuracao, pasta_bruta, ultimo_ano=hoje.year)
+
+
+def _atualizar_malha_dos_conjuntos(
+    configuracao: Configuracao, pasta_bruta: Path, pasta_processada: Path
+) -> None:
+    """Baixa a base geográfica e grava o contorno dos conjuntos elétricos.
+
+    Fica fora do comando "tudo" porque o arquivo tem mais de 1 GB e só muda
+    uma vez por ano.
+    """
+    # Importado aqui porque só este comando precisa das bibliotecas geográficas.
+    from cadealuz.geografia.conjuntos import extrair_malha_dos_conjuntos
+
+    base = configuracao.base_geografica
+    with criar_sessao() as sessao:
+        arquivo_compactado = aneel.baixar_base_geografica(
+            sessao, base.identificador_do_arquivo, pasta_bruta / "aneel" / "bdgd"
+        )
+    destino = extrair_malha_dos_conjuntos(
+        arquivo_compactado, pasta_processada / ARQUIVO_DA_MALHA_DOS_CONJUNTOS, base.data_base
+    )
+    registro.info("Contorno dos conjuntos gravado em %s", destino)

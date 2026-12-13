@@ -38,6 +38,10 @@ distancia_maxima_em_quilometros = 100.0
 [analise_de_sensibilidade]
 limiares_de_chuva_em_milimetros_por_dia = [30.0, 40.0, 50.0]
 limiares_de_rajada_em_quilometros_por_hora = [50.0, 60.0, 70.0]
+
+[base_geografica_da_distribuidora]
+identificador_do_arquivo = "5b9890585186452c8e78dfac89bf9519"
+data_base = 2025-12-31
 """
 
 
@@ -131,6 +135,7 @@ def test_arquivo_inexistente_gera_erro_claro(tmp_path: Path) -> None:
         ('"4127700" = ["A820", "A825"]', '"41277" = ["A820"]', "definidas_por_municipio"),
         ("limiares_de_chuva_em_milimetros_por_dia = [30.0, 40.0, 50.0]",
          "limiares_de_chuva_em_milimetros_por_dia = []", "analise_de_sensibilidade"),
+        ("data_base = 2025-12-31", 'data_base = "31/12/2025"', "data_base"),
         ('cnpj = "04368898000106"', "cnpj = 4368898000106", "aspas"),
         ('sigla = "COPEL-DIS"\n', "", "sigla"),
     ],
