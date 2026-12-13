@@ -29,6 +29,8 @@ TOLERANCIA_DA_SIMPLIFICACAO_EM_GRAUS = 0.003
 # Quatro casas decimais de grau são cerca de 10 metros.
 PRECISAO_DAS_COORDENADAS_EM_GRAUS = 0.0001
 CASAS_DECIMAIS_DAS_COORDENADAS = 4
+# A maior base em uso (Copel, 2025) tem cerca de 8 GB descompactada.
+TAMANHO_MAXIMO_DA_BASE_DESCOMPACTADA_EM_BYTES = 30 * 1024**3
 
 
 def extrair_malha_dos_conjuntos(
@@ -114,6 +116,7 @@ def _encontrar_pasta_da_base(caminho_da_base_compactada: Path) -> str:
     """Nome da pasta ``.gdb`` que fica na raiz do arquivo compactado."""
     try:
         with zipfile.ZipFile(caminho_da_base_compactada) as arquivo_compactado:
+            _recusar_base_grande_demais(arquivo_compactado, caminho_da_base_compactada.name)
             pastas_na_raiz = {
                 PurePosixPath(nome).parts[0] for nome in arquivo_compactado.namelist()
             }
@@ -128,6 +131,20 @@ def _encontrar_pasta_da_base(caminho_da_base_compactada: Path) -> str:
             f"{EXTENSAO_DA_BASE}; contém {len(pastas_de_base)}."
         )
     return pastas_de_base[0]
+
+
+def _recusar_base_grande_demais(arquivo_compactado: zipfile.ZipFile, nome: str) -> None:
+    """Confere o tamanho declarado do conteúdo antes de entregar o arquivo ao leitor.
+
+    O download já limita o tamanho do arquivo compactado, mas um arquivo
+    adulterado poderia declarar pouco e expandir muito ao ser lido.
+    """
+    tamanho_descompactado = sum(item.file_size for item in arquivo_compactado.infolist())
+    if tamanho_descompactado > TAMANHO_MAXIMO_DA_BASE_DESCOMPACTADA_EM_BYTES:
+        raise ValueError(
+            f"{nome} tem {tamanho_descompactado} bytes depois de descompactado, acima do "
+            f"teto de {TAMANHO_MAXIMO_DA_BASE_DESCOMPACTADA_EM_BYTES}."
+        )
 
 
 def _converter_em_multipoligono(contorno: shapely.Geometry) -> dict:
