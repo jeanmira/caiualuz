@@ -1,7 +1,7 @@
 ---
 /**
  * Moldura comum a todas as páginas: cabeçalho, menu, aviso de independência e
- * rodapé. Todo o CSS do site está aqui, embutido no HTML, sem JavaScript.
+ * rodapé. O CSS comum a todas as páginas está aqui, embutido no HTML.
  */
 import {
   AVISO_DE_INDEPENDENCIA,
@@ -30,10 +30,11 @@ const tituloCompleto = `${titulo} | ${NOME_DO_SITE}`;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Repete a política de site/public/_headers para hospedagens que ignoram
-         aquele arquivo, como o GitHub Pages. O site não usa nenhum script. -->
+         aquele arquivo, como o GitHub Pages. Só rodam scripts servidos pelo
+         próprio site (o mapa da página inicial), nunca scripts embutidos. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
     />
     <title>{tituloCompleto}</title>
     <meta name="description" content={descricao} />

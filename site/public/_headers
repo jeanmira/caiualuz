@@ -1,7 +1,7 @@
 # Cabeçalhos de segurança lidos pelo Cloudflare Pages (o GitHub Pages ignora este arquivo).
-# O site não usa JavaScript, por isso a política não libera nenhum script.
+# Só rodam scripts servidos pelo próprio site (o mapa da página inicial).
 /*
-  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
