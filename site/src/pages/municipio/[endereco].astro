@@ -1,0 +1,345 @@
+---
+/** Página de um município: indicadores dos conjuntos, interrupções e compensações. */
+import FonteDosDados from "../../components/FonteDosDados.astro";
+import GraficoDeBarras from "../../components/GraficoDeBarras.astro";
+import GraficoDeColunas from "../../components/GraficoDeColunas.astro";
+import TabelaDeDados from "../../components/TabelaDeDados.astro";
+import { carregarMunicipios, carregarRanking } from "../../dados/carregar";
+import { FONTES } from "../../dados/fontes";
+import type { DadosDoMunicipio, IndicadoresDeUmAno } from "../../dados/tipos";
+import { montarEndereco } from "../../enderecos";
+import {
+  converterMinutosEmHoras,
+  formatarData,
+  formatarDuracao,
+  formatarInteiro,
+  formatarNumero,
+  formatarPercentual,
+  formatarReais,
+} from "../../formatacao";
+import Pagina from "../../layouts/Pagina.astro";
+
+export function getStaticPaths() {
+  return carregarMunicipios().map((dados) => ({
+    params: { endereco: dados.municipio.endereco_da_pagina },
+    props: { dados },
+  }));
+}
+
+interface Props {
+  dados: DadosDoMunicipio;
+}
+
+const ULTIMO_DIA_DO_ANO = "12-31";
+
+const { dados } = Astro.props;
+const { municipio, conjuntos, interrupcoes, clima } = dados;
+const ranking = carregarRanking();
+const anoDeReferencia = ranking.ano_de_referencia;
+const nomeComEstado = `${municipio.nome} (${municipio.sigla_da_unidade_federativa})`;
+
+// O último ano das interrupções só é completo se os dados chegam a 31 de dezembro.
+const ultimoDiaComInterrupcoes = clima.periodo.fim;
+const anoIncompletoDasInterrupcoes = ultimoDiaComInterrupcoes.endsWith(ULTIMO_DIA_DO_ANO)
+  ? null
+  : Number(ultimoDiaComInterrupcoes.slice(0, 4));
+const textoDoAnoIncompleto = `ano incompleto (dados até ${formatarData(ultimoDiaComInterrupcoes)})`;
+
+type Indicador = "dec" | "fec";
+const UNIDADE_DO_INDICADOR: Record<Indicador, string> = { dec: "horas", fec: "interrupções" };
+
+function montarColunasDoIndicador(indicadoresPorAno: IndicadoresDeUmAno[], indicador: Indicador) {
+  return indicadoresPorAno.map((indicadores) => {
+    const apurado = indicadores[indicador];
+    const limite = indicadores[`limite_de_${indicador}`];
+    const complemento = indicadores.ano_completo
+      ? ""
+      : ` (ano incompleto, ${indicadores.meses_com_dado} meses)`;
+    return {
+      rotulo: String(indicadores.ano),
+      valor: apurado ?? 0,
+      rotuloDoValor: formatarNumero(apurado),
+      referencia: limite,
+      periodoIncompleto: !indicadores.ano_completo,
+      descricao:
+        `${indicadores.ano}: ${indicador.toUpperCase()} de ${formatarNumero(apurado)} ` +
+        `${UNIDADE_DO_INDICADOR[indicador]}; limite de ${formatarNumero(limite)}${complemento}`,
+    };
+  });
+}
+
+function buscarIndicadoresDoAno(indicadoresPorAno: IndicadoresDeUmAno[], ano: number) {
+  return indicadoresPorAno.find((indicadores) => indicadores.ano === ano);
+}
+
+function buscarPosicaoNoRanking(codigoDoConjunto: number): number | null {
+  const conjunto = ranking.conjuntos.find(
+    (candidato) => candidato.codigo_do_conjunto === codigoDoConjunto,
+  );
+  return conjunto?.posicao ?? null;
+}
+
+const colunasDeInterrupcoes = interrupcoes.por_ano.map((resumo) => ({
+  rotulo: String(resumo.ano),
+  valor: resumo.quantidade,
+  rotuloDoValor: formatarInteiro(resumo.quantidade),
+  periodoIncompleto: resumo.ano === anoIncompletoDasInterrupcoes,
+  descricao: `${resumo.ano}: ${formatarInteiro(resumo.quantidade)} interrupções de 3 minutos ou mais`,
+}));
+
+const colunasDeRestabelecimento = interrupcoes.por_ano.map((resumo) => ({
+  rotulo: String(resumo.ano),
+  valor: converterMinutosEmHoras(resumo.mediana_de_restabelecimento_em_minutos),
+  rotuloDoValor: formatarNumero(
+    converterMinutosEmHoras(resumo.mediana_de_restabelecimento_em_minutos),
+    1,
+  ),
+  periodoIncompleto: resumo.ano === anoIncompletoDasInterrupcoes,
+  descricao:
+    `${resumo.ano}: metade das interrupções não programadas foi restabelecida em até ` +
+    formatarDuracao(resumo.mediana_de_restabelecimento_em_minutos),
+}));
+
+function montarBarrasDoAno<Linha extends { ano: number; quantidade: number }>(
+  linhas: Linha[],
+  obterRotulo: (linha: Linha) => string,
+) {
+  const linhasDoAno = linhas.filter((linha) => linha.ano === anoDeReferencia);
+  const total = linhasDoAno.reduce((soma, linha) => soma + linha.quantidade, 0);
+  return linhasDoAno.map((linha) => ({
+    rotulo: obterRotulo(linha),
+    valor: linha.quantidade,
+    rotuloDoValor:
+      `${formatarInteiro(linha.quantidade)} ` +
+      `(${formatarPercentual(total > 0 ? linha.quantidade / total : null)})`,
+  }));
+}
+
+const barrasPorFaixaDeDuracao = montarBarrasDoAno(
+  interrupcoes.por_faixa_de_duracao,
+  (linha) => linha.faixa,
+);
+const barrasPorCausa = montarBarrasDoAno(interrupcoes.por_causa, (linha) => linha.causa);
+
+const titulo = `Falta de energia em ${nomeComEstado}: frequência, duração e limites da ANEEL`;
+const descricao =
+  `DEC, FEC, número de interrupções e tempo de restabelecimento da energia elétrica em ` +
+  `${nomeComEstado}, comparados com os limites da ANEEL. Dados públicos oficiais.`;
+---
+
+<Pagina titulo={titulo} descricao={descricao}>
+  <h1>Falta de energia em {nomeComEstado}</h1>
+  <p class="resumo">
+    Frequência e duração das interrupções de energia elétrica nos conjuntos elétricos que atendem
+    {municipio.nome}, comparadas com os limites definidos pela ANEEL.
+  </p>
+  <p>
+    {
+      municipio.populacao !== null && (
+        <>
+          {municipio.nome} tinha {formatarInteiro(municipio.populacao)} habitantes no Censo de 2022.{" "}
+        </>
+      )
+    }
+    A ANEEL publica os indicadores por conjunto elétrico, e não por município. Esta página usa
+    {conjuntos.length === 1 ? "o conjunto que concentra" : `os ${conjuntos.length} conjuntos que concentram`}
+    a maior parte das interrupções registradas em {municipio.nome}. Esses conjuntos também atendem
+    parte de municípios vizinhos, listados abaixo.
+  </p>
+
+  {
+    conjuntos.map((conjunto) => {
+      const indicadoresDeReferencia = buscarIndicadoresDoAno(
+        conjunto.indicadores_por_ano,
+        anoDeReferencia,
+      );
+      const posicaoNoRanking = buscarPosicaoNoRanking(conjunto.codigo_do_conjunto);
+      return (
+        <section>
+          <h2>Conjunto {conjunto.nome_do_conjunto}</h2>
+          <p class="observacao">
+            Código {conjunto.codigo_do_conjunto} na ANEEL. Municípios com unidades consumidoras neste
+            conjunto: {conjunto.municipios_atendidos.join(", ")}.
+          </p>
+          {indicadoresDeReferencia && (
+            <ul class="indicadores-em-destaque">
+              <li>
+                <span class="rotulo">DEC em {anoDeReferencia}</span>
+                <span class="valor">{formatarNumero(indicadoresDeReferencia.dec)} h</span>
+                <span class="complemento">
+                  limite de {formatarNumero(indicadoresDeReferencia.limite_de_dec)} h (
+                  {formatarPercentual(indicadoresDeReferencia.razao_de_dec)} do limite)
+                </span>
+              </li>
+              <li>
+                <span class="rotulo">FEC em {anoDeReferencia}</span>
+                <span class="valor">{formatarNumero(indicadoresDeReferencia.fec)}</span>
+                <span class="complemento">
+                  limite de {formatarNumero(indicadoresDeReferencia.limite_de_fec)} interrupções (
+                  {formatarPercentual(indicadoresDeReferencia.razao_de_fec)} do limite)
+                </span>
+              </li>
+              <li>
+                <span class="rotulo">Consumidores em {anoDeReferencia}</span>
+                <span class="valor">{formatarInteiro(indicadoresDeReferencia.consumidores)}</span>
+                {posicaoNoRanking !== null && (
+                  <span class="complemento">
+                    {posicaoNoRanking}º de {ranking.conjuntos.length} no{" "}
+                    <a href={montarEndereco("/ranking/")}>ranking</a>
+                  </span>
+                )}
+              </li>
+            </ul>
+          )}
+
+          <h3>DEC: horas sem energia por consumidor, por ano</h3>
+          <figure>
+            <GraficoDeColunas
+              descricao={`DEC apurado e limite da ANEEL em cada ano no conjunto ${conjunto.nome_do_conjunto}`}
+              colunas={montarColunasDoIndicador(conjunto.indicadores_por_ano, "dec")}
+              nomeDaSerie="DEC apurado (horas)"
+              nomeDaReferencia="limite da ANEEL para o ano"
+              textoDoPeriodoIncompleto="ano incompleto: o DEC ainda está acumulando"
+            />
+            <FonteDosDados fontes={[FONTES.indicadores]} />
+          </figure>
+
+          <h3>FEC: número de interrupções por consumidor, por ano</h3>
+          <figure>
+            <GraficoDeColunas
+              descricao={`FEC apurado e limite da ANEEL em cada ano no conjunto ${conjunto.nome_do_conjunto}`}
+              colunas={montarColunasDoIndicador(conjunto.indicadores_por_ano, "fec")}
+              nomeDaSerie="FEC apurado (interrupções)"
+              nomeDaReferencia="limite da ANEEL para o ano"
+              textoDoPeriodoIncompleto="ano incompleto: o FEC ainda está acumulando"
+            />
+            <TabelaDeDados
+              cabecalhos={["Ano", "Meses", "DEC", "Limite de DEC", "FEC", "Limite de FEC", "Consumidores"]}
+              linhas={conjunto.indicadores_por_ano.map((indicadores) => [
+                String(indicadores.ano),
+                String(indicadores.meses_com_dado),
+                formatarNumero(indicadores.dec),
+                formatarNumero(indicadores.limite_de_dec),
+                formatarNumero(indicadores.fec),
+                formatarNumero(indicadores.limite_de_fec),
+                formatarInteiro(indicadores.consumidores),
+              ])}
+              resumo="Ver DEC e FEC em tabela"
+            />
+            <FonteDosDados fontes={[FONTES.indicadores]} />
+          </figure>
+
+          <h3>Compensações pagas aos consumidores do conjunto</h3>
+          <div class="rolagem-horizontal">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Ano</th>
+                  <th scope="col">Meses com dado</th>
+                  <th scope="col">Valor pago</th>
+                  <th scope="col">Compensações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {conjunto.compensacoes_por_ano.map((compensacoes) => (
+                  <tr>
+                    <td>{compensacoes.ano}</td>
+                    <td>{compensacoes.meses_com_dado}</td>
+                    <td>{formatarReais(compensacoes.valor_pago_em_reais)}</td>
+                    <td>{formatarInteiro(compensacoes.quantidade_de_compensacoes)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <FonteDosDados fontes={[FONTES.indicadores]} />
+        </section>
+      );
+    })
+  }
+
+  <section>
+    <h2>Interrupções registradas</h2>
+    <p>
+      Os números abaixo somam todas as interrupções de 3 minutos ou mais registradas nos conjuntos
+      desta página, contadas pelo dia em que começaram. Incluem as interrupções programadas e também
+      as que a regulação exclui do cálculo do DEC e do FEC, como as ocorridas em dias críticos. Por
+      isso não são diretamente comparáveis com os indicadores acima.
+    </p>
+
+    <h3>Número de interrupções por ano</h3>
+    <figure>
+      <GraficoDeColunas
+        descricao={`Número de interrupções de 3 minutos ou mais por ano nos conjuntos de ${municipio.nome}`}
+        colunas={colunasDeInterrupcoes}
+        nomeDaSerie="interrupções de 3 minutos ou mais"
+        textoDoPeriodoIncompleto={textoDoAnoIncompleto}
+      />
+      <TabelaDeDados
+        cabecalhos={[
+          "Ano",
+          "Interrupções",
+          "Não programadas",
+          "Programadas",
+          "Unidades consumidoras atingidas (soma)",
+          "Mediana de restabelecimento (não programadas)",
+        ]}
+        linhas={interrupcoes.por_ano.map((resumo) => [
+          String(resumo.ano),
+          formatarInteiro(resumo.quantidade),
+          formatarInteiro(resumo.quantidade_nao_programada),
+          formatarInteiro(resumo.quantidade_programada),
+          formatarInteiro(resumo.unidades_consumidoras_atingidas),
+          formatarDuracao(resumo.mediana_de_restabelecimento_em_minutos),
+        ])}
+      />
+      <FonteDosDados fontes={[FONTES.interrupcoes]} />
+    </figure>
+
+    <h3>Tempo de restabelecimento por ano (mediana, em horas)</h3>
+    <p>
+      A mediana é o tempo em que metade das interrupções não programadas do ano já tinha sido
+      restabelecida. Ela é usada no lugar da média porque os arquivos trazem alguns registros com
+      duração muito longa, e um único deles muda a média de um ano inteiro.
+    </p>
+    <figure>
+      <GraficoDeColunas
+        descricao={`Mediana do tempo de restabelecimento por ano, em horas, nos conjuntos de ${municipio.nome}`}
+        colunas={colunasDeRestabelecimento}
+        nomeDaSerie="mediana do tempo de restabelecimento (horas)"
+        textoDoPeriodoIncompleto={textoDoAnoIncompleto}
+      />
+      <FonteDosDados fontes={[FONTES.interrupcoes]} />
+    </figure>
+
+    <h3>Duração das interrupções em {anoDeReferencia}</h3>
+    <figure>
+      <GraficoDeBarras
+        descricao={`Interrupções de ${anoDeReferencia} por faixa de duração`}
+        barras={barrasPorFaixaDeDuracao}
+      />
+      <FonteDosDados fontes={[FONTES.interrupcoes]} />
+    </figure>
+
+    <h3>Causa registrada das interrupções em {anoDeReferencia}</h3>
+    <p class="observacao">
+      A causa é a classificação informada pela distribuidora à ANEEL para cada interrupção.
+    </p>
+    <figure>
+      <GraficoDeBarras
+        descricao={`Interrupções de ${anoDeReferencia} por causa registrada`}
+        barras={barrasPorCausa}
+      />
+      <FonteDosDados fontes={[FONTES.interrupcoes]} />
+    </figure>
+  </section>
+
+  <section>
+    <h2>Clima severo e tempo bom</h2>
+    <p>
+      A página <a href={montarEndereco("/clima/")}>Clima severo × tempo bom</a> separa as
+      interrupções de {municipio.nome} que começaram em dias de vento ou chuva forte das que
+      começaram em dias sem esses registros.
+    </p>
+  </section>
+</Pagina>

@@ -1,0 +1,27 @@
+---
+/**
+ * Tabela recolhida com os mesmos números do gráfico acima dela. Garante que
+ * nenhum valor dependa só da leitura visual ou das cores.
+ */
+interface Props {
+  cabecalhos: string[];
+  linhas: string[][];
+  resumo?: string;
+}
+
+const { cabecalhos, linhas, resumo = "Ver os dados em tabela" } = Astro.props;
+---
+
+<details>
+  <summary>{resumo}</summary>
+  <div class="rolagem-horizontal">
+    <table>
+      <thead>
+        <tr>{cabecalhos.map((cabecalho) => <th scope="col">{cabecalho}</th>)}</tr>
+      </thead>
+      <tbody>
+        {linhas.map((linha) => <tr>{linha.map((celula) => <td>{celula}</td>)}</tr>)}
+      </tbody>
+    </table>
+  </div>
+</details>

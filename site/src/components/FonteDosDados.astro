@@ -1,0 +1,35 @@
+---
+/**
+ * Linha "Fonte" exibida abaixo de cada gráfico ou tabela, com o endereço
+ * oficial dos dados e a data em que a fonte foi atualizada.
+ */
+import { carregarMetadados } from "../dados/carregar";
+import type { Fonte } from "../dados/fontes";
+import { formatarData } from "../formatacao";
+
+interface Props {
+  fontes: Fonte[];
+}
+
+const { fontes } = Astro.props;
+const metadados = carregarMetadados();
+
+function descreverAtualizacao(fonte: Fonte): string {
+  if (!fonte.chaveDaAtualizacao) return "";
+  const dataDaAtualizacao = metadados.fontes[fonte.chaveDaAtualizacao]?.atualizado_em ?? null;
+  return ` (dados de ${formatarData(dataDaAtualizacao)})`;
+}
+---
+
+<p class="fonte">
+  {fontes.length > 1 ? "Fontes: " : "Fonte: "}
+  {
+    fontes.map((fonte, posicao) => (
+      <>
+        {posicao > 0 && "; "}
+        <a href={fonte.endereco} rel="noopener">{fonte.nome}</a>
+        {descreverAtualizacao(fonte)}
+      </>
+    ))
+  }. Cálculo próprio; veja a metodologia.
+</p>

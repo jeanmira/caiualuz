@@ -1,0 +1,121 @@
+---
+/** Ranking dos conjuntos elétricos pela relação entre o DEC apurado e o limite. */
+import FonteDosDados from "../components/FonteDosDados.astro";
+import { NOME_DA_DISTRIBUIDORA } from "../configuracao_do_site";
+import { carregarRanking } from "../dados/carregar";
+import { FONTES } from "../dados/fontes";
+import type { ConjuntoDoRanking } from "../dados/tipos";
+import { formatarInteiro, formatarNumero, formatarPercentual } from "../formatacao";
+import Pagina from "../layouts/Pagina.astro";
+
+const ranking = carregarRanking();
+const maiorRazao = Math.max(...ranking.conjuntos.map((conjunto) => conjunto.razao_de_dec ?? 0), 1);
+const posicaoDoLimiteEmPercentual = (1 / maiorRazao) * 100;
+const quantidadeAcimaDoLimite = ranking.conjuntos.filter(
+  (conjunto) => (conjunto.razao_de_dec ?? 0) > 1,
+).length;
+
+function calcularLarguraDoMedidor(conjunto: ConjuntoDoRanking): string {
+  return `${(((conjunto.razao_de_dec ?? 0) / maiorRazao) * 100).toFixed(2)}%`;
+}
+
+function descreverSituacao(conjunto: ConjuntoDoRanking): string {
+  if (conjunto.razao_de_dec === null) return "sem limite publicado";
+  return conjunto.razao_de_dec > 1 ? "acima do limite" : "dentro do limite";
+}
+
+const titulo = `Ranking dos conjuntos elétricos do Paraná por DEC em ${ranking.ano_de_referencia}`;
+---
+
+<Pagina
+  titulo={titulo}
+  descricao={`Os ${ranking.conjuntos.length} conjuntos elétricos da ${NOME_DA_DISTRIBUIDORA} ordenados pela relação entre o DEC apurado em ${ranking.ano_de_referencia} e o limite da ANEEL.`}
+>
+  <h1>Ranking dos conjuntos elétricos</h1>
+  <p class="resumo">
+    Os {ranking.conjuntos.length} conjuntos elétricos da {NOME_DA_DISTRIBUIDORA}, ordenados pela
+    relação entre o DEC apurado em {ranking.ano_de_referencia} e o limite que a ANEEL definiu para o
+    conjunto naquele ano. Aparecem primeiro os conjuntos com o DEC mais alto em relação ao limite.
+  </p>
+  <p>
+    Em {ranking.ano_de_referencia}, {quantidadeAcimaDoLimite} dos {ranking.conjuntos.length} conjuntos
+    tiveram DEC acima do limite. Cada conjunto tem um limite próprio, que considera as características
+    da região atendida; por isso a comparação usa o percentual do limite, e não o DEC em horas. Na
+    barra, o traço vertical marca 100% do limite.
+  </p>
+
+  <ol class="ranking">
+    {
+      ranking.conjuntos.map((conjunto) => (
+        <li id={`conjunto-${conjunto.codigo_do_conjunto}`}>
+          <span class="posicao">{conjunto.posicao === null ? "s/ posição" : `${conjunto.posicao}º`}</span>
+          <strong class="nome">{conjunto.nome_do_conjunto}</strong>
+          <span class="situacao">
+            {formatarPercentual(conjunto.razao_de_dec)} do limite, {descreverSituacao(conjunto)}
+          </span>
+          <span class="medidor" aria-hidden="true">
+            <span class="preenchimento" style={`width:${calcularLarguraDoMedidor(conjunto)}`} />
+            <span class="marca-do-limite" style={`left:${posicaoDoLimiteEmPercentual.toFixed(2)}%`} />
+          </span>
+          <span class="detalhes">
+            DEC de {formatarNumero(conjunto.dec)} h para limite de{" "}
+            {formatarNumero(conjunto.limite_de_dec)} h. FEC de {formatarNumero(conjunto.fec)} para
+            limite de {formatarNumero(conjunto.limite_de_fec)}. {formatarInteiro(conjunto.consumidores)}{" "}
+            consumidores.
+          </span>
+          <span class="detalhes">Municípios: {conjunto.municipios_atendidos.join(", ")}.</span>
+        </li>
+      ))
+    }
+  </ol>
+  <FonteDosDados fontes={[FONTES.indicadores, FONTES.municipiosDosConjuntos]} />
+</Pagina>
+
+<style>
+  .ranking {
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ranking li {
+    display: grid;
+    grid-template-columns: 3.25rem 1fr;
+    gap: 0.15rem 0.5rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--linha-discreta);
+  }
+  .posicao {
+    grid-row: 1 / span 5;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--texto-secundario);
+  }
+  .situacao {
+    font-size: 0.925rem;
+  }
+  .detalhes {
+    font-size: 0.825rem;
+    color: var(--texto-secundario);
+  }
+  .medidor {
+    position: relative;
+    display: block;
+    height: 0.5rem;
+    margin: 0.25rem 0;
+    background: var(--trilho-do-medidor);
+    border-radius: 0.25rem;
+  }
+  .preenchimento {
+    display: block;
+    height: 100%;
+    background: var(--serie-1);
+    border-radius: 0.25rem;
+  }
+  .marca-do-limite {
+    position: absolute;
+    top: -0.2rem;
+    bottom: -0.2rem;
+    width: 2px;
+    background: var(--texto-principal);
+  }
+</style>
