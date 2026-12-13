@@ -98,7 +98,9 @@ def ler_tabelas_das_distribuidoras(
         indicadores_anuais=calcular_indicadores_anuais(indicadores, limites),
         compensacoes=compensacoes,
         autos_de_infracao=padronizar_autos_de_infracao(
-            autos_brutos, configuracao.sigla_por_cnpj_numerico
+            autos_brutos,
+            configuracao.sigla_por_cnpj_dos_autos_do_estado,
+            configuracao.agentes_fiscalizadores_dos_autos,
         ),
         municipios_por_conjunto=_agrupar_municipios_por_conjunto(ligacao),
         conjuntos_do_estado=conjuntos_do_estado,

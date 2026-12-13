@@ -30,6 +30,10 @@ class Distribuidora:
     sigla: str
     nome: str
     cnpj: str
+    # O arquivo de autos de infração não informa o estado de cada auto: de uma
+    # distribuidora que também atua em outros estados, um auto pode tratar de
+    # fatos de fora do estado analisado.
+    atua_somente_no_estado: bool = True
 
     @property
     def cnpj_numerico(self) -> int:
@@ -104,11 +108,21 @@ class Configuracao:
     escolha_de_estacoes: EscolhaDeEstacoes
     analise_de_sensibilidade: AnaliseDeSensibilidade
     bases_geograficas: tuple[BaseGeografica, ...]
+    agentes_fiscalizadores_dos_autos: tuple[str, ...] = ("ANEEL",)
 
     @property
     def cnpjs_numericos(self) -> tuple[int, ...]:
         """CNPJs de todas as distribuidoras, no formato usado para filtrar os arquivos."""
         return tuple(distribuidora.cnpj_numerico for distribuidora in self.distribuidoras)
+
+    @property
+    def sigla_por_cnpj_dos_autos_do_estado(self) -> dict[int, str]:
+        """Distribuidoras cujos autos de infração são, com certeza, do estado analisado."""
+        return {
+            distribuidora.cnpj_numerico: distribuidora.sigla
+            for distribuidora in self.distribuidoras
+            if distribuidora.atua_somente_no_estado
+        }
 
     @property
     def sigla_por_cnpj_numerico(self) -> dict[int, str]:
@@ -143,6 +157,12 @@ def carregar_configuracao(caminho_do_arquivo: Path) -> Configuracao:
             bases_geograficas=tuple(
                 _montar_base_geografica(dados) for dados in conteudo["bases_geograficas"]
             ),
+            agentes_fiscalizadores_dos_autos=tuple(
+                str(agente)
+                for agente in conteudo.get("autos_de_infracao", {}).get(
+                    "agentes_fiscalizadores_aceitos", ["ANEEL"]
+                )
+            ),
         )
     except KeyError as campo_ausente:
         raise ValueError(
@@ -173,7 +193,12 @@ def _montar_distribuidora(dados: dict[str, Any]) -> Distribuidora:
             f"O CNPJ da distribuidora deve ter {QUANTIDADE_DE_DIGITOS_DO_CNPJ} dígitos, "
             f"sem pontuação; valor recebido: {cnpj!r}."
         )
-    return Distribuidora(sigla=str(dados["sigla"]), nome=str(dados["nome"]), cnpj=cnpj)
+    return Distribuidora(
+        sigla=str(dados["sigla"]),
+        nome=str(dados["nome"]),
+        cnpj=cnpj,
+        atua_somente_no_estado=bool(dados.get("atua_somente_no_estado", True)),
+    )
 
 
 def _montar_limiares_de_clima(dados: dict[str, Any]) -> LimiaresDeClima:
