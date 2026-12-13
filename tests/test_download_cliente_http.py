@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 import responses
 
+from cadealuz.download import cliente_http
 from cadealuz.download.cliente_http import (
     ArquivoNaoPublicado,
     ErroDeDownload,
@@ -169,3 +170,21 @@ def test_arquivo_inexistente_no_servidor_tem_erro_proprio(tmp_path: Path) -> Non
         baixar_arquivo(
             criar_sessao(), "https://exemplo.test/ainda-nao-publicado.zip", tmp_path / "a.zip"
         )
+
+
+def test_endereco_sem_https_e_recusado_antes_de_qualquer_requisicao(tmp_path: Path) -> None:
+    with pytest.raises(ErroDeDownload, match="https"):
+        baixar_arquivo(criar_sessao(), "http://exemplo.test/arquivo.csv", tmp_path / "a.csv")
+
+
+@responses.activate
+def test_download_maior_que_o_teto_e_interrompido_sem_deixar_arquivo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cliente_http, "TAMANHO_MAXIMO_DE_UM_DOWNLOAD_EM_BYTES", 10)
+    responses.get("https://exemplo.test/enorme.csv", body=b"x" * 50)
+
+    with pytest.raises(ErroDeDownload, match="maior que o esperado"):
+        baixar_arquivo(criar_sessao(), "https://exemplo.test/enorme.csv", tmp_path / "enorme.csv")
+
+    assert list(tmp_path.iterdir()) == []
