@@ -96,3 +96,19 @@ def test_ano_antigo_ausente_interrompe_o_download(
 
     with pytest.raises(ErroDeDownload):
         baixar_todas_as_fontes(criar_sessao(), configuracao, tmp_path, ultimo_ano=2021)
+
+
+@responses.activate
+def test_falha_do_servidor_no_ano_em_curso_interrompe_o_download(
+    tmp_path: Path, configuracao: Configuracao, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Só "ainda não publicado" é tolerado; servidor fora do ar não pode virar dado faltante."""
+    simular_ibge_e_aneel(anos_com_interrupcoes_publicadas=[2020])
+
+    def falhar_por_servidor_fora_do_ar(sessao: object, ano: int, pasta: Path) -> Path:
+        raise ErroDeDownload("Não foi possível baixar depois de 5 tentativas.")
+
+    monkeypatch.setattr(inmet, "baixar_arquivo_anual", falhar_por_servidor_fora_do_ar)
+
+    with pytest.raises(ErroDeDownload):
+        baixar_todas_as_fontes(criar_sessao(), configuracao, tmp_path, ultimo_ano=2020)

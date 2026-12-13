@@ -130,6 +130,8 @@ def test_metadados_registram_data_limiares_e_data_de_cada_fonte(pasta_processada
     assert metadados["fontes"]["indicadores"]["atualizado_em"] == "2026-12-05"
     assert metadados["fontes"]["interrupcoes"]["atualizado_em"] == "2026-09-21"
     assert metadados["fontes"]["clima"]["atualizado_em"] == "2024-03-10"
+    assert metadados["fontes"]["municipios_dos_conjuntos"]["atualizado_em"] == "2026-12-05"
+    assert metadados["fontes"]["autos_de_infracao"]["atualizado_em"] is not None
 
 
 @pytest.mark.integration
@@ -150,3 +152,20 @@ def test_comando_processar_le_a_pasta_raw_e_grava_a_pasta_processed(
 
     assert codigo_de_saida == 0
     assert (tmp_path / "processed" / "metadados.json").exists()
+
+
+@pytest.mark.integration
+def test_comando_processar_sem_dados_brutos_devolve_erro_sem_interromper_com_excecao(
+    tmp_path: Path, caminho_da_configuracao_do_projeto: Path
+) -> None:
+    codigo_de_saida = executar(
+        [
+            "processar",
+            "--configuracao",
+            str(caminho_da_configuracao_do_projeto),
+            "--pasta-de-dados",
+            str(tmp_path),
+        ]
+    )
+
+    assert codigo_de_saida == 1

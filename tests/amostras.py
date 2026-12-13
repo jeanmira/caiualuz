@@ -259,6 +259,7 @@ def gravar_arquivo_do_inmet(caminho: Path, linhas_de_medicao: list[str]) -> Path
 
 def autos_de_infracao_brutos() -> pd.DataFrame:
     colunas = {
+        "DatGeracaoConjuntoDados": ["2026-12-01"] * 3,
         "NumAutoInfracao": ["0023/2020-SFE", "0055/2025-SFT", "0001/2024-X"],
         "DatLavraturaAutoInfracao": ["2020-06-09", "2025-05-28", "2024-04-04"],
         "NomNaturezaFiscalizacao": ["Indicadores de Continuidade"] * 3,

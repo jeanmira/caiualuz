@@ -59,6 +59,12 @@ def test_poucas_horas_medidas_e_nada_severo_fica_sem_dado() -> None:
     assert tipo_do_dia(clima_diario) == SEM_DADO_METEOROLOGICO
 
 
+def test_exatamente_o_minimo_de_horas_medidas_ja_vale_como_dia_medido() -> None:
+    clima_diario = clima_de_um_dia(chuva=0.0, rajada=10.0, horas_medidas=18)
+
+    assert tipo_do_dia(clima_diario) == TEMPO_BOM
+
+
 def test_poucas_horas_medidas_mas_rajada_acima_do_limiar_e_clima_severo() -> None:
     # Uma rajada medida continua tendo acontecido, mesmo que a estação tenha
     # ficado fora do ar no resto do dia.
