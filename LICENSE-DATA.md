@@ -1,0 +1,73 @@
+# Licença dos dados
+
+Este repositório tem duas licenças, para coisas diferentes:
+
+| O quê | Licença |
+|---|---|
+| Código (programas em `src/`, `site/`, `tests/` e configuração) | PolyForm Noncommercial License 1.0.0, em [LICENSE.md](LICENSE.md) |
+| Dados derivados da ANEEL (`data/processed/` e os arquivos de dados servidos pelo site, como `mapa/dados.json` e `mapa/conjuntos.json`) | Open Database License (ODbL) 1.0 |
+
+## Dados derivados da ANEEL: ODbL 1.0
+
+Os arquivos de `data/processed/` e os arquivos de dados publicados pelo site
+formam um banco de dados derivado de bases da Agência Nacional de Energia
+Elétrica (ANEEL), publicadas no Portal de Dados Abertos da ANEEL
+(<https://dadosabertos.aneel.gov.br/>) sob a Open Database License 1.0.
+
+Por isso, este banco de dados derivado também é disponibilizado sob a **Open
+Database License (ODbL) v1.0**. O texto oficial da licença está em
+<https://opendatacommons.org/licenses/odbl/1-0/>. Os direitos sobre o conteúdo
+individual de cada registro seguem a Database Contents License (DbCL) v1.0,
+<https://opendatacommons.org/licenses/dbcl/1-0/>, como prevê a ODbL.
+
+Em resumo (o texto oficial é o que vale):
+
+- você pode copiar, distribuir, usar, adaptar e produzir obras a partir destes
+  dados, **inclusive para fins comerciais**;
+- deve dar o crédito à fonte, como abaixo;
+- se compartilhar publicamente uma versão adaptada do banco de dados, deve
+  mantê-la sob a ODbL;
+- não pode restringir o acesso a esse banco de dados com medidas técnicas sem
+  oferecer também uma versão sem restrição.
+
+A licença PolyForm Noncommercial do código **não** se aplica a estes dados.
+
+### Crédito
+
+> Contém dados da ANEEL, disponibilizados sob a licença ODbL 1.0. Fonte: Agência
+> Nacional de Energia Elétrica, Portal de Dados Abertos
+> (https://dadosabertos.aneel.gov.br/). Processamento: projeto Caiu a Luz
+> (https://github.com/jeanmira/caiualuz).
+
+Conjuntos de dados da ANEEL usados, todos sob ODbL conforme o cadastro do
+portal (consultado em 13/12/2026):
+
+- Indicadores coletivos de continuidade (DEC e FEC):
+  <https://dadosabertos.aneel.gov.br/dataset/indicadores-coletivos-de-continuidade-dec-e-fec>
+- Interrupções de energia elétrica nas redes de distribuição:
+  <https://dadosabertos.aneel.gov.br/dataset/interrupcoes-de-energia-eletrica-nas-redes-de-distribuicao>
+- Indicadores de qualidade por município:
+  <https://dadosabertos.aneel.gov.br/dataset/indqual-municipio>
+- Autos de infração: <https://dadosabertos.aneel.gov.br/dataset/auto-de-infracao>
+
+## Outros dados dentro de `data/processed/`
+
+Alguns arquivos também trazem dados de outras fontes, que não declaram uma
+licença e são usados com crédito, pela regra geral de livre utilização dos
+dados do Poder Executivo federal (Decreto nº 8.777/2016, arts. 3º, IV, e 4º):
+
+- contorno dos conjuntos elétricos: ANEEL, Base de Dados Geográfica da
+  Distribuidora (BDGD), <https://dadosabertos-aneel.opendata.arcgis.com/>;
+- clima: INMET, dados históricos das estações automáticas,
+  <https://portal.inmet.gov.br/dadoshistoricos>. O INMET informa que "o uso e
+  aplicação desses dados é de responsabilidade do usuário";
+- malha municipal e população: IBGE, <https://www.ibge.gov.br/>.
+
+Esses arquivos seguem disponibilizados junto do banco de dados sob ODbL, sem
+restrição adicional do projeto, mantidos os créditos acima.
+
+## Obras produzidas
+
+Páginas, mapas, gráficos e relatórios em PDF feitos com estes dados são obras
+produzidas ("Produced Works", seção 4.5 da ODbL) e trazem o aviso: "Contém
+dados da ANEEL, disponibilizados sob a licença ODbL 1.0."
