@@ -1,0 +1,99 @@
+"""Testes da leitura dos arquivos do INMET e do resumo diário do clima."""
+
+from datetime import date
+from pathlib import Path
+
+import amostras
+import pandas as pd
+import pytest
+
+from cadealuz.limpeza.clima import (
+    ler_medicoes_horarias_do_inmet,
+    resumir_clima_por_dia,
+)
+
+pytestmark = pytest.mark.unit
+
+
+def test_le_data_hora_chuva_e_rajada(tmp_path: Path) -> None:
+    caminho = amostras.gravar_arquivo_do_inmet(
+        tmp_path / "A820_2024.csv", ["2024/06/15;1600 UTC;1,2;970,9;130;8,8;,8;"]
+    )
+
+    medicoes = ler_medicoes_horarias_do_inmet(caminho)
+
+    medicao = medicoes.iloc[0]
+    assert medicao["instante_em_utc"] == pd.Timestamp("2024-06-15 16:00", tz="UTC")
+    assert medicao["chuva_em_milimetros"] == pytest.approx(1.2)
+    assert medicao["rajada_em_metros_por_segundo"] == pytest.approx(8.8)
+
+
+def test_campo_vazio_e_menos_9999_sao_medicoes_ausentes(tmp_path: Path) -> None:
+    caminho = amostras.gravar_arquivo_do_inmet(
+        tmp_path / "A820_2024.csv",
+        [
+            "2024/06/15;1600 UTC;;970,9;130;;;",
+            "2024/06/15;1700 UTC;-9999;970,9;130;-9999;-9999;",
+        ],
+    )
+
+    medicoes = ler_medicoes_horarias_do_inmet(caminho)
+
+    assert medicoes["chuva_em_milimetros"].isna().all()
+    assert medicoes["rajada_em_metros_por_segundo"].isna().all()
+
+
+def medicoes_horarias(linhas: list[tuple[str, float | None, float | None]]) -> pd.DataFrame:
+    """Monta medições a partir de (instante em UTC, chuva em mm, rajada em m/s)."""
+    return pd.DataFrame(
+        {
+            "instante_em_utc": pd.to_datetime([linha[0] for linha in linhas], utc=True),
+            "chuva_em_milimetros": [linha[1] for linha in linhas],
+            "rajada_em_metros_por_segundo": [linha[2] for linha in linhas],
+        }
+    )
+
+
+def test_medicao_das_duas_da_manha_em_utc_pertence_ao_dia_anterior_em_brasilia() -> None:
+    medicoes = medicoes_horarias([("2024-03-10 02:00", 5.0, 3.0)])
+
+    clima_diario = resumir_clima_por_dia(medicoes)
+
+    assert clima_diario["data"].tolist() == [date(2024, 3, 9)]
+
+
+def test_chuva_e_somada_e_rajada_e_a_maxima_do_dia_em_quilometros_por_hora() -> None:
+    medicoes = medicoes_horarias(
+        [
+            ("2024-03-10 12:00", 10.0, 5.0),
+            ("2024-03-10 13:00", 2.5, 20.0),
+            ("2024-03-10 14:00", 0.0, 10.0),
+        ]
+    )
+
+    clima_diario = resumir_clima_por_dia(medicoes).iloc[0]
+
+    assert clima_diario["chuva_em_milimetros"] == pytest.approx(12.5)
+    assert clima_diario["rajada_maxima_em_quilometros_por_hora"] == pytest.approx(72.0)
+
+
+def test_conta_somente_as_horas_que_tem_alguma_medicao() -> None:
+    medicoes = medicoes_horarias(
+        [
+            ("2024-03-10 12:00", 1.0, 5.0),
+            ("2024-03-10 13:00", None, None),
+            ("2024-03-10 14:00", None, 4.0),
+        ]
+    )
+
+    clima_diario = resumir_clima_por_dia(medicoes).iloc[0]
+
+    assert clima_diario["horas_medidas"] == 2
+
+
+def test_dia_sem_nenhuma_medicao_de_chuva_fica_com_chuva_ausente_e_nao_zero() -> None:
+    medicoes = medicoes_horarias([("2024-03-10 12:00", None, 5.0)])
+
+    clima_diario = resumir_clima_por_dia(medicoes).iloc[0]
+
+    assert pd.isna(clima_diario["chuva_em_milimetros"])
