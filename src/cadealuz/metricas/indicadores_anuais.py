@@ -1,0 +1,98 @@
+"""DEC e FEC anuais de cada conjunto elétrico, comparados aos limites da ANEEL.
+
+DEC é a duração equivalente de interrupção por unidade consumidora (horas) e
+FEC é a frequência equivalente (número de interrupções). A ANEEL publica os
+dois por mês; o valor do ano é a soma dos meses.
+"""
+
+import pandas as pd
+
+MESES_DE_UM_ANO_COMPLETO = 12
+SIGLA_DO_NUMERO_DE_CONSUMIDORES = "NumCon"
+COLUNAS_QUE_IDENTIFICAM_UM_ANO = ["codigo_do_conjunto", "ano"]
+
+
+def calcular_indicadores_anuais(indicadores: pd.DataFrame, limites: pd.DataFrame) -> pd.DataFrame:
+    """Soma os meses de cada ano e compara o resultado com o limite do mesmo ano.
+
+    Returns:
+        Uma linha por conjunto e ano, com ``dec``, ``fec``, ``limite_de_dec``,
+        ``limite_de_fec``, ``razao_de_dec`` e ``razao_de_fec`` (apurado dividido
+        pelo limite; acima de 1 significa acima do limite), ``meses_com_dado``,
+        ``ano_completo`` e ``consumidores``. Quando a ANEEL não publicou limite
+        para o ano, limite e razão ficam ausentes.
+    """
+    tabela_anual = _somar_meses(indicadores, "DEC", "dec").merge(
+        _somar_meses(indicadores, "FEC", "fec"), on=COLUNAS_QUE_IDENTIFICAM_UM_ANO, how="outer"
+    )
+    tabela_anual = tabela_anual.merge(
+        _contar_meses_com_dado(indicadores), on=COLUNAS_QUE_IDENTIFICAM_UM_ANO, how="left"
+    )
+    tabela_anual = tabela_anual.merge(
+        _consumidores_no_ultimo_mes(indicadores), on=COLUNAS_QUE_IDENTIFICAM_UM_ANO, how="left"
+    )
+    for sigla, nome_da_coluna in (("DEC", "dec"), ("FEC", "fec")):
+        tabela_anual = tabela_anual.merge(
+            _limites_de_um_indicador(limites, sigla, f"limite_de_{nome_da_coluna}"),
+            on=COLUNAS_QUE_IDENTIFICAM_UM_ANO,
+            how="left",
+        )
+        tabela_anual[f"razao_de_{nome_da_coluna}"] = (
+            tabela_anual[nome_da_coluna] / tabela_anual[f"limite_de_{nome_da_coluna}"]
+        )
+    tabela_anual["ano_completo"] = tabela_anual["meses_com_dado"] == MESES_DE_UM_ANO_COMPLETO
+    tabela_anual = tabela_anual.merge(
+        _nome_mais_recente_de_cada_conjunto(indicadores), on="codigo_do_conjunto", how="left"
+    )
+    return tabela_anual.sort_values(COLUNAS_QUE_IDENTIFICAM_UM_ANO).reset_index(drop=True)
+
+
+def _somar_meses(indicadores: pd.DataFrame, sigla: str, nome_da_coluna: str) -> pd.DataFrame:
+    valores_do_indicador = indicadores[indicadores["indicador"] == sigla]
+    return (
+        valores_do_indicador.groupby(COLUNAS_QUE_IDENTIFICAM_UM_ANO)["valor"]
+        .sum()
+        .rename(nome_da_coluna)
+        .reset_index()
+    )
+
+
+def _contar_meses_com_dado(indicadores: pd.DataFrame) -> pd.DataFrame:
+    meses_do_dec = indicadores[indicadores["indicador"] == "DEC"]
+    return (
+        meses_do_dec.groupby(COLUNAS_QUE_IDENTIFICAM_UM_ANO)["mes"]
+        .nunique()
+        .rename("meses_com_dado")
+        .reset_index()
+    )
+
+
+def _consumidores_no_ultimo_mes(indicadores: pd.DataFrame) -> pd.DataFrame:
+    """Número de consumidores do conjunto no último mês publicado de cada ano."""
+    consumidores = indicadores[indicadores["indicador"] == SIGLA_DO_NUMERO_DE_CONSUMIDORES]
+    ultimo_mes_de_cada_ano = consumidores.sort_values("mes").drop_duplicates(
+        COLUNAS_QUE_IDENTIFICAM_UM_ANO, keep="last"
+    )
+    return ultimo_mes_de_cada_ano[[*COLUNAS_QUE_IDENTIFICAM_UM_ANO, "valor"]].rename(
+        columns={"valor": "consumidores"}
+    )
+
+
+def _limites_de_um_indicador(
+    limites: pd.DataFrame, sigla: str, nome_da_coluna: str
+) -> pd.DataFrame:
+    limites_do_indicador = limites[limites["indicador"] == sigla]
+    return limites_do_indicador[[*COLUNAS_QUE_IDENTIFICAM_UM_ANO, "limite"]].rename(
+        columns={"limite": nome_da_coluna}
+    )
+
+
+def _nome_mais_recente_de_cada_conjunto(indicadores: pd.DataFrame) -> pd.DataFrame:
+    """Um conjunto pode mudar de grafia ao longo dos anos; vale a mais recente."""
+    return (
+        indicadores.sort_values(["ano", "mes"])
+        .drop_duplicates("codigo_do_conjunto", keep="last")[
+            ["codigo_do_conjunto", "nome_do_conjunto"]
+        ]
+        .reset_index(drop=True)
+    )
