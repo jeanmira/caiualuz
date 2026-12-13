@@ -25,7 +25,7 @@ export function criarLinhaDoTempo(
   function parar(): void {
     window.clearInterval(temporizador);
     temporizador = undefined;
-    botao?.setAttribute("aria-pressed", "false");
+    // O texto do botão já diz o que ele faz; "aria-pressed" junto seria anunciado em dobro.
     if (textoDoBotao) textoDoBotao.textContent = "Reproduzir";
   }
 
@@ -38,12 +38,18 @@ export function criarLinhaDoTempo(
   function reproduzir(): void {
     // Se já está no último ano, a reprodução recomeça do primeiro.
     if (Number(controle?.value) >= ultimaPosicao) aoEscolherAno(0);
-    botao?.setAttribute("aria-pressed", "true");
     if (textoDoBotao) textoDoBotao.textContent = "Pausar";
     temporizador = window.setInterval(avancar, INTERVALO_ENTRE_ANOS_EM_MILISSEGUNDOS);
   }
 
+  // Com um ano só não há o que reproduzir.
+  botao.disabled = ultimaPosicao < 1;
   botao.addEventListener("click", () => (temporizador === undefined ? reproduzir() : parar()));
+  // A reprodução não continua com a aba escondida nem depois de sair da página.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) parar();
+  });
+  window.addEventListener("pagehide", parar);
   controle.addEventListener("input", () => {
     parar();
     aoEscolherAno(Number(controle.value));

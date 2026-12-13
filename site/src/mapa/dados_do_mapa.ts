@@ -18,7 +18,10 @@ import type { CamadaDoMapa, DadosDoMapa, IndicadorDoMapa, ItemDoMapa, ValorDoMap
 
 export const QUANTIDADE_DE_FAIXAS = 6;
 
-type LinhaDeUmAno = { ano: number } & Record<string, unknown>;
+/** Linha anual de um município ou de um conjunto; os indicadores são lidos pelo nome do campo. */
+interface LinhaDeUmAno {
+  ano: number;
+}
 
 interface Enderecos {
   doMunicipio: (enderecoDaPagina: string) => string;
@@ -35,7 +38,7 @@ export function montarDadosDoMapa(mapa: Mapa, enderecos: Enderecos): DadosDoMapa
     descricao:
       `${municipio.conjuntos.length === 1 ? "Conjunto elétrico" : "Conjuntos elétricos"}: ` +
       `${municipio.conjuntos.join(", ")} (${municipio.distribuidoras.join(", ")})`,
-    linhas: municipio.indicadores_por_ano satisfies IndicadoresDoMapaEmUmAno[] as LinhaDeUmAno[],
+    linhas: municipio.indicadores_por_ano satisfies IndicadoresDoMapaEmUmAno[],
   }));
   const conjuntos = mapa.conjuntos.map((conjunto: ConjuntoDoMapa) => ({
     chave: String(conjunto.codigo_do_conjunto),
@@ -43,7 +46,7 @@ export function montarDadosDoMapa(mapa: Mapa, enderecos: Enderecos): DadosDoMapa
     endereco: enderecos.doConjunto(conjunto.codigo_do_conjunto),
     descricao:
       `${conjunto.sigla_da_distribuidora}. Atende: ${conjunto.municipios_atendidos.join(", ")}`,
-    linhas: conjunto.indicadores_por_ano as unknown as LinhaDeUmAno[],
+    linhas: conjunto.indicadores_por_ano,
   }));
   return {
     anos: mapa.anos,
@@ -84,7 +87,11 @@ function extrairValores(
   anos: number[],
 ): ValorDoMapa[] {
   return anos.map((ano) => {
-    const valor = linhas.find((linha) => linha.ano === ano)?.[definicao.campo];
+    const linha: Record<string, unknown> | undefined = linhas.find(
+      (candidata) => candidata.ano === ano,
+    );
+    // O campo vem da definição do indicador; se faltar ou não for número, fica "sem dado".
+    const valor = linha?.[definicao.campo];
     return typeof valor === "number" ? Math.round(valor * definicao.fator) : null;
   });
 }

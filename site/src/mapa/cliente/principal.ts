@@ -54,6 +54,15 @@ async function baixarJson<Formato>(endereco: string): Promise<Formato> {
   return (await resposta.json()) as Formato;
 }
 
+function ehChaveDaCamada(texto: string | undefined): texto is ChaveDaCamada {
+  return texto === "municipios" || texto === "conjuntos";
+}
+
+/** Forma do mapa em que o evento aconteceu, ou ``null`` se foi fora de qualquer forma. */
+function buscarFormaDoEvento(evento: Event): SVGElement | null {
+  return evento.target instanceof Element ? evento.target.closest<SVGElement>("[data-chave]") : null;
+}
+
 function indexarPorChave(itens: ItemDoMapa[]): Map<string, ItemDoMapa> {
   return new Map(itens.map((item) => [item.chave, item]));
 }
@@ -90,7 +99,11 @@ function ligarMapa(raiz: HTMLElement, dados: DadosDoMapa): void {
     posicaoDoAno: dados.posicaoDoAnoInicial,
     chaveSelecionada: null,
   };
-  let formasDosConjuntosForamDesenhadas = false;
+  // Guardar a promessa evita baixar e desenhar os conjuntos duas vezes em cliques seguidos.
+  let carregamentoDosConjuntos: Promise<void> | undefined;
+  // Último pedido de troca de camada: uma resposta atrasada não desfaz um clique mais novo.
+  let camadaPedida: ChaveDaCamada = "municipios";
+  let formaEmDestaque: SVGElement | null = null;
   // Para devolver o foco do teclado à forma quando o painel fecha.
   let formaQueAbriuOPainel: SVGElement | null = null;
 
@@ -99,7 +112,9 @@ function ligarMapa(raiz: HTMLElement, dados: DadosDoMapa): void {
     botaoDeVoltar.hidden = !ampliado && estado.chaveSelecionada === null;
   });
   const dica = criarDica(buscarElemento<HTMLElement>(raiz, "[data-dica]"), palco);
-  const painel = criarPainel(buscarElemento<HTMLElement>(raiz, "[data-painel]"), duracao, voltarAoEstadoInteiro);
+  const painel = criarPainel(buscarElemento<HTMLElement>(raiz, "[data-painel]"), duracao, () =>
+    voltarAoEstadoInteiro(),
+  );
   const linhaDoTempo = criarLinhaDoTempo(
     buscarElemento<HTMLElement>(raiz, "[data-linha-do-tempo]"),
     dados.anos.length,
@@ -174,17 +189,22 @@ function ligarMapa(raiz: HTMLElement, dados: DadosDoMapa): void {
     buscarElemento<HTMLElement>(painel.elemento, "[data-nome]").focus({ preventScroll: true });
   }
 
-  function voltarAoEstadoInteiro(): void {
+  function voltarAoEstadoInteiro(devolverFoco = true): void {
     const haviaSelecao = estado.chaveSelecionada !== null;
     estado = { ...estado, chaveSelecionada: null };
     contornoSelecionado.setAttribute("d", "");
     painel.fechar();
     camera.mostrarTudo();
-    botaoDeVoltar.hidden = true;
-    if (haviaSelecao) formaQueAbriuOPainel?.focus({ preventScroll: true });
+    // Com o mapa ampliado, o botão some quando a câmera termina de voltar.
+    botaoDeVoltar.hidden = !svg.classList.contains("ampliado");
+    if (haviaSelecao && devolverFoco) formaQueAbriuOPainel?.focus({ preventScroll: true });
+    formaQueAbriuOPainel = null;
   }
 
   function destacar(forma: SVGElement | null, posicaoNaTela?: { x: number; y: number }): void {
+    // O ponteiro dispara dezenas de eventos por segundo sobre a mesma forma.
+    if (forma === null && formaEmDestaque === null) return;
+    formaEmDestaque = forma;
     const contorno = forma?.querySelector<SVGPathElement>("path");
     const item = itemPorChaveDeCadaCamada[estado.camada].get(forma?.dataset.chave ?? "");
     contornoEmDestaque.setAttribute("d", contorno?.getAttribute("d") ?? "");
@@ -209,18 +229,49 @@ function ligarMapa(raiz: HTMLElement, dados: DadosDoMapa): void {
     );
   }
 
-  async function trocarCamada(camada: ChaveDaCamada): Promise<void> {
-    if (camada === estado.camada) return;
-    if (camada === "conjuntos" && !formasDosConjuntosForamDesenhadas) {
-      const formas = await baixarJson<FormaDoConjunto[]>(raiz.dataset.enderecoDosConjuntos ?? "");
+  function carregarConjuntos(): Promise<void> {
+    carregamentoDosConjuntos ??= baixarJson<FormaDoConjunto[]>(
+      raiz.dataset.enderecoDosConjuntos ?? "",
+    ).then((formas) => {
       desenharFormasDosConjuntos(grupoDeCadaCamada.conjuntos, formas, itemPorChaveDeCadaCamada.conjuntos);
-      formasDosConjuntosForamDesenhadas = true;
+    });
+    return carregamentoDosConjuntos;
+  }
+
+  async function trocarCamada(camada: ChaveDaCamada): Promise<void> {
+    camadaPedida = camada;
+    if (camada === "conjuntos") {
+      try {
+        await carregarConjuntos();
+      } catch (erro: unknown) {
+        // Sem a camada, o mapa continua por município; a próxima tentativa baixa de novo.
+        carregamentoDosConjuntos = undefined;
+        avisoDaBusca.textContent = "Não foi possível carregar os conjuntos elétricos. Tente de novo.";
+        console.error("Falha ao carregar a camada de conjuntos.", erro);
+        return;
+      }
     }
-    voltarAoEstadoInteiro();
+    // Enquanto os conjuntos baixavam, a pessoa pode ter pedido outra camada.
+    if (camada !== camadaPedida || camada === estado.camada) return;
+    // O foco fica no botão da camada: a forma que abriu o painel vai sumir.
+    voltarAoEstadoInteiro(false);
     grupoDeCadaCamada.municipios.classList.toggle("oculta", camada !== "municipios");
     grupoDeCadaCamada.conjuntos.classList.toggle("oculta", camada !== "conjuntos");
     mudarEstado({ camada, posicaoDoIndicador: 0 });
     prepararBusca();
+  }
+
+  /** Com o mapa ampliado, uma forma focada pelo teclado pode estar fora da vista: a câmera vai até ela. */
+  function trazerParaAVista(forma: SVGElement): void {
+    const caixaDaForma = forma.getBoundingClientRect();
+    const caixaDoMapa = svg.getBoundingClientRect();
+    const estaForaDaVista =
+      caixaDaForma.right < caixaDoMapa.left ||
+      caixaDaForma.left > caixaDoMapa.right ||
+      caixaDaForma.bottom < caixaDoMapa.top ||
+      caixaDaForma.top > caixaDoMapa.bottom;
+    const contorno = forma.querySelector<SVGPathElement>("path");
+    if (estaForaDaVista && contorno) camera.centralizar(contorno.getBBox());
   }
 
   /** As sugestões da busca trazem só o que está desenhado na camada em uso. */
@@ -242,12 +293,18 @@ function ligarMapa(raiz: HTMLElement, dados: DadosDoMapa): void {
     if (campoDeBusca.value.trim() === "") return;
     const encontrado = encontrarPorNome(campoDeBusca.value, listarItensDesenhados());
     avisoDaBusca.textContent = encontrado ? "" : "Nenhum nome encontrado.";
-    // Apertar Enter dispara "change" e "submit": a segunda chamada não repete a seleção.
     if (encontrado && encontrado.chave !== estado.chaveSelecionada) selecionar(encontrado.chave);
   }
 
+  /** Escolher uma sugestão da lista preenche o campo com o nome exato: aí o mapa já vai até ele. */
+  function buscarSeForUmaSugestao(): void {
+    const nomeDigitado = campoDeBusca.value;
+    const ehUmaSugestao = [...sugestoesDaBusca.options].some((opcao) => opcao.value === nomeDigitado);
+    if (ehUmaSugestao) buscar();
+  }
+
   svg.addEventListener("click", (evento) => {
-    const forma = (evento.target as Element).closest<SVGElement>("[data-chave]");
+    const forma = buscarFormaDoEvento(evento);
     if (!forma) {
       voltarAoEstadoInteiro();
       return;
@@ -258,38 +315,45 @@ function ligarMapa(raiz: HTMLElement, dados: DadosDoMapa): void {
     selecionar(forma.dataset.chave ?? "");
   });
   svg.addEventListener("keydown", (evento) => {
-    const forma = (evento.target as Element).closest<SVGElement>("[data-chave]");
+    const forma = buscarFormaDoEvento(evento);
     // As formas sem link não disparam clique com Enter por conta própria.
     if (forma && evento.key === "Enter" && !forma.hasAttribute("href")) selecionar(forma.dataset.chave ?? "");
   });
   svg.addEventListener("pointermove", (evento) => {
     if (evento.pointerType !== "mouse") return;
-    const forma = (evento.target as Element).closest<SVGElement>("[data-chave]");
-    destacar(forma, { x: evento.clientX, y: evento.clientY });
+    destacar(buscarFormaDoEvento(evento), { x: evento.clientX, y: evento.clientY });
   });
   svg.addEventListener("pointerleave", () => destacar(null));
   svg.addEventListener("focusin", (evento) => {
-    destacar((evento.target as Element).closest<SVGElement>("[data-chave]"));
+    const forma = buscarFormaDoEvento(evento);
+    if (forma) trazerParaAVista(forma);
+    destacar(forma);
   });
   svg.addEventListener("focusout", () => destacar(null));
 
   raiz.addEventListener("keydown", (evento) => {
-    if (evento.key === "Escape" && estado.chaveSelecionada !== null) voltarAoEstadoInteiro();
+    // No campo de busca, Esc pertence à lista de sugestões do navegador.
+    if (evento.key !== "Escape" || evento.target === campoDeBusca) return;
+    destacar(null);
+    if (estado.chaveSelecionada !== null) voltarAoEstadoInteiro();
   });
-  botaoDeVoltar.addEventListener("click", voltarAoEstadoInteiro);
+  botaoDeVoltar.addEventListener("click", () => voltarAoEstadoInteiro());
   grupoDosIndicadores.addEventListener("click", (evento) => {
-    const botao = (evento.target as Element).closest<HTMLButtonElement>("[data-indicador]");
-    if (botao) mudarEstado({ posicaoDoIndicador: Number(botao.dataset.indicador) });
+    const botao =
+      evento.target instanceof Element ? evento.target.closest<HTMLElement>("[data-indicador]") : null;
+    const posicaoDoIndicador = Number(botao?.dataset.indicador);
+    const existe = posicaoDoIndicador in dados.camadas[estado.camada].indicadores;
+    if (botao && existe) mudarEstado({ posicaoDoIndicador });
   });
   for (const botao of raiz.querySelectorAll<HTMLButtonElement>("[data-camada]")) {
-    botao.addEventListener("click", () => void trocarCamada(botao.dataset.camada as ChaveDaCamada));
+    const camada = botao.dataset.camada;
+    if (ehChaveDaCamada(camada)) botao.addEventListener("click", () => void trocarCamada(camada));
   }
   buscarElemento<HTMLFormElement>(raiz, "[data-busca]").addEventListener("submit", (evento) => {
     evento.preventDefault();
     buscar();
   });
-  // Escolher uma sugestão da lista já leva ao lugar, sem precisar apertar o botão.
-  campoDeBusca.addEventListener("change", buscar);
+  campoDeBusca.addEventListener("input", buscarSeForUmaSugestao);
 
   prepararBusca();
   atualizar();

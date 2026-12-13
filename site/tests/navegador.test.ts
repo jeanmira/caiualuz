@@ -173,13 +173,13 @@ test("a linha do tempo muda o ano do mapa e o botão avança sozinho", async () 
   assert.equal(await pagina.locator("[data-tabela] caption").textContent(), "Valores de 2020");
 
   await pagina.locator("[data-reproduzir]").click();
-  assert.equal(await pagina.locator("[data-reproduzir]").getAttribute("aria-pressed"), "true");
+  assert.equal(await pagina.locator("[data-reproduzir]").innerText(), "Pausar");
   await pagina.waitForFunction(
     () => document.querySelector("[data-ano-mostrado]")?.textContent === "2021",
   );
   await pagina.locator("[data-reproduzir]").click();
 
-  assert.equal(await pagina.locator("[data-reproduzir]").getAttribute("aria-pressed"), "false");
+  assert.equal(await pagina.locator("[data-reproduzir]").innerText(), "Reproduzir");
   assert.deepEqual(erros, []);
   await pagina.context().close();
 });
@@ -243,6 +243,62 @@ test("a camada por conjunto elétrico mostra DEC e FEC como percentual do limite
 
   assert.ok(await pagina.locator('[data-formas="municipios"]').isVisible());
   assert.equal(await pagina.locator("[data-indicadores] button").count(), 3);
+  assert.deepEqual(erros, []);
+  await pagina.context().close();
+});
+
+test("cliques seguidos na camada de conjuntos desenham cada conjunto uma vez só", async () => {
+  const { pagina, erros } = await abrirPaginaInicial({});
+
+  await pagina.locator('[data-camada="conjuntos"]').dblclick();
+  await pagina.waitForSelector('[data-formas="conjuntos"] [data-chave]');
+  await esperarTransicoes(pagina);
+
+  const chaves = await pagina
+    .locator('[data-formas="conjuntos"] [data-chave]')
+    .evaluateAll((formas) => formas.map((forma) => (forma as SVGElement).dataset.chave));
+  assert.equal(chaves.length, new Set(chaves).size);
+  assert.deepEqual(erros, []);
+  await pagina.context().close();
+});
+
+test("pedir municípios enquanto os conjuntos carregam mantém a camada de municípios", async () => {
+  const { pagina } = await abrirPaginaInicial({});
+  // Segura a resposta dos conjuntos até o segundo clique acontecer.
+  let liberarResposta: () => void = () => {};
+  const respostaLiberada = new Promise<void>((resolver) => (liberarResposta = resolver));
+  await pagina.route("**/mapa/conjuntos.json", async (rota) => {
+    await respostaLiberada;
+    await rota.continue();
+  });
+
+  await pagina.locator('[data-camada="conjuntos"]').click();
+  await pagina.locator('[data-camada="municipios"]').click();
+  liberarResposta();
+  await pagina.waitForSelector('[data-formas="conjuntos"] [data-chave]', { state: "attached" });
+
+  assert.ok(await pagina.locator('[data-formas="municipios"]').isVisible());
+  assert.equal(await pagina.locator('[data-camada="municipios"]').getAttribute("aria-pressed"), "true");
+  await pagina.context().close();
+});
+
+test("com o mapa ampliado, o foco do teclado traz para a vista o município focado", async () => {
+  const { pagina, erros } = await abrirPaginaInicial({});
+  const CODIGO_DE_CURITIBA = "4106902";
+  await buscarForma(pagina, CODIGO_DE_TOLEDO).click();
+  await esperarTransicoes(pagina);
+
+  // Curitiba fica do outro lado do estado, fora do recorte ampliado em Toledo.
+  await buscarForma(pagina, CODIGO_DE_CURITIBA).focus();
+  await esperarTransicoes(pagina);
+
+  const [curitiba, mapa] = await Promise.all([
+    buscarForma(pagina, CODIGO_DE_CURITIBA).boundingBox(),
+    pagina.locator("[data-desenho]").boundingBox(),
+  ]);
+  assert.ok(curitiba && mapa);
+  const centro = curitiba.x + curitiba.width / 2;
+  assert.ok(centro > mapa.x && centro < mapa.x + mapa.width, "Curitiba continua fora da vista");
   assert.deepEqual(erros, []);
   await pagina.context().close();
 });

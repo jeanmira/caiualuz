@@ -26,6 +26,8 @@ export interface AreaLivre {
 
 export interface Camera {
   enquadrar(caixa: Retangulo, areaLivre: AreaLivre): void;
+  /** Leva a forma para o centro sem mudar a ampliação (usado quando o foco do teclado sai da vista). */
+  centralizar(caixa: Retangulo): void;
   mostrarTudo(): void;
 }
 
@@ -51,12 +53,15 @@ export function criarCamera(
       [0, 0],
       [largura, altura],
     ])
+    // Os testes usam o tipo do evento, e não "instanceof TouchEvent": essa
+    // classe não existe em navegadores de computador sem tela de toque.
     .filter((evento: Event) => {
-      if (evento instanceof TouchEvent && evento.type === "touchstart") {
-        return evento.touches.length > 1 || estaAmpliado();
+      if (evento.type === "touchstart") {
+        return (evento as TouchEvent).touches.length > 1 || estaAmpliado();
       }
-      if (evento instanceof MouseEvent && evento.type !== "wheel") {
-        return !evento.ctrlKey && evento.button === 0;
+      if (evento.type === "mousedown") {
+        const eventoDoMouse = evento as MouseEvent;
+        return !eventoDoMouse.ctrlKey && eventoDoMouse.button === 0;
       }
       return true;
     })
@@ -81,6 +86,16 @@ export function criarCamera(
         .translate(
           larguraLivre / 2 - ampliacao * (caixa.x + caixa.width / 2),
           alturaLivre / 2 - ampliacao * (caixa.y + caixa.height / 2),
+        )
+        .scale(ampliacao);
+      selecao.transition().duration(duracaoEmMilissegundos).call(comportamento.transform, transformacao);
+    },
+    centralizar(caixa) {
+      const ampliacao = zoomTransform(svg).k;
+      const transformacao = zoomIdentity
+        .translate(
+          largura / 2 - ampliacao * (caixa.x + caixa.width / 2),
+          altura / 2 - ampliacao * (caixa.y + caixa.height / 2),
         )
         .scale(ampliacao);
       selecao.transition().duration(duracaoEmMilissegundos).call(comportamento.transform, transformacao);
