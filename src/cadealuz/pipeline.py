@@ -6,6 +6,7 @@ A leitura fica em ``cadealuz.leitura``, as regras de limpeza em
 """
 
 import logging
+import shutil
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -53,6 +54,8 @@ from cadealuz.municipios_atendidos import MunicipioAtendido, descobrir_municipio
 registro = logging.getLogger(__name__)
 
 ARQUIVO_DA_MALHA_DOS_MUNICIPIOS = "malha_dos_municipios.geojson"
+# O site desenha o mapa a partir deste arquivo, repassado sem alteração.
+ARQUIVO_DA_MALHA_PARA_O_SITE = "malha_dos_municipios.topojson"
 ULTIMO_DIA_DE_UM_ANO = (12, 31)
 QUANTIDADE_DE_MUNICIPIOS_ENTRE_AVISOS_DE_ANDAMENTO = 50
 
@@ -135,6 +138,12 @@ def processar(
     )
     arquivos_gravados.append(
         gravar_json(_montar_metadados(dados, data_da_execucao), pasta_processada / "metadados.json")
+    )
+    arquivos_gravados.append(
+        shutil.copyfile(
+            pasta_bruta / "ibge" / ARQUIVO_DA_MALHA_PARA_O_SITE,
+            pasta_processada / ARQUIVO_DA_MALHA_PARA_O_SITE,
+        )
     )
     return arquivos_gravados
 
@@ -435,6 +444,7 @@ def _montar_mapa(dados: DadosDeEntrada, paginas: list[dict[str, Any]]) -> dict[s
         # No ano em curso as contagens ainda vão crescer; o site avisa.
         "anos_incompletos": [ultimo_dia.year] if ultimo_ano_esta_incompleto else [],
         "ultimo_dia_com_interrupcoes": ultimo_dia.isoformat(),
+        "conjuntos": _montar_conjuntos_do_mapa(dados.tabelas),
         "municipios": [
             {
                 "codigo_ibge": pagina["municipio"]["codigo_ibge"],
@@ -447,6 +457,25 @@ def _montar_mapa(dados: DadosDeEntrada, paginas: list[dict[str, Any]]) -> dict[s
             for pagina in paginas
         ],
     }
+
+
+def _montar_conjuntos_do_mapa(tabelas: TabelasDaDistribuidora) -> list[dict[str, Any]]:
+    """Série anual de DEC e FEC de cada conjunto, para a camada de conjuntos do mapa."""
+    return [
+        {
+            "codigo_do_conjunto": int(codigo_do_conjunto),
+            "nome_do_conjunto": serie_anual["nome_do_conjunto"].iloc[-1],
+            "municipios_atendidos": tabelas.municipios_por_conjunto.get(
+                int(codigo_do_conjunto), []
+            ),
+            "indicadores_por_ano": converter_tabela_em_registros(
+                serie_anual[COLUNAS_DA_SERIE_ANUAL]
+            ),
+        }
+        for codigo_do_conjunto, serie_anual in tabelas.indicadores_anuais.groupby(
+            "codigo_do_conjunto"
+        )
+    ]
 
 
 def _montar_metadados(dados: DadosDeEntrada, data_da_execucao: date) -> dict[str, Any]:

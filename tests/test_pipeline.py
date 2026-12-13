@@ -69,12 +69,13 @@ def pasta_processada(tmp_path: Path, configuracao: Configuracao) -> Path:
 @pytest.mark.integration
 def test_pipeline_grava_todos_os_arquivos_do_site(pasta_processada: Path) -> None:
     arquivos = sorted(
-        str(caminho.relative_to(pasta_processada)) for caminho in pasta_processada.rglob("*.json")
+        str(caminho.relative_to(pasta_processada)) for caminho in pasta_processada.rglob("*.*json")
     )
 
     assert arquivos == [
         "clima_do_estado.json",
         "distribuidora.json",
+        "malha_dos_municipios.topojson",
         "mapa.json",
         "metadados.json",
         "municipios/ouro-verde-do-oeste.json",
@@ -172,6 +173,17 @@ def test_mapa_tem_os_indicadores_de_cada_municipio_por_ano(pasta_processada: Pat
     assert indicadores_de_2024["ano"] == 2024
     assert indicadores_de_2024["mediana_de_restabelecimento_em_minutos"] == pytest.approx(76.5)
     assert indicadores_de_2024["percentual_em_tempo_bom"] == 0.0
+
+
+@pytest.mark.integration
+def test_mapa_tem_a_serie_anual_de_cada_conjunto_eletrico(pasta_processada: Path) -> None:
+    mapa = ler_json_estrito(pasta_processada / "mapa.json")
+
+    conjunto = next(c for c in mapa["conjuntos"] if c["codigo_do_conjunto"] == 15928)
+    assert conjunto["nome_do_conjunto"] == "Toledo"
+    assert conjunto["municipios_atendidos"] == ["Ouro Verde do Oeste", "Toledo"]
+    indicadores_de_2024 = next(i for i in conjunto["indicadores_por_ano"] if i["ano"] == 2024)
+    assert indicadores_de_2024["razao_de_dec"] == 0.75
 
 
 @pytest.mark.integration
