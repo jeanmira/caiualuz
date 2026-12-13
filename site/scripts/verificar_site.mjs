@@ -15,8 +15,19 @@ const PASTA_DO_SITE = path.resolve("dist");
 // Mesmo caminho base usado na construção (por exemplo "/repositorio/" no GitHub Pages).
 const CAMINHO_BASE = (process.env.CAMINHO_BASE ?? "/").replace(/\/$/, "");
 const TRECHO_DO_AVISO = "Este site é independente e não oficial";
+// Toda página leva às páginas de correções, termos e privacidade.
+const PAGINAS_LEGAIS = ["correcoes/", "termos/", "privacidade/"];
 const ARQUIVOS_DO_MAPA = ["mapa/dados.json", "mapa/conjuntos.json"];
-const PAGINAS_OBRIGATORIAS = ["", "ranking/", "clima/", "metodologia/", "seus-direitos/"];
+const PAGINAS_OBRIGATORIAS = [
+  "",
+  "ranking/",
+  "clima/",
+  "metodologia/",
+  "seus-direitos/",
+  "correcoes/",
+  "termos/",
+  "privacidade/",
+];
 
 function listarPaginas(pasta) {
   return readdirSync(pasta, { withFileTypes: true }).flatMap((entrada) => {
@@ -52,6 +63,11 @@ function verificarPagina(caminho) {
   const conteudo = readFileSync(caminho, "utf-8");
   const problemas = [];
   if (!conteudo.includes(TRECHO_DO_AVISO)) problemas.push("sem o aviso de independência");
+  for (const paginaLegal of PAGINAS_LEGAIS) {
+    if (!conteudo.includes(`href="${CAMINHO_BASE}/${paginaLegal}"`)) {
+      problemas.push(`sem link para /${paginaLegal}`);
+    }
+  }
   problemas.push(...verificarScripts(conteudo));
   if (!/<meta name="description" content="[^"]+"/.test(conteudo)) problemas.push("sem descrição");
 

@@ -8,6 +8,7 @@ import {
   DESCRICAO_DO_SITE,
   NOME_DO_SITE,
   PAGINAS_DO_MENU,
+  PAGINAS_DO_RODAPE,
 } from "../configuracao_do_site";
 import { carregarMetadados } from "../dados/carregar";
 import { montarEndereco } from "../enderecos";
@@ -74,6 +75,17 @@ const tituloCompleto = `${titulo} | ${NOME_DO_SITE}`;
         Páginas geradas em {formatarData(metadados.gerado_em)}. Dados: ANEEL (licença ODbL), INMET e
         IBGE. Veja a <a href={montarEndereco("/metodologia/")}>metodologia e as fontes</a>.
       </p>
+      <nav aria-label="Informações legais">
+        <ul class="links-do-rodape">
+          {
+            PAGINAS_DO_RODAPE.map((pagina) => (
+              <li>
+                <a href={montarEndereco(pagina.caminho)}>{pagina.titulo}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
     </footer>
   </body>
 </html>
@@ -173,6 +185,13 @@ const tituloCompleto = `${titulo} | ${NOME_DO_SITE}`;
   .observacao,
   .fonte,
   figcaption,
+  .links-do-rodape {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.2rem;
+    padding: 0;
+    list-style: none;
+  }
   .rodape {
     color: var(--texto-secundario);
     font-size: 0.875rem;
