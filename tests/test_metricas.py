@@ -146,15 +146,23 @@ def test_resumo_anual_conta_somente_as_de_tres_minutos_ou_mais(
     assert resumo["quantidade_nao_programada"] == 2
 
 
-def test_resumo_anual_traz_mediana_e_media_do_restabelecimento(
+def test_tempo_de_restabelecimento_considera_so_as_nao_programadas(
     interrupcoes: pd.DataFrame,
 ) -> None:
     resumo = resumir_interrupcoes_por_ano(interrupcoes).iloc[0]
 
-    # Durações consideradas: 150, 20 e 3 minutos.
-    assert resumo["mediana_de_restabelecimento_em_minutos"] == pytest.approx(20.0)
-    assert resumo["media_de_restabelecimento_em_minutos"] == pytest.approx(173 / 3)
+    # Não programadas consideradas: 150 e 3 minutos. A programada de 20 minutos
+    # fica fora: a duração dela foi planejada, não é tempo de restabelecimento.
+    assert resumo["mediana_de_restabelecimento_em_minutos"] == pytest.approx(76.5)
     assert resumo["unidades_consumidoras_atingidas"] == 131
+
+
+def test_resumo_anual_nao_publica_a_media_que_um_registro_extremo_distorce(
+    interrupcoes: pd.DataFrame,
+) -> None:
+    resumo = resumir_interrupcoes_por_ano(interrupcoes)
+
+    assert "media_de_restabelecimento_em_minutos" not in resumo.columns
 
 
 def test_contagem_por_mes(interrupcoes: pd.DataFrame) -> None:
@@ -208,13 +216,17 @@ def test_resumo_por_tipo_de_dia_usa_so_interrupcoes_nao_programadas(
     assert resumo.loc[TEMPO_BOM, "interrupcoes_por_dia"] == pytest.approx(0.5)
 
 
-def test_tipo_de_dia_sem_nenhum_dia_aparece_com_zeros(interrupcoes: pd.DataFrame) -> None:
+def test_tipo_de_dia_sem_nenhum_dia_fica_com_media_por_dia_ausente(
+    interrupcoes: pd.DataFrame,
+) -> None:
     resumo = resumir_por_tipo_de_dia(interrupcoes, dias_classificados()).set_index("tipo_de_dia")
 
     sem_dado = resumo.loc[SEM_DADO_METEOROLOGICO]
     assert sem_dado["dias"] == 0
     assert sem_dado["interrupcoes"] == 0
-    assert sem_dado["interrupcoes_por_dia"] == 0.0
+    # Sem nenhum dia não existe média por dia; zero daria a entender que foi medido.
+    assert pd.isna(sem_dado["interrupcoes_por_dia"])
+    assert pd.isna(sem_dado["unidades_consumidoras_atingidas_por_dia"])
 
 
 def compensacoes(linhas: list[tuple[str, int, int, float]]) -> pd.DataFrame:
@@ -299,3 +311,66 @@ def test_lista_os_dias_com_mais_interrupcoes_nao_programadas(
             "rajada_maxima_em_quilometros_por_hora": 70.0,
         }
     ]
+
+
+def indicadores_mensais(linhas: list[tuple[int, str, int, int, float | None]]) -> pd.DataFrame:
+    """Monta indicadores já padronizados a partir de (conjunto, sigla, ano, mês, valor)."""
+    return pd.DataFrame(
+        linhas, columns=["codigo_do_conjunto", "indicador", "ano", "mes", "valor"]
+    ).assign(nome_do_conjunto="Conjunto", data_de_geracao=date(2026, 12, 5))
+
+
+def limites_anuais(linhas: list[tuple[int, str, int, float]]) -> pd.DataFrame:
+    return pd.DataFrame(linhas, columns=["codigo_do_conjunto", "indicador", "ano", "limite"])
+
+
+def test_soma_dos_meses_nao_carrega_ruido_de_ponto_flutuante() -> None:
+    # 0,1 + 0,2 em ponto flutuante dá 0,30000000000000004; a ANEEL publica com 2 casas.
+    indicadores = indicadores_mensais(
+        [(10, "DEC", 2024, 1, 0.1), (10, "DEC", 2024, 2, 0.2), (20, "DEC", 2024, 1, 0.3)]
+    )
+    limites = limites_anuais([(10, "DEC", 2024, 0.3), (20, "DEC", 2024, 0.3)])
+
+    tabela = calcular_indicadores_anuais(indicadores, limites)
+
+    assert tabela["dec"].tolist() == [0.3, 0.3]
+    assert tabela["razao_de_dec"].tolist() == [1.0, 1.0]
+
+
+def test_mes_com_valor_ausente_nao_conta_como_mes_com_dado() -> None:
+    meses = [(10, "DEC", 2024, mes, 1.0) for mes in range(1, 12)]
+    indicadores = indicadores_mensais([*meses, (10, "DEC", 2024, 12, None)])
+
+    tabela = calcular_indicadores_anuais(indicadores, limites_anuais([]))
+
+    assert tabela.loc[0, "meses_com_dado"] == 11
+    assert not tabela.loc[0, "ano_completo"]
+
+
+def test_limite_zero_deixa_a_razao_ausente() -> None:
+    indicadores = indicadores_mensais([(10, "DEC", 2024, 1, 2.0)])
+
+    tabela = calcular_indicadores_anuais(indicadores, limites_anuais([(10, "DEC", 2024, 0.0)]))
+
+    assert pd.isna(tabela.loc[0, "razao_de_dec"])
+
+
+def test_numero_de_consumidores_e_inteiro() -> None:
+    indicadores = indicadores_mensais([(10, "DEC", 2024, 1, 2.0), (10, "NumCon", 2024, 1, 350.0)])
+
+    tabela = calcular_indicadores_anuais(indicadores, limites_anuais([]))
+
+    assert str(tabela["consumidores"].dtype) == "Int64"
+    assert tabela.loc[0, "consumidores"] == 350
+
+
+def test_ultimo_ano_completo_exige_a_maioria_dos_conjuntos_completos() -> None:
+    tabela = pd.DataFrame(
+        {
+            "codigo_do_conjunto": [10, 20, 30, 10, 20, 30],
+            "ano": [2024, 2024, 2024, 2025, 2025, 2025],
+            "ano_completo": [True, True, True, True, False, False],
+        }
+    )
+
+    assert ultimo_ano_completo(tabela) == 2024

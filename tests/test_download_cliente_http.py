@@ -6,6 +6,7 @@ import pytest
 import responses
 
 from cadealuz.download.cliente_http import (
+    ArquivoNaoPublicado,
     ErroDeDownload,
     baixar_arquivo,
     buscar_json,
@@ -158,3 +159,13 @@ def test_data_de_alteracao_ilegivel_no_servidor_leva_a_baixar_de_novo(tmp_path: 
     baixar_arquivo(criar_sessao(), ENDERECO, destino)
 
     assert destino.read_bytes() == b"conteudo novo"
+
+
+@responses.activate
+def test_arquivo_inexistente_no_servidor_tem_erro_proprio(tmp_path: Path) -> None:
+    responses.get("https://exemplo.test/ainda-nao-publicado.zip", status=404)
+
+    with pytest.raises(ArquivoNaoPublicado):
+        baixar_arquivo(
+            criar_sessao(), "https://exemplo.test/ainda-nao-publicado.zip", tmp_path / "a.zip"
+        )
