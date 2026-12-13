@@ -5,7 +5,7 @@ export interface Metadados {
   primeiro_ano: number;
   sigla_da_unidade_federativa: string;
   quantidade_de_municipios: number;
-  distribuidoras: { sigla: string; nome: string }[];
+  distribuidoras: { sigla: string; nome: string; cnpj: string }[];
   escolha_de_conjuntos: { parcela_minima_das_interrupcoes: number };
   escolha_de_estacoes: {
     quantidade_maxima_por_municipio: number;

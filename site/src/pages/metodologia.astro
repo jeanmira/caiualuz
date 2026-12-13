@@ -53,15 +53,53 @@ function descreverAtualizacao(fonte: Fonte): string {
     }
   </ul>
   <p>
-    Os dados da ANEEL são publicados no Portal de Dados Abertos da agência sob a licença Open
-    Database License (ODbL). As páginas foram geradas em {formatarData(metadados.gerado_em)} e são
-    refeitas uma vez por semana. O período analisado começa em {metadados.primeiro_ano}.
+    As páginas foram geradas em {formatarData(metadados.gerado_em)} e são refeitas uma vez por
+    semana. O período analisado começa em {metadados.primeiro_ano}.
   </p>
+
+  <h2>Licenças e condições de uso dos dados</h2>
+  <ul>
+    <li>
+      <strong>ANEEL, Portal de Dados Abertos:</strong> os quatro conjuntos usados (indicadores de
+      continuidade, interrupções, indicadores por município e autos de infração) são publicados sob
+      a licença Open Data Commons Open Database License (ODbL), conforme o cadastro de cada um no
+      portal, consultado em 13/12/2026. A ODbL permite reutilizar os dados com crédito à fonte; as
+      bases derivadas deste site seguem publicadas de forma aberta.
+    </li>
+    <li>
+      <strong>ANEEL, Base de Dados Geográfica da Distribuidora:</strong> o cadastro dos arquivos no
+      portal da ANEEL não declara licença. Por serem dados publicados por órgão do Poder Executivo
+      federal, vale a regra geral de livre utilização, com crédito à fonte (Decreto nº 8.777/2016,
+      art. 3º, IV, e art. 4º).
+    </li>
+    <li>
+      <strong>INMET:</strong> o portal de dados históricos não declara licença nem condições de uso
+      nas páginas consultadas em 13/12/2026. Os dados são usados com crédito à fonte, pela mesma
+      regra geral. As estações automáticas têm períodos sem medição, tratados como descrito em
+      "Clima severo e tempo bom".
+    </li>
+    <li>
+      <strong>IBGE:</strong> a malha municipal e a população do Censo 2022 são usadas com crédito à
+      fonte. Os termos de uso do IBGE não puderam ser consultados em 13/12/2026 (o portal recusou o
+      acesso automatizado) e serão conferidos antes da publicação.
+    </li>
+    <li>
+      Os textos explicativos deste site foram escritos pelo projeto. Os textos do portal da ANEEL
+      no gov.br estão sob a licença Creative Commons Atribuição-SemDerivações 3.0, que não permite
+      obras derivadas, e por isso não são copiados nem adaptados aqui.
+    </li>
+  </ul>
 
   <h2>Distribuidoras e municípios incluídos</h2>
   <p>
     Entram todas as distribuidoras com concessão no Paraná:
-    {metadados.distribuidoras.map((distribuidora) => distribuidora.nome).join("; ")}. Algumas delas
+    {
+      metadados.distribuidoras
+        .map((distribuidora) => `${distribuidora.nome} (CNPJ ${distribuidora.cnpj})`)
+        .join("; ")
+    }. Cada distribuidora é identificada pelo CNPJ que aparece nos arquivos da ANEEL; os números
+    são dessa empresa distribuidora, e não de outras empresas do mesmo grupo (geração,
+    transmissão ou holding). Algumas delas
     também atuam em outros estados; de cada uma entram só os conjuntos elétricos que a ANEEL liga a
     algum município paranaense. Com isso, os {metadados.quantidade_de_municipios} municípios do
     estado têm página{mapa.municipios_sem_dados.length > 0 && (
