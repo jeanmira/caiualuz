@@ -1,16 +1,12 @@
 ---
-/** Página inicial: o que o site mostra, os municípios e os números gerais. */
+/** Página inicial: o mapa do estado, como ler os números e os totais das distribuidoras. */
 import FonteDosDados from "../components/FonteDosDados.astro";
 import GraficoDeColunas from "../components/GraficoDeColunas.astro";
+import MapaInterativo from "../components/MapaInterativo.astro";
 import TabelaDeDados from "../components/TabelaDeDados.astro";
-import { NOME_DA_DISTRIBUIDORA } from "../configuracao_do_site";
-import {
-  carregarDadosDaDistribuidora,
-  carregarMunicipios,
-  carregarRanking,
-} from "../dados/carregar";
+import { carregarDadosDasDistribuidoras, carregarMetadados, carregarRanking } from "../dados/carregar";
 import { FONTES } from "../dados/fontes";
-import { enderecoDoMunicipio, montarEndereco } from "../enderecos";
+import { montarEndereco } from "../enderecos";
 import {
   formatarData,
   formatarInteiro,
@@ -21,11 +17,14 @@ import Pagina from "../layouts/Pagina.astro";
 
 const MESES_DE_UM_ANO = 12;
 
-const municipios = carregarMunicipios();
-const distribuidora = carregarDadosDaDistribuidora();
+const metadados = carregarMetadados();
+const totais = carregarDadosDasDistribuidoras();
 const ranking = carregarRanking();
+const distribuidorasComConjuntos = totais.distribuidoras.filter(
+  (distribuidora) => distribuidora.quantidade_de_conjuntos > 0,
+);
 
-const colunasDeConjuntosAcimaDoLimite = distribuidora.conjuntos_acima_do_limite_por_ano.map(
+const colunasDeConjuntosAcimaDoLimite = totais.conjuntos_acima_do_limite_por_ano.map(
   (contagem) => ({
     rotulo: String(contagem.ano),
     valor: contagem.acima_do_limite_de_dec,
@@ -37,7 +36,7 @@ const colunasDeConjuntosAcimaDoLimite = distribuidora.conjuntos_acima_do_limite_
   }),
 );
 
-const colunasDeCompensacoes = distribuidora.compensacoes_por_ano.map((compensacoes) => ({
+const colunasDeCompensacoes = totais.compensacoes_por_ano.map((compensacoes) => ({
   rotulo: String(compensacoes.ano),
   valor: compensacoes.valor_pago_em_reais,
   rotuloDoValor: formatarNumeroCompacto(compensacoes.valor_pago_em_reais),
@@ -48,30 +47,36 @@ const colunasDeCompensacoes = distribuidora.compensacoes_por_ano.map((compensaco
 }));
 ---
 
-<Pagina titulo="Interrupções de energia elétrica no Paraná, em números">
-  <h1>Interrupções de energia elétrica no Paraná, em números</h1>
+<Pagina titulo="Falta de energia no Paraná: mapa por município">
+  <h1>Falta de energia no Paraná, município por município</h1>
   <p class="resumo">
-    Este site mostra com que frequência e por quanto tempo falta energia nas regiões atendidas pela
-    {NOME_DA_DISTRIBUIDORA}, usando apenas dados públicos oficiais, e compara os números com os
-    limites definidos pela ANEEL.
+    Com que frequência e por quanto tempo falta energia em cada um dos{" "}
+    {metadados.quantidade_de_municipios} municípios do Paraná, segundo os dados públicos oficiais
+    da ANEEL, do INMET e do IBGE. Escolha um indicador e toque em um município.
   </p>
 
-  <h2>Consulte por município</h2>
-  <ul class="lista-de-links">
+  <MapaInterativo />
+
+  <h2>Quem distribui a energia no Paraná</h2>
+  <p>
+    O site reúne os conjuntos elétricos de todas as distribuidoras com concessão no estado:
+  </p>
+  <ul>
     {
-      municipios.map((dados) => (
+      distribuidorasComConjuntos.map((distribuidora) => (
         <li>
-          <a href={enderecoDoMunicipio(dados.municipio.endereco_da_pagina)}>
-            {dados.municipio.nome} ({dados.municipio.sigla_da_unidade_federativa})
-          </a>
+          {distribuidora.nome}: {formatarInteiro(distribuidora.quantidade_de_conjuntos)}{" "}
+          {distribuidora.quantidade_de_conjuntos === 1 ? "conjunto" : "conjuntos"} desde{" "}
+          {metadados.primeiro_ano}.
         </li>
       ))
     }
   </ul>
   <p class="observacao">
-    Esta é a primeira versão, com um município. Os demais municípios do Paraná serão incluídos nas
-    próximas. O <a href={montarEndereco("/ranking/")}>ranking</a> já traz todos os conjuntos elétricos
-    da distribuidora.
+    De cada distribuidora entram só os conjuntos que atendem algum município paranaense. A contagem
+    inclui conjuntos que deixaram de existir no período. O
+    <a href={montarEndereco("/ranking/")}>ranking</a> traz os {ranking.conjuntos.length} conjuntos
+    com o ano de {ranking.ano_de_referencia} completo.
   </p>
 
   <h2>Como ler os números</h2>
@@ -97,9 +102,9 @@ const colunasDeCompensacoes = distribuidora.compensacoes_por_ano.map((compensaco
 
   <h2>Conjuntos com DEC acima do limite, por ano</h2>
   <p>
-    Número de conjuntos elétricos da distribuidora em que o DEC apurado no ano ficou acima do limite
-    daquele ano. Em {ranking.ano_de_referencia}, o último ano completo, a distribuidora tinha
-    {ranking.conjuntos.length} conjuntos.
+    Número de conjuntos elétricos que atendem o Paraná em que o DEC apurado no ano ficou acima do
+    limite daquele ano, somando todas as distribuidoras. Em {ranking.ano_de_referencia}, o último
+    ano completo, eram {ranking.conjuntos.length} conjuntos.
   </p>
   <figure>
     <GraficoDeColunas
@@ -110,7 +115,7 @@ const colunasDeCompensacoes = distribuidora.compensacoes_por_ano.map((compensaco
     />
     <TabelaDeDados
       cabecalhos={["Ano", "Conjuntos com limite", "Acima do limite de DEC", "Acima do limite de FEC"]}
-      linhas={distribuidora.conjuntos_acima_do_limite_por_ano.map((contagem) => [
+      linhas={totais.conjuntos_acima_do_limite_por_ano.map((contagem) => [
         contagem.ano_completo ? String(contagem.ano) : `${contagem.ano} (incompleto)`,
         formatarInteiro(contagem.conjuntos_com_limite),
         formatarInteiro(contagem.acima_do_limite_de_dec),
@@ -124,7 +129,7 @@ const colunasDeCompensacoes = distribuidora.compensacoes_por_ano.map((compensaco
   <p>
     Quando a duração ou a frequência das interrupções de uma unidade consumidora passa dos limites
     individuais, a distribuidora deve compensar o consumidor com crédito na fatura. O gráfico soma os
-    valores informados pela distribuidora à ANEEL, em reais, em toda a área de concessão.
+    valores informados pelas distribuidoras à ANEEL, em reais, nos conjuntos que atendem o Paraná.
   </p>
   <figure>
     <GraficoDeColunas
@@ -135,7 +140,7 @@ const colunasDeCompensacoes = distribuidora.compensacoes_por_ano.map((compensaco
     />
     <TabelaDeDados
       cabecalhos={["Ano", "Meses com dado", "Valor pago", "Quantidade de compensações"]}
-      linhas={distribuidora.compensacoes_por_ano.map((compensacoes) => [
+      linhas={totais.compensacoes_por_ano.map((compensacoes) => [
         String(compensacoes.ano),
         String(compensacoes.meses_com_dado),
         formatarReais(compensacoes.valor_pago_em_reais),
@@ -147,14 +152,16 @@ const colunasDeCompensacoes = distribuidora.compensacoes_por_ano.map((compensaco
 
   <h2>Autos de infração</h2>
   <p>
-    Autos de infração registrados para a distribuidora no conjunto de dados da ANEEL, com data a
-    partir de 2020. O valor após recursos aparece como "não informado" enquanto o processo não tem decisão final
+    Autos de infração registrados no conjunto de dados da ANEEL para as distribuidoras que atendem
+    o Paraná. O arquivo não informa a que estado cada auto se refere: no caso das distribuidoras que
+    também atuam em outros estados, o auto pode tratar de fatos ocorridos fora do Paraná. O valor após recursos aparece como "não informado" enquanto o processo não tem decisão final
     publicada.
   </p>
   <div class="rolagem-horizontal">
     <table>
       <thead>
         <tr>
+          <th scope="col">Distribuidora</th>
           <th scope="col">Auto</th>
           <th scope="col">Data</th>
           <th scope="col">Fiscalização</th>
@@ -165,8 +172,9 @@ const colunasDeCompensacoes = distribuidora.compensacoes_por_ano.map((compensaco
       </thead>
       <tbody>
         {
-          distribuidora.autos_de_infracao.map((auto) => (
+          totais.autos_de_infracao.map((auto) => (
             <tr>
+              <td>{auto.sigla_da_distribuidora}</td>
               <td>{auto.numero_do_auto}</td>
               <td>{formatarData(auto.data_da_lavratura)}</td>
               <td>{auto.natureza_da_fiscalizacao}</td>

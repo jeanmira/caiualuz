@@ -1,7 +1,6 @@
 ---
 /** Ranking dos conjuntos elétricos pela relação entre o DEC apurado e o limite. */
 import FonteDosDados from "../components/FonteDosDados.astro";
-import { NOME_DA_DISTRIBUIDORA } from "../configuracao_do_site";
 import { carregarRanking } from "../dados/carregar";
 import { FONTES } from "../dados/fontes";
 import type { ConjuntoDoRanking } from "../dados/tipos";
@@ -29,11 +28,11 @@ const titulo = `Ranking dos conjuntos elétricos do Paraná por DEC em ${ranking
 
 <Pagina
   titulo={titulo}
-  descricao={`Os ${ranking.conjuntos.length} conjuntos elétricos da ${NOME_DA_DISTRIBUIDORA} ordenados pela relação entre o DEC apurado em ${ranking.ano_de_referencia} e o limite da ANEEL.`}
+  descricao={`Os ${ranking.conjuntos.length} conjuntos elétricos que atendem o Paraná ordenados pela relação entre o DEC apurado em ${ranking.ano_de_referencia} e o limite da ANEEL.`}
 >
   <h1>Ranking dos conjuntos elétricos</h1>
   <p class="resumo">
-    Os {ranking.conjuntos.length} conjuntos elétricos da {NOME_DA_DISTRIBUIDORA}, ordenados pela
+    Os {ranking.conjuntos.length} conjuntos elétricos que atendem o Paraná, ordenados pela
     relação entre o DEC apurado em {ranking.ano_de_referencia} e o limite que a ANEEL definiu para o
     conjunto naquele ano. Aparecem primeiro os conjuntos com o DEC mais alto em relação ao limite.
   </p>
@@ -63,7 +62,9 @@ const titulo = `Ranking dos conjuntos elétricos do Paraná por DEC em ${ranking
             limite de {formatarNumero(conjunto.limite_de_fec)}. {formatarInteiro(conjunto.consumidores)}{" "}
             consumidores.
           </span>
-          <span class="detalhes">Municípios: {conjunto.municipios_atendidos.join(", ")}.</span>
+          <span class="detalhes">
+            {conjunto.sigla_da_distribuidora}. Municípios: {conjunto.municipios_atendidos.join(", ")}.
+          </span>
         </li>
       ))
     }

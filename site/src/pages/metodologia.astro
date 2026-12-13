@@ -1,16 +1,29 @@
 ---
 /** Metodologia, fontes com endereços oficiais e limitações conhecidas. */
-import { NOME_DA_DISTRIBUIDORA } from "../configuracao_do_site";
-import { carregarMetadados } from "../dados/carregar";
+import FonteDosDados from "../components/FonteDosDados.astro";
+import TabelaDeSensibilidade from "../components/TabelaDeSensibilidade.astro";
+import { carregarClimaDoEstado, carregarMapa, carregarMetadados } from "../dados/carregar";
 import { FONTES, type Fonte } from "../dados/fontes";
-import { formatarData, formatarNumero } from "../formatacao";
+import { buscarLinhaEmUso, resumirSensibilidade } from "../dados/sensibilidade";
+import { formatarData, formatarInteiro, formatarNumero, formatarPercentual } from "../formatacao";
+import { obterMapaMontado } from "../mapa/montagem";
 import Pagina from "../layouts/Pagina.astro";
 
 const ENDERECO_DA_LISTA_DE_SIGLAS =
   "https://dadosabertos.aneel.gov.br/dataset/d5f0712e-62f6-4736-8dff-9991f10758a7/resource/17fc99b7-e707-4ec4-9553-a43d7a41f7a6/download/dominio-indicadores.csv";
 
 const metadados = carregarMetadados();
-const { limiares_de_clima: limiares } = metadados;
+const {
+  limiares_de_clima: limiares,
+  escolha_de_estacoes: escolhaDeEstacoes,
+  escolha_de_conjuntos: escolhaDeConjuntos,
+} = metadados;
+const clima = carregarClimaDoEstado();
+const emUso = buscarLinhaEmUso(clima.sensibilidade);
+const resumo = resumirSensibilidade(clima.sensibilidade);
+const mapa = carregarMapa();
+const { formasDosConjuntos, dataBaseDosConjuntos } = obterMapaMontado();
+const quantidadeDeConjuntosSemContorno = mapa.conjuntos.length - formasDosConjuntos.length;
 
 function descreverAtualizacao(fonte: Fonte): string {
   if (!fonte.chaveDaAtualizacao) return "não muda entre atualizações";
@@ -42,8 +55,25 @@ function descreverAtualizacao(fonte: Fonte): string {
   <p>
     Os dados da ANEEL são publicados no Portal de Dados Abertos da agência sob a licença Open
     Database License (ODbL). As páginas foram geradas em {formatarData(metadados.gerado_em)} e são
-    refeitas uma vez por semana. O período analisado começa em {metadados.primeiro_ano}. Os dados
-    são da distribuidora {NOME_DA_DISTRIBUIDORA}.
+    refeitas uma vez por semana. O período analisado começa em {metadados.primeiro_ano}.
+  </p>
+
+  <h2>Distribuidoras e municípios incluídos</h2>
+  <p>
+    Entram todas as distribuidoras com concessão no Paraná:
+    {metadados.distribuidoras.map((distribuidora) => distribuidora.nome).join("; ")}. Algumas delas
+    também atuam em outros estados; de cada uma entram só os conjuntos elétricos que a ANEEL liga a
+    algum município paranaense. Com isso, os {metadados.quantidade_de_municipios} municípios do
+    estado têm página{mapa.municipios_sem_dados.length > 0 && (
+      <>
+        , exceto {mapa.municipios_sem_dados.map((municipio) => municipio.nome).join(", ")}, sem
+        interrupções registradas nos arquivos
+      </>
+    )}.
+  </p>
+  <p>
+    Distribuidoras de estados vizinhos aparecem com poucas interrupções em alguns municípios de
+    divisa. Elas não foram incluídas porque em nenhum município são a principal.
   </p>
   <p>
     O site não usa mapas de falta de energia em tempo real nem faz coleta contínua de nenhum
@@ -53,9 +83,56 @@ function descreverAtualizacao(fonte: Fonte): string {
   <h2>Conjuntos elétricos e municípios</h2>
   <p>
     A ANEEL apura a continuidade por conjunto elétrico. Um conjunto pode atender vários municípios, e
-    um município pode ser atendido por vários conjuntos. A página de cada município usa os conjuntos
-    que concentram a maior parte das interrupções registradas nele, e todos os números dessa página
-    são do conjunto inteiro, incluindo a parte que fica em municípios vizinhos.
+    um município pode ser atendido por vários conjuntos. Desde 2026 os arquivos de interrupções
+    informam o município de cada ocorrência. Com isso, a página de cada município usa os conjuntos
+    com mais interrupções registradas nele, do maior para o menor, até que juntos alcancem
+    {formatarPercentual(escolhaDeConjuntos.parcela_minima_das_interrupcoes)} das interrupções do
+    município.
+  </p>
+  <p>
+    Todos os números de um município são dos conjuntos inteiros, incluindo a parte que fica em
+    municípios vizinhos. Por isso municípios que dividem os mesmos conjuntos aparecem com valores
+    iguais no mapa, e o mapa por município é uma aproximação.
+  </p>
+
+  <h2>O mapa</h2>
+  <ul>
+    <li>
+      <strong>Interrupções por mil unidades consumidoras</strong>: interrupções de 3 minutos ou
+      mais iniciadas no ano nos conjuntos do município, divididas pelo número de unidades
+      consumidoras desses conjuntos e multiplicadas por mil. Conta ocorrências na rede, e não
+      quantas vezes cada consumidor ficou sem energia: para isso existe o FEC.
+    </li>
+    <li>
+      <strong>Tempo para a luz voltar</strong>: mediana da duração das interrupções não programadas
+      do ano.
+    </li>
+    <li>
+      <strong>Quedas em tempo bom</strong>: percentual das interrupções não programadas do ano que
+      começaram em dias de tempo bom, entre as que começaram em dias com dado meteorológico.
+    </li>
+    <li>
+      As cores dividem os valores de todos os anos em seis faixas com aproximadamente o mesmo
+      número de municípios. As faixas não mudam de um ano para outro. A escala vai do claro ao
+      escuro (no tema escuro, do escuro ao claro) e continua legível para quem tem daltonismo; os
+      mesmos valores estão na tabela abaixo do mapa.
+    </li>
+    <li>
+      A malha dos municípios é a do IBGE. Ela é simplificada para o mapa carregar rápido; as
+      divisas são aproximadas.
+    </li>
+  </ul>
+  <p>
+    A camada <strong>por conjunto elétrico</strong> usa o contorno que a ANEEL publica na Base de
+    Dados Geográfica da Distribuidora (BDGD){dataBaseDosConjuntos && (
+      <>, na versão de {formatarData(dataBaseDosConjuntos)}</>
+    )}. É nessa divisão que valem os limites de DEC e FEC, e por isso a camada mostra o apurado
+    como percentual do limite. {quantidadeDeConjuntosSemContorno > 0 && (
+      <>
+        {formatarInteiro(quantidadeDeConjuntosSemContorno)} conjuntos que deixaram de existir antes
+        dessa data não têm contorno e não aparecem na camada.
+      </>
+    )} O contorno é o atual: nos anos anteriores, o desenho de alguns conjuntos era diferente.
   </p>
 
   <h2>DEC, FEC e limites</h2>
@@ -108,9 +185,17 @@ function descreverAtualizacao(fonte: Fonte): string {
   <h2>Clima severo e tempo bom</h2>
   <ul>
     <li>
-      O clima vem da estação automática do INMET mais próxima de cada município. As medições
-      horárias são convertidas do horário universal (UTC) para o horário de Brasília antes de serem
-      agrupadas por dia.
+      O clima vem das estações automáticas do INMET. As medições horárias são convertidas do
+      horário universal (UTC) para o horário de Brasília antes de serem agrupadas por dia.
+    </li>
+    <li>
+      Para cada município, as estações são ordenadas pela distância em linha reta até o centro do
+      município. Em cada dia vale a primeira estação da ordem com ao menos
+      {limiares.minimo_de_horas_medidas_por_dia} horas medidas. Entram no máximo
+      {escolhaDeEstacoes.quantidade_maxima_por_municipio} estações, a até
+      {formatarNumero(escolhaDeEstacoes.distancia_maxima_em_quilometros, 0)} km. A página de cada
+      município lista as estações usadas, a distância e em quantos dias cada uma foi usada. A
+      escolha pode ser fixada à mão no arquivo de configuração.
     </li>
     <li>
       Dia de <strong>clima severo</strong>: rajada de vento de
@@ -118,9 +203,9 @@ function descreverAtualizacao(fonte: Fonte): string {
       de {formatarNumero(limiares.chuva_em_milimetros_por_dia, 0)} mm ou mais no dia.
     </li>
     <li>
-      Dia <strong>sem dado meteorológico</strong>: menos de
-      {limiares.minimo_de_horas_medidas_por_dia} horas medidas e nenhum registro que alcance os
-      limiares acima.
+      Dia <strong>sem dado meteorológico</strong>: nenhuma das estações do município mediu ao menos
+      {limiares.minimo_de_horas_medidas_por_dia} horas, e nenhum registro alcança os limiares
+      acima. Esses dias ficam fora das duas categorias: não contam como tempo bom.
     </li>
     <li>Os demais dias são de <strong>tempo bom</strong>.</li>
     <li>
@@ -128,15 +213,58 @@ function descreverAtualizacao(fonte: Fonte): string {
     </li>
   </ul>
   <p>
-    Os limiares são escolhas deste projeto, e não uma definição oficial. Ficam em um arquivo de
-    configuração e podem ser alterados; outros valores produzem outros números.
+    No estado inteiro, usando só a estação mais próxima de cada lugar,
+    {formatarInteiro(clima.dias_sem_dado_so_com_a_estacao_mais_proxima)} dias de conjunto ficariam
+    sem dado meteorológico. Com as estações seguintes, ficaram {formatarInteiro(emUso.dias_sem_dado)},
+    de um total de
+    {formatarInteiro(emUso.dias_sem_dado + emUso.dias_de_clima_severo + emUso.dias_de_tempo_bom)}.
+    "Dia de conjunto" é um dia do calendário em um conjunto elétrico.
+  </p>
+
+  <h3>Análise de sensibilidade</h3>
+  <p>
+    Os limiares são escolhas deste projeto, e não uma definição oficial. Para saber quanto o
+    resultado depende deles, a separação foi refeita com chuva de 30, 40 e 50 mm e rajada de 50, 60
+    e 70 km/h, somando os {formatarInteiro(clima.quantidade_de_conjuntos)} conjuntos elétricos do
+    estado de {formatarData(clima.periodo.inicio)} a {formatarData(clima.periodo.fim)}. Cada
+    conjunto usa o clima do município em que teve mais interrupções.
+  </p>
+  <TabelaDeSensibilidade linhas={clima.sensibilidade} />
+  <FonteDosDados fontes={[FONTES.interrupcoes, FONTES.clima]} />
+  <p>
+    {
+      resumo.climaSeveroSempreTemMaisInterrupcoesPorDia && resumo.maioriaSempreComecaEmTempoBom ? (
+        <>
+          <strong>As duas constatações se mantêm nas {resumo.quantidadeDeCombinacoes} combinações.</strong>{" "}
+          Um dia de clima severo teve de {formatarNumero(resumo.menorRazao, 1)} a{" "}
+          {formatarNumero(resumo.maiorRazao, 1)} vezes as interrupções de um dia de tempo bom, e de{" "}
+          {formatarNumero(resumo.menorPercentualEmTempoBom, 0)}% a{" "}
+          {formatarNumero(resumo.maiorPercentualEmTempoBom, 0)}% das interrupções começaram em dias
+          de tempo bom. O tamanho dos números muda com o limiar; o sentido da comparação, não.
+        </>
+      ) : (
+        <>
+          <strong>O resultado depende dos limiares.</strong> Em ao menos uma das{" "}
+          {resumo.quantidadeDeCombinacoes} combinações a comparação muda de sentido; os números
+          desta análise devem ser lidos junto com a tabela acima.
+        </>
+      )
+    }
+  </p>
+  <p>
+    Limiares mais baixos classificam mais dias como de clima severo, inclusive dias de chuva comum,
+    e a diferença entre os grupos diminui. A página de cada município traz a mesma tabela para os
+    seus conjuntos; em municípios pequenos, com poucos dias de clima severo, os números variam
+    mais.
   </p>
 
   <h2>Compensações e autos de infração</h2>
   <p>
     As compensações são os valores e as quantidades que a distribuidora informa à ANEEL como pagos
-    aos consumidores por descumprimento dos limites individuais de continuidade. Os autos de
-    infração são os registrados no conjunto de dados da ANEEL para a distribuidora.
+    aos consumidores por descumprimento dos limites individuais de continuidade, somados nos
+    conjuntos que atendem o Paraná. Os autos de infração são os registrados no conjunto de dados da
+    ANEEL para as distribuidoras incluídas; o arquivo não informa o estado a que cada auto se
+    refere.
   </p>
   <p>
     O total de cada ano soma todos os tipos de compensação publicados: por violação do limite do
@@ -156,13 +284,15 @@ function descreverAtualizacao(fonte: Fonte): string {
     </li>
     <li>
       A estação meteorológica pode estar a dezenas de quilômetros do município. Tempestades
-      localizadas podem não ter sido registradas, e o contrário também pode acontecer.
+      localizadas podem não ter sido registradas, e o contrário também pode acontecer. Quando a
+      estação mais próxima não mediu, a estação usada fica ainda mais longe.
     </li>
     <li>
-      Há períodos em que a estação ficou sem medir. Esses dias aparecem como sem dado meteorológico.
+      A ligação entre município e conjunto usa as interrupções a partir de 2026, únicas com o
+      município informado, e é aplicada a todos os anos.
     </li>
     <li>
-      Os dados do ano corrente são parciais e podem ser revisados pela ANEEL e pela distribuidora
+      Os dados do ano corrente são parciais e podem ser revisados pela ANEEL e pelas distribuidoras
       nas publicações seguintes.
     </li>
     <li>

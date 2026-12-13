@@ -1,10 +1,11 @@
 ---
 /** Página de um município: indicadores dos conjuntos, interrupções e compensações. */
+import ClimaDoMunicipio from "../../components/ClimaDoMunicipio.astro";
 import FonteDosDados from "../../components/FonteDosDados.astro";
 import GraficoDeBarras from "../../components/GraficoDeBarras.astro";
 import GraficoDeColunas from "../../components/GraficoDeColunas.astro";
 import TabelaDeDados from "../../components/TabelaDeDados.astro";
-import { carregarMunicipios, carregarRanking } from "../../dados/carregar";
+import { carregarMetadados, carregarMunicipios, carregarRanking } from "../../dados/carregar";
 import { FONTES } from "../../dados/fontes";
 import type { DadosDoMunicipio, IndicadoresDeUmAno } from "../../dados/tipos";
 import { montarEndereco } from "../../enderecos";
@@ -35,6 +36,13 @@ const ULTIMO_DIA_DO_ANO = "12-31";
 const { dados } = Astro.props;
 const { municipio, conjuntos, interrupcoes, clima } = dados;
 const ranking = carregarRanking();
+const nomePorSigla = new Map(
+  carregarMetadados().distribuidoras.map((distribuidora) => [distribuidora.sigla, distribuidora.nome]),
+);
+
+function nomeDaDistribuidora(sigla: string): string {
+  return nomePorSigla.get(sigla) ?? sigla;
+}
 const anoDeReferencia = ranking.ano_de_referencia;
 const nomeComEstado = `${municipio.nome} (${municipio.sigla_da_unidade_federativa})`;
 
@@ -146,6 +154,9 @@ const descricao =
     a maior parte das interrupções registradas em {municipio.nome}. Esses conjuntos também atendem
     parte de municípios vizinhos, listados abaixo.
   </p>
+  <p>
+    <a href={montarEndereco("/")}>← Voltar ao mapa do Paraná</a>
+  </p>
 
   {
     conjuntos.map((conjunto) => {
@@ -158,7 +169,10 @@ const descricao =
         <section>
           <h2>Conjunto {conjunto.nome_do_conjunto}</h2>
           <p class="observacao">
-            Código {conjunto.codigo_do_conjunto} na ANEEL. Municípios com unidades consumidoras neste
+            Distribuidora: {nomeDaDistribuidora(conjunto.sigla_da_distribuidora)}. Neste conjunto
+            estão {formatarPercentual(conjunto.parcela_das_interrupcoes)} das interrupções
+            registradas em {municipio.nome} desde 2026, quando os arquivos passaram a informar o
+            município. Código {conjunto.codigo_do_conjunto} na ANEEL. Municípios com unidades consumidoras neste
             conjunto: {conjunto.municipios_atendidos.join(", ")}.
           </p>
           {indicadoresDeReferencia && (
@@ -334,12 +348,5 @@ const descricao =
     </figure>
   </section>
 
-  <section>
-    <h2>Clima severo e tempo bom</h2>
-    <p>
-      A página <a href={montarEndereco("/clima/")}>Clima severo × tempo bom</a> separa as
-      interrupções de {municipio.nome} que começaram em dias de vento ou chuva forte das que
-      começaram em dias sem esses registros.
-    </p>
-  </section>
+  <ClimaDoMunicipio dados={dados} />
 </Pagina>

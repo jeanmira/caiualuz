@@ -7,14 +7,11 @@
 export const NOME_DO_SITE = "Cadê a luz?";
 
 export const DESCRICAO_DO_SITE =
-  "Frequência e duração das interrupções de energia elétrica em municípios do Paraná, " +
+  "Mapa da frequência e da duração das interrupções de energia elétrica nos municípios do Paraná, " +
   "com dados públicos da ANEEL, do INMET e do IBGE.";
 
-/** Nome usado apenas de forma descritiva, para dizer de quem são os dados. */
-export const NOME_DA_DISTRIBUIDORA = "Copel Distribuição";
-
 export const AVISO_DE_INDEPENDENCIA =
-  "Este site é independente e não oficial. Não tem vínculo com a distribuidora, " +
+  "Este site é independente e não oficial. Não tem vínculo com as distribuidoras, " +
   "com a ANEEL nem com qualquer órgão público. Os números são calculados a partir " +
   "de dados abertos e podem conter erros; em caso de dúvida, vale a fonte original.";
 

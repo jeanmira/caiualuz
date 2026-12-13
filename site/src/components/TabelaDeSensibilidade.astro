@@ -1,0 +1,62 @@
+---
+/**
+ * Tabela da análise de sensibilidade: a mesma separação entre clima severo e
+ * tempo bom, refeita com outros limiares de chuva e de rajada de vento.
+ */
+import type { LinhaDeSensibilidade } from "../dados/tipos";
+import { formatarInteiro, formatarNumero } from "../formatacao";
+
+interface Props {
+  linhas: LinhaDeSensibilidade[];
+}
+
+const { linhas } = Astro.props;
+---
+
+<div class="rolagem-horizontal">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Chuva (mm no dia)</th>
+        <th scope="col">Rajada (km/h)</th>
+        <th scope="col">Dias de clima severo</th>
+        <th scope="col">Interrupções por dia em clima severo</th>
+        <th scope="col">Interrupções por dia em tempo bom</th>
+        <th scope="col">Clima severo ÷ tempo bom</th>
+        <th scope="col">Começaram em tempo bom</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        linhas.map((linha) => (
+          <tr class:list={{ "em-uso": linha.limiares_em_uso }}>
+            <td>
+              {formatarNumero(linha.chuva_em_milimetros_por_dia, 0)}
+              {linha.limiares_em_uso && " (em uso)"}
+            </td>
+            <td>{formatarNumero(linha.rajada_em_quilometros_por_hora, 0)}</td>
+            <td>{formatarInteiro(linha.dias_de_clima_severo)}</td>
+            <td>{formatarNumero(linha.interrupcoes_por_dia_em_clima_severo, 1)}</td>
+            <td>{formatarNumero(linha.interrupcoes_por_dia_em_tempo_bom, 1)}</td>
+            <td>
+              {linha.razao_entre_clima_severo_e_tempo_bom === null
+                ? "sem dado"
+                : `${formatarNumero(linha.razao_entre_clima_severo_e_tempo_bom, 1)} vezes`}
+            </td>
+            <td>
+              {linha.percentual_em_tempo_bom === null
+                ? "sem dado"
+                : `${formatarNumero(linha.percentual_em_tempo_bom, 0)}%`}
+            </td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .em-uso td {
+    font-weight: 600;
+  }
+</style>

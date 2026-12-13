@@ -1,218 +1,182 @@
 ---
-/** Interrupções em dias de clima severo e em dias de tempo bom, por município. */
+/** Interrupções em dias de clima severo e de tempo bom, somando o estado inteiro. */
 import FonteDosDados from "../components/FonteDosDados.astro";
 import GraficoDeBarras from "../components/GraficoDeBarras.astro";
-import TabelaDeDados from "../components/TabelaDeDados.astro";
-import { carregarMetadados, carregarMunicipios } from "../dados/carregar";
+import TabelaDeSensibilidade from "../components/TabelaDeSensibilidade.astro";
+import { carregarClimaDoEstado, carregarMetadados } from "../dados/carregar";
 import { FONTES } from "../dados/fontes";
-import type { DadosDoMunicipio, ResumoDeUmTipoDeDia, TipoDeDia } from "../dados/tipos";
-import { enderecoDoMunicipio, montarEndereco } from "../enderecos";
-import {
-  converterMinutosEmHoras,
-  formatarData,
-  formatarDuracao,
-  formatarInteiro,
-  formatarNumero,
-  formatarPercentual,
-} from "../formatacao";
+import { buscarLinhaEmUso, resumirSensibilidade } from "../dados/sensibilidade";
+import { montarEndereco } from "../enderecos";
+import { formatarData, formatarInteiro, formatarNumero } from "../formatacao";
 import Pagina from "../layouts/Pagina.astro";
 
-const municipios = carregarMunicipios();
-const { limiares_de_clima: limiares } = carregarMetadados();
+const clima = carregarClimaDoEstado();
+const { limiares_de_clima: limiares, escolha_de_estacoes: escolhaDeEstacoes } = carregarMetadados();
+const emUso = buscarLinhaEmUso(clima.sensibilidade);
+const resumo = resumirSensibilidade(clima.sensibilidade);
+const fontes = [FONTES.interrupcoes, FONTES.clima];
 
-const NOME_DO_TIPO_DE_DIA: Record<TipoDeDia, string> = {
-  clima_severo: "Dias de clima severo",
-  tempo_bom: "Dias de tempo bom",
-  sem_dado_meteorologico: "Dias sem dado meteorológico",
-};
-// A cor acompanha o tipo de dia em todos os gráficos da página.
-const COR_DO_TIPO_DE_DIA = {
-  clima_severo: "serie-2",
-  tempo_bom: "serie-1",
-  sem_dado_meteorologico: "serie-neutra",
-} as const;
-
-function buscarResumo(dados: DadosDoMunicipio, tipoDeDia: TipoDeDia): ResumoDeUmTipoDeDia {
-  const resumo = dados.clima.resumo.find((linha) => linha.tipo_de_dia === tipoDeDia);
-  if (!resumo) throw new Error(`Resumo ausente para o tipo de dia ${tipoDeDia}.`);
-  return resumo;
-}
-
-function montarBarras(
-  dados: DadosDoMunicipio,
-  obterValor: (resumo: ResumoDeUmTipoDeDia) => number,
-  formatarValor: (resumo: ResumoDeUmTipoDeDia) => string,
-) {
-  return dados.clima.resumo.map((resumo) => ({
-    rotulo: NOME_DO_TIPO_DE_DIA[resumo.tipo_de_dia],
-    valor: obterValor(resumo),
-    rotuloDoValor: formatarValor(resumo),
-    cor: COR_DO_TIPO_DE_DIA[resumo.tipo_de_dia],
-  }));
-}
-
-function calcularParcelaEmTempoBom(dados: DadosDoMunicipio): number | null {
-  const total = dados.clima.resumo.reduce((soma, resumo) => soma + resumo.interrupcoes, 0);
-  return total > 0 ? buscarResumo(dados, "tempo_bom").interrupcoes / total : null;
-}
+const barrasPorDia = [
+  {
+    rotulo: "Dias de clima severo",
+    valor: emUso.interrupcoes_por_dia_em_clima_severo ?? 0,
+    rotuloDoValor: formatarNumero(emUso.interrupcoes_por_dia_em_clima_severo, 1),
+    cor: "serie-2" as const,
+  },
+  {
+    rotulo: "Dias de tempo bom",
+    valor: emUso.interrupcoes_por_dia_em_tempo_bom ?? 0,
+    rotuloDoValor: formatarNumero(emUso.interrupcoes_por_dia_em_tempo_bom, 1),
+    cor: "serie-1" as const,
+  },
+];
+const barrasDoTotal = [
+  {
+    rotulo: "Dias de clima severo",
+    valor: emUso.interrupcoes_em_clima_severo,
+    rotuloDoValor: formatarInteiro(emUso.interrupcoes_em_clima_severo),
+    cor: "serie-2" as const,
+  },
+  {
+    rotulo: "Dias de tempo bom",
+    valor: emUso.interrupcoes_em_tempo_bom,
+    rotuloDoValor: formatarInteiro(emUso.interrupcoes_em_tempo_bom),
+    cor: "serie-1" as const,
+  },
+];
 ---
 
 <Pagina
-  titulo="Interrupções de energia em dias de clima severo e de tempo bom"
-  descricao="Quantas interrupções de energia começam em dias de vento ou chuva forte e quantas começam em dias de tempo bom, com dados da ANEEL e do INMET."
+  titulo="Interrupções de energia em dias de clima severo e de tempo bom no Paraná"
+  descricao="Quantas interrupções de energia começam em dias de vento ou chuva forte e quantas começam em dias de tempo bom no Paraná, com dados da ANEEL e do INMET."
 >
   <h1>Clima severo × tempo bom</h1>
   <p class="resumo">
-    Esta página separa as interrupções não programadas em dois grupos: as que começaram em dias com
-    vento ou chuva forte registrados pela estação meteorológica mais próxima e as que começaram em
-    dias sem esses registros.
+    Esta página separa as interrupções não programadas de todo o Paraná em dois grupos: as que
+    começaram em dias com vento ou chuva forte registrados pela estação meteorológica mais próxima
+    e as que começaram em dias sem esses registros.
   </p>
   <p>
     Um dia é classificado como de <strong>clima severo</strong> quando a estação registrou rajada de
     vento de {formatarNumero(limiares.rajada_em_quilometros_por_hora, 0)} km/h ou mais, ou chuva
     acumulada de {formatarNumero(limiares.chuva_em_milimetros_por_dia, 0)} mm ou mais. Dias com menos
     de {limiares.minimo_de_horas_medidas_por_dia} horas medidas, e sem nenhum desses registros, ficam
-    como <strong>sem dado meteorológico</strong>. Esses limiares são escolhas deste projeto,
-    explicadas na <a href={montarEndereco("/metodologia/")}>metodologia</a>.
+    como <strong>sem dado meteorológico</strong> e não entram em nenhum dos dois grupos. Esses
+    limiares são escolhas deste projeto, explicadas na
+    <a href={montarEndereco("/metodologia/")}>metodologia</a>.
   </p>
   <p>
     A comparação é descritiva. Ela mostra o que foi registrado em cada grupo de dias e não permite
     concluir, sozinha, o que causou cada interrupção.
   </p>
 
-  {
-    municipios.map((dados) => {
-      const severo = buscarResumo(dados, "clima_severo");
-      const tempoBom = buscarResumo(dados, "tempo_bom");
-      const fontes = [FONTES.interrupcoes, FONTES.clima];
-      return (
-        <section>
-          <h2>
-            {dados.municipio.nome} ({dados.municipio.sigla_da_unidade_federativa})
-          </h2>
-          <p>
-            Período de {formatarData(dados.clima.periodo.inicio)} a{" "}
-            {formatarData(dados.clima.periodo.fim)}, nos conjuntos elétricos da{" "}
-            <a href={enderecoDoMunicipio(dados.municipio.endereco_da_pagina)}>página de {dados.municipio.nome}</a>.
-            Clima medido na estação {dados.estacao_meteorologica.codigo_inmet} do INMET, em{" "}
-            {dados.estacao_meteorologica.nome}, a cerca de{" "}
-            {formatarNumero(dados.estacao_meteorologica.distancia_em_quilometros, 0)} km. O tempo em{" "}
-            {dados.municipio.nome} pode ter sido diferente do medido na estação.
-          </p>
-          <ul class="indicadores-em-destaque">
-            <li>
-              <span class="rotulo">Em dias de clima severo</span>
-              <span class="valor">{formatarNumero(severo.interrupcoes_por_dia, 1)}</span>
-              <span class="complemento">
-                interrupções iniciadas por dia, em {formatarInteiro(severo.dias)} dias
-              </span>
-            </li>
-            <li>
-              <span class="rotulo">Em dias de tempo bom</span>
-              <span class="valor">{formatarNumero(tempoBom.interrupcoes_por_dia, 1)}</span>
-              <span class="complemento">
-                interrupções iniciadas por dia, em {formatarInteiro(tempoBom.dias)} dias
-              </span>
-            </li>
-            <li>
-              <span class="rotulo">Começaram em tempo bom</span>
-              <span class="valor">{formatarPercentual(calcularParcelaEmTempoBom(dados))}</span>
-              <span class="complemento">das interrupções não programadas do período</span>
-            </li>
-          </ul>
+  <h2>O estado inteiro</h2>
+  <p>
+    Período de {formatarData(clima.periodo.inicio)} a {formatarData(clima.periodo.fim)}. A conta
+    soma os {formatarInteiro(clima.quantidade_de_conjuntos)} conjuntos elétricos que atendem o
+    Paraná; cada conjunto usa o clima do município em que teve mais interrupções. A unidade é o
+    "dia de um conjunto": um mesmo dia do calendário conta uma vez para cada conjunto.
+  </p>
+  <ul class="indicadores-em-destaque">
+    <li>
+      <span class="rotulo">Em dias de clima severo</span>
+      <span class="valor">{formatarNumero(emUso.interrupcoes_por_dia_em_clima_severo, 1)}</span>
+      <span class="complemento">
+        interrupções iniciadas por dia em cada conjunto, em {formatarInteiro(emUso.dias_de_clima_severo)} dias
+      </span>
+    </li>
+    <li>
+      <span class="rotulo">Em dias de tempo bom</span>
+      <span class="valor">{formatarNumero(emUso.interrupcoes_por_dia_em_tempo_bom, 1)}</span>
+      <span class="complemento">
+        interrupções iniciadas por dia em cada conjunto, em {formatarInteiro(emUso.dias_de_tempo_bom)} dias
+      </span>
+    </li>
+    <li>
+      <span class="rotulo">Começaram em tempo bom</span>
+      <span class="valor">{formatarNumero(emUso.percentual_em_tempo_bom, 0)}%</span>
+      <span class="complemento">das interrupções não programadas do período</span>
+    </li>
+    <li>
+      <span class="rotulo">Dias sem dado meteorológico</span>
+      <span class="valor">{formatarInteiro(emUso.dias_sem_dado)}</span>
+      <span class="complemento">dias de conjunto fora das duas categorias</span>
+    </li>
+  </ul>
 
-          <h3>Interrupções não programadas iniciadas por dia</h3>
-          <figure>
-            <GraficoDeBarras
-              descricao="Média de interrupções não programadas iniciadas por dia, por tipo de dia"
-              barras={montarBarras(
-                dados,
-                (resumo) => resumo.interrupcoes_por_dia ?? 0,
-                (resumo) => formatarNumero(resumo.interrupcoes_por_dia, 1),
-              )}
-            />
-            <FonteDosDados fontes={fontes} />
-          </figure>
+  <h3>Interrupções não programadas iniciadas por dia, em cada conjunto</h3>
+  <figure>
+    <GraficoDeBarras
+      descricao="Média de interrupções não programadas iniciadas por dia em cada conjunto, por tipo de dia"
+      barras={barrasPorDia}
+    />
+    <FonteDosDados fontes={fontes} />
+  </figure>
 
-          <h3>Tempo de restabelecimento (mediana)</h3>
-          <figure>
-            <GraficoDeBarras
-              descricao="Mediana do tempo de restabelecimento das interrupções não programadas, por tipo de dia"
-              barras={montarBarras(
-                dados,
-                (resumo) => converterMinutosEmHoras(resumo.mediana_de_restabelecimento_em_minutos),
-                (resumo) => formatarDuracao(resumo.mediana_de_restabelecimento_em_minutos),
-              )}
-            />
-            <FonteDosDados fontes={fontes} />
-          </figure>
+  <h3>Total de interrupções não programadas no período</h3>
+  <figure>
+    <GraficoDeBarras
+      descricao="Total de interrupções não programadas do período, por tipo de dia"
+      barras={barrasDoTotal}
+    />
+    <FonteDosDados fontes={fontes} />
+  </figure>
+  <p>
+    Os dias de clima severo são poucos e concentram mais interrupções por dia; os dias de tempo bom
+    são muitos e, somados, reúnem a maior parte das interrupções.
+  </p>
 
-          <h3>Total de interrupções não programadas no período</h3>
-          <figure>
-            <GraficoDeBarras
-              descricao="Total de interrupções não programadas do período, por tipo de dia"
-              barras={montarBarras(
-                dados,
-                (resumo) => resumo.interrupcoes,
-                (resumo) => `${formatarInteiro(resumo.interrupcoes)} em ${formatarInteiro(resumo.dias)} dias`,
-              )}
-            />
-            <TabelaDeDados
-              resumo="Ver os números de cada ano em tabela"
-              cabecalhos={[
-                "Ano",
-                "Tipo de dia",
-                "Dias",
-                "Interrupções",
-                "Interrupções por dia",
-                "Unidades consumidoras atingidas por dia",
-                "Mediana de restabelecimento",
-              ]}
-              linhas={dados.clima.resumo_por_ano.map((resumo) => [
-                String(resumo.ano),
-                NOME_DO_TIPO_DE_DIA[resumo.tipo_de_dia],
-                formatarInteiro(resumo.dias),
-                formatarInteiro(resumo.interrupcoes),
-                resumo.dias > 0 ? formatarNumero(resumo.interrupcoes_por_dia, 1) : "",
-                resumo.dias > 0
-                  ? formatarInteiro(Math.round(resumo.unidades_consumidoras_atingidas_por_dia ?? 0))
-                  : "",
-                resumo.interrupcoes > 0
-                  ? formatarDuracao(resumo.mediana_de_restabelecimento_em_minutos)
-                  : "",
-              ])}
-            />
-            <FonteDosDados fontes={fontes} />
-          </figure>
+  <h2>E com outros limiares?</h2>
+  <p>
+    A separação foi refeita com chuva de 30, 40 e 50 mm e rajada de 50, 60 e 70 km/h. Nas{" "}
+    {resumo.quantidadeDeCombinacoes} combinações, um dia de clima severo teve de{" "}
+    {formatarNumero(resumo.menorRazao, 1)} a {formatarNumero(resumo.maiorRazao, 1)} vezes as
+    interrupções de um dia de tempo bom, e de {formatarNumero(resumo.menorPercentualEmTempoBom, 0)}%
+    a {formatarNumero(resumo.maiorPercentualEmTempoBom, 0)}% das interrupções começaram em dias de
+    tempo bom.
+  </p>
+  <TabelaDeSensibilidade linhas={clima.sensibilidade} />
+  <FonteDosDados fontes={fontes} />
 
-          <h3>Os dias com mais interrupções iniciadas</h3>
-          <div class="rolagem-horizontal">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Dia</th>
-                  <th scope="col">Interrupções</th>
-                  <th scope="col">Classificação</th>
-                  <th scope="col">Chuva (mm)</th>
-                  <th scope="col">Rajada máxima (km/h)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dados.clima.dias_com_mais_interrupcoes.map((dia) => (
-                  <tr>
-                    <td>{formatarData(dia.data)}</td>
-                    <td>{formatarInteiro(dia.interrupcoes)}</td>
-                    <td>{NOME_DO_TIPO_DE_DIA[dia.tipo_de_dia].replace("Dias de ", "").replace("Dias ", "")}</td>
-                    <td>{formatarNumero(dia.chuva_em_milimetros, 1)}</td>
-                    <td>{formatarNumero(dia.rajada_maxima_em_quilometros_por_hora, 0)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <FonteDosDados fontes={fontes} />
-        </section>
-      );
-    })
-  }
+  <h2>Dias sem medição</h2>
+  <p>
+    As estações automáticas ficam períodos sem medir. Quando a estação mais próxima não mediu em um
+    dia, vale a estação seguinte mais próxima que tenha medido, até o limite de{" "}
+    {escolhaDeEstacoes.quantidade_maxima_por_municipio} estações e de{" "}
+    {formatarNumero(escolhaDeEstacoes.distancia_maxima_em_quilometros, 0)} km. Só com a estação mais
+    próxima, {formatarInteiro(clima.dias_sem_dado_so_com_a_estacao_mais_proxima)} dias de conjunto
+    ficariam sem dado; com as estações seguintes, ficaram {formatarInteiro(emUso.dias_sem_dado)}.
+  </p>
+
+  <h2>Por município</h2>
+  <p>
+    A página de cada município traz a mesma separação para os conjuntos que o atendem, com as
+    estações usadas e a distância de cada uma. Escolha o município no
+    <a href={montarEndereco("/")}>mapa</a>.
+  </p>
+
+  <h2>Estações do INMET usadas</h2>
+  <div class="rolagem-horizontal">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Estação</th>
+          <th scope="col">Código</th>
+          <th scope="col">Dias com medição no período</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          clima.estacoes.map((estacao) => (
+            <tr>
+              <td>{estacao.nome}</td>
+              <td>{estacao.codigo_inmet}</td>
+              <td>{formatarInteiro(estacao.dias_com_medicao)}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <FonteDosDados fontes={[FONTES.clima]} />
 </Pagina>
