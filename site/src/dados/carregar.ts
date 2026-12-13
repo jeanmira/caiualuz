@@ -5,12 +5,24 @@
  * pronto e nunca baixa estes arquivos.
  */
 
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { DadosDaDistribuidora, DadosDoMunicipio, Metadados, Ranking } from "./tipos";
+import type { FeatureCollection, MultiPolygon } from "geojson";
+import type { Topology } from "topojson-specification";
+
+import type {
+  ClimaDoEstado,
+  DadosDasDistribuidoras,
+  DadosDoMunicipio,
+  Mapa,
+  Metadados,
+  Ranking,
+} from "./tipos";
 
 // O comando de construção é executado dentro da pasta ``site``.
+export type MalhaDosConjuntos = FeatureCollection<MultiPolygon> & { data_base: string | null };
+
 const PASTA_DOS_DADOS = path.resolve(process.cwd(), "..", "data", "processed");
 
 function lerArquivo<Formato>(caminhoRelativo: string): Formato {
@@ -33,8 +45,33 @@ export function carregarRanking(): Ranking {
   return lerArquivo<Ranking>("ranking_de_conjuntos.json");
 }
 
-export function carregarDadosDaDistribuidora(): DadosDaDistribuidora {
-  return lerArquivo<DadosDaDistribuidora>("distribuidora.json");
+export function carregarDadosDasDistribuidoras(): DadosDasDistribuidoras {
+  return lerArquivo<DadosDasDistribuidoras>("distribuidoras.json");
+}
+
+export function carregarMapa(): Mapa {
+  return lerArquivo<Mapa>("mapa.json");
+}
+
+export function carregarClimaDoEstado(): ClimaDoEstado {
+  return lerArquivo<ClimaDoEstado>("clima_do_estado.json");
+}
+
+/** Malha dos municípios do estado, publicada pelo IBGE em TopoJSON. */
+export function carregarMalhaDosMunicipios(): Topology {
+  return lerArquivo<Topology>("malha_dos_municipios.topojson");
+}
+
+/**
+ * Contorno dos conjuntos elétricos, extraído das bases geográficas das
+ * distribuidoras por "python -m cadealuz conjuntos". Esse comando baixa mais
+ * de 1 GB e não faz parte da atualização semanal; sem o arquivo, o site é
+ * construído só com a camada de municípios.
+ */
+export function carregarMalhaDosConjuntos(): MalhaDosConjuntos {
+  const caminho = path.join(PASTA_DOS_DADOS, "malha_dos_conjuntos.geojson");
+  if (!existsSync(caminho)) return { type: "FeatureCollection", features: [], data_base: null };
+  return lerArquivo<MalhaDosConjuntos>("malha_dos_conjuntos.geojson");
 }
 
 /** Devolve os dados de todos os municípios, em ordem alfabética do endereço. */
