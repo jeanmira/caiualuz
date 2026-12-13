@@ -12,7 +12,7 @@ export const DESCRICAO_DO_SITE =
 
 export const AVISO_DE_INDEPENDENCIA =
   "Este site é independente e não oficial. Não tem vínculo com as distribuidoras, " +
-  "com a ANEEL nem com qualquer órgão público. Os números são calculados a partir " +
+  "com a ANEEL, o INMET, o IBGE nem com qualquer órgão público. Os números são calculados a partir " +
   "de dados abertos e podem conter erros; em caso de dúvida, vale a fonte original.";
 
 export const PAGINAS_DO_MENU = [

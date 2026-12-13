@@ -104,7 +104,8 @@ const colunasDeCompensacoes = totais.compensacoes_por_ano.map((compensacoes) => 
   <p>
     Número de conjuntos elétricos que atendem o Paraná em que o DEC apurado no ano ficou acima do
     limite daquele ano, somando todas as distribuidoras. Em {ranking.ano_de_referencia}, o último
-    ano completo, eram {ranking.conjuntos.length} conjuntos.
+    ano completo, eram {ranking.conjuntos.filter((conjunto) => conjunto.razao_de_dec > 1).length} dos{" "}
+    {ranking.conjuntos.length} conjuntos.
   </p>
   <figure>
     <GraficoDeColunas
