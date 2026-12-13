@@ -208,3 +208,17 @@ def test_arquivo_anual_corrompido_e_apagado_para_ser_baixado_de_novo(tmp_path: P
 def test_codigo_de_estado_invalido_e_recusado(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="dois dígitos"):
         ibge.baixar_populacao_dos_municipios(criar_sessao(), "41]|N6[35", tmp_path)
+
+
+def test_arquivo_da_estacao_maior_que_o_teto_nao_e_extraido(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    arquivo_anual = criar_arquivo_anual_do_inmet(
+        tmp_path / "2024.zip", ["INMET_S_PR_A820_ESTACAO_01-01-2024_A_31-12-2024.CSV"]
+    )
+    monkeypatch.setattr(inmet, "TAMANHO_MAXIMO_DO_ARQUIVO_DA_ESTACAO_EM_BYTES", 5)
+
+    with pytest.raises(ErroDeDownload, match="maior que o esperado"):
+        inmet.extrair_arquivo_da_estacao(arquivo_anual, "A820", 2024, tmp_path / "estacoes")
+
+    assert not (tmp_path / "estacoes" / "A820_2024.csv").exists()
