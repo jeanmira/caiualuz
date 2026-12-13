@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# Nome provisório: para trocar, altere aqui, o diretório src/cadealuz
+# e site/src/configuracao_do_site.ts.
+name = "cadealuz"
+version = "0.1.0"
+description = "Indicadores públicos de interrupção de energia elétrica, a partir de dados abertos."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=1.1",
+    "pandas>=2.2",
+    "pyarrow>=17",
+    "requests>=2.32",
+]
+
+[project.optional-dependencies]
+desenvolvimento = [
+    "bandit>=1.7",
+    "pytest>=8",
+    "pytest-cov>=5",
+    "responses>=0.25",
+    "ruff>=0.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+    "unit: testa uma função isolada, sem rede nem arquivos externos",
+    "integration: testa várias etapas do pipeline juntas, com dados sintéticos",
+]
+
+[tool.coverage.run]
+source = ["cadealuz"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# E/F: erros básicos; I: ordem dos imports; N: nomes; B: armadilhas comuns;
+# UP: sintaxe moderna; D: docstrings; S: segurança (mesmas regras do bandit).
+select = ["E", "F", "I", "N", "B", "UP", "D", "S", "SIM", "RUF"]
+ignore = [
+    "D203",  # conflita com D211
+    "D213",  # conflita com D212
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Testes usam assert e não precisam de docstring em cada função:
+# o nome do teste já descreve o comportamento.
+"tests/**" = ["S101", "D103", "D100", "D104"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", "site"]

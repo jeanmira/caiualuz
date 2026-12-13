@@ -1,0 +1,38 @@
+# Configuração do pipeline de dados.
+# Tudo o que é escolha do projeto (e não dado oficial) fica neste arquivo,
+# para que possa ser revisto e alterado sem mexer no código.
+
+[distribuidora]
+# Identificação usada nos arquivos da ANEEL.
+sigla = "COPEL-DIS"
+cnpj = "04368898000106"
+
+[periodo]
+# Primeiro ano analisado. Os arquivos de indicadores da ANEEL são publicados
+# por década (2020-2029), por isso o início em 2020.
+primeiro_ano = 2020
+
+[clima]
+# Um dia é classificado como "clima severo" quando a rajada máxima OU a chuva
+# acumulada do dia atinge o limiar correspondente. São escolhas deste projeto,
+# não uma classificação oficial; a página de metodologia mostra os valores em uso.
+limiar_de_rajada_em_quilometros_por_hora = 60.0
+limiar_de_chuva_em_milimetros_por_dia = 50.0
+# Um dia com menos horas medidas do que isto fica como "sem dado meteorológico",
+# para não chamar de "tempo bom" um dia em que a estação estava fora do ar.
+minimo_de_horas_medidas_por_dia = 18
+
+[[municipios]]
+nome = "Toledo"
+sigla_da_unidade_federativa = "PR"
+endereco_da_pagina = "toledo"
+codigo_ibge = "4127700"
+# Conjuntos elétricos que concentram as interrupções registradas no município
+# (86% em 2026). Os dois também atendem trechos de municípios vizinhos.
+conjuntos_principais = [15928, 15968]
+
+[municipios.estacao_meteorologica]
+# Não existe estação automática do INMET dentro de Toledo; esta é a mais próxima.
+codigo_inmet = "A820"
+nome = "Marechal Cândido Rondon"
+distancia_em_quilometros = 35

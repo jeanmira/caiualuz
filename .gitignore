@@ -1,0 +1,24 @@
+# Ambiente Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Dados brutos e intermediários: são grandes e podem ser baixados de novo
+# com `python -m cadealuz baixar`.
+data/raw/
+data/intermediario/
+
+# Site
+site/node_modules/
+site/dist/
+site/.astro/
+
+# Editor e sistema
+.DS_Store
+.idea/
+.vscode/
+.env
