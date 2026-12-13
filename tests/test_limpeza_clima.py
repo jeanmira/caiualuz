@@ -3,10 +3,10 @@
 from datetime import date
 from pathlib import Path
 
-import amostras
 import pandas as pd
 import pytest
 
+import amostras
 from cadealuz.limpeza.clima import (
     ler_medicoes_horarias_do_inmet,
     resumir_clima_por_dia,

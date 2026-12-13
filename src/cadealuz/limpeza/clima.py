@@ -1,0 +1,97 @@
+"""Leitura dos arquivos de estação do INMET e resumo do clima por dia.
+
+O arquivo de cada estação tem 8 linhas de identificação antes do cabeçalho,
+usa ponto e vírgula como separador, vírgula decimal, codificação Latin-1 e
+horários em UTC.
+"""
+
+from pathlib import Path
+
+import pandas as pd
+
+from cadealuz.limpeza.numeros import converter_texto_com_virgula_decimal
+
+LINHAS_DE_IDENTIFICACAO_DA_ESTACAO = 8
+# As interrupções da ANEEL estão em horário local. O Paraná segue o horário de
+# Brasília, então o dia do clima é contado nesse fuso.
+FUSO_HORARIO_LOCAL = "America/Sao_Paulo"
+METROS_POR_SEGUNDO_PARA_QUILOMETROS_POR_HORA = 3.6
+# O INMET já usou -9999 para marcar medição ausente; nos arquivos recentes o
+# campo fica vazio. Nenhuma medição real de chuva ou vento é negativa.
+MENOR_VALOR_VALIDO = 0.0
+
+INICIO_DO_NOME_DA_COLUNA_DE_CHUVA = "PRECIPITA"
+INICIO_DO_NOME_DA_COLUNA_DE_RAJADA = "VENTO, RAJADA"
+
+
+def ler_medicoes_horarias_do_inmet(caminho: Path) -> pd.DataFrame:
+    """Lê o CSV de uma estação e devolve instante (UTC), chuva e rajada de cada hora."""
+    tabela_bruta = pd.read_csv(
+        caminho,
+        sep=";",
+        skiprows=LINHAS_DE_IDENTIFICACAO_DA_ESTACAO,
+        dtype="string",
+        encoding="latin-1",
+    )
+    coluna_de_chuva = _encontrar_coluna(tabela_bruta, INICIO_DO_NOME_DA_COLUNA_DE_CHUVA)
+    coluna_de_rajada = _encontrar_coluna(tabela_bruta, INICIO_DO_NOME_DA_COLUNA_DE_RAJADA)
+    return pd.DataFrame(
+        {
+            "instante_em_utc": _montar_instante_em_utc(
+                tabela_bruta.iloc[:, 0], tabela_bruta.iloc[:, 1]
+            ),
+            "chuva_em_milimetros": _converter_medicao(tabela_bruta[coluna_de_chuva]),
+            "rajada_em_metros_por_segundo": _converter_medicao(tabela_bruta[coluna_de_rajada]),
+        }
+    )
+
+
+def resumir_clima_por_dia(medicoes_horarias: pd.DataFrame) -> pd.DataFrame:
+    """Resume as medições horárias em uma linha por dia, no horário de Brasília.
+
+    Returns:
+        Tabela com ``data``, ``chuva_em_milimetros`` (soma do dia),
+        ``rajada_maxima_em_quilometros_por_hora`` e ``horas_medidas`` (quantas
+        horas do dia tiveram alguma medição de chuva ou de rajada).
+    """
+    instante_local = medicoes_horarias["instante_em_utc"].dt.tz_convert(FUSO_HORARIO_LOCAL)
+    houve_medicao = (
+        medicoes_horarias["chuva_em_milimetros"].notna()
+        | medicoes_horarias["rajada_em_metros_por_segundo"].notna()
+    )
+    medicoes = medicoes_horarias.assign(data=instante_local.dt.date, houve_medicao=houve_medicao)
+    medicoes_por_dia = medicoes.groupby("data")
+    clima_diario = pd.DataFrame(
+        {
+            # min_count=1: um dia sem nenhuma medição de chuva fica ausente, não zero.
+            "chuva_em_milimetros": medicoes_por_dia["chuva_em_milimetros"].sum(min_count=1),
+            "rajada_maxima_em_quilometros_por_hora": medicoes_por_dia[
+                "rajada_em_metros_por_segundo"
+            ].max()
+            * METROS_POR_SEGUNDO_PARA_QUILOMETROS_POR_HORA,
+            "horas_medidas": medicoes_por_dia["houve_medicao"].sum().astype("int64"),
+        }
+    )
+    return clima_diario.reset_index()
+
+
+def _encontrar_coluna(tabela: pd.DataFrame, inicio_do_nome: str) -> str:
+    """Localiza a coluna pelo início do nome, que é a parte estável entre os anos."""
+    for nome_da_coluna in tabela.columns:
+        if nome_da_coluna.upper().startswith(inicio_do_nome):
+            return nome_da_coluna
+    raise ValueError(f"O arquivo do INMET não tem coluna iniciada por {inicio_do_nome!r}.")
+
+
+def _montar_instante_em_utc(datas: pd.Series, horas: pd.Series) -> pd.Series:
+    """Junta ``2024/06/15`` e ``1600 UTC`` em um instante com fuso UTC."""
+    datas_com_hifen = datas.str.replace("/", "-", regex=False)
+    quatro_digitos_da_hora = horas.str.replace(":", "", regex=False).str.slice(0, 4)
+    return pd.to_datetime(
+        datas_com_hifen + " " + quatro_digitos_da_hora, format="%Y-%m-%d %H%M", utc=True
+    )
+
+
+def _converter_medicao(textos: pd.Series) -> pd.Series:
+    valores = converter_texto_com_virgula_decimal(textos)
+    return valores.where(valores >= MENOR_VALOR_VALIDO)

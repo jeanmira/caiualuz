@@ -2,10 +2,10 @@
 
 from pathlib import Path
 
-import amostras
 import pandas as pd
 import pytest
 
+import amostras
 from cadealuz.limpeza.interrupcoes import (
     EsquemaDesconhecido,
     identificar_esquema,
