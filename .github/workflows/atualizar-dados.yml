@@ -1,6 +1,9 @@
 # Atualização semanal: confere o código, baixa os arquivos públicos, refaz os
 # cálculos e constrói o site. Este fluxo NÃO publica o site; a publicação fica
 # em publicar-site.yml, que só roda manualmente.
+#
+# As ações são fixadas pelo hash do commit (a versão está no comentário) para
+# que uma etiqueta alterada depois não mude o que é executado.
 name: Atualizar dados
 
 on:
@@ -9,21 +12,23 @@ on:
     - cron: "0 9 * * 1"
   workflow_dispatch:
 
+# Padrão sem escrita. Só o job "registrar" recebe permissão de escrita, e ele
+# não instala nem executa nenhum pacote de terceiros.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: atualizar-dados
   cancel-in-progress: false
 
 jobs:
-  atualizar:
+  processar:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
@@ -40,7 +45,7 @@ jobs:
       # Os arquivos brutos são grandes e mudam pouco. O download compara a data
       # do servidor com a da cópia local e só baixa de novo o que mudou.
       - name: Recuperar arquivos brutos da execução anterior
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: data/raw
           key: dados-brutos-${{ github.run_id }}
@@ -49,7 +54,7 @@ jobs:
       - name: Baixar as fontes e processar
         run: python -m cadealuz tudo
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
           cache: npm
@@ -63,20 +68,45 @@ jobs:
           npm run verificar
 
       - name: Guardar o site construído
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: site
           path: site/dist
           retention-days: 14
 
+      - name: Guardar os dados processados
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dados-processados
+          path: data/processed
+          retention-days: 14
+
+  registrar:
+    needs: processar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Trocar os dados processados pelos desta execução
+        run: rm -r data/processed
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dados-processados
+          path: data/processed
+
       - name: Registrar os dados atualizados no repositório
         run: |
-          if git diff --quiet -- data/processed; then
+          git add --all data/processed
+          if git diff --cached --quiet; then
             echo "Sem mudanças nos dados."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/processed
           git commit -m "chore: atualização semanal dos dados"
+          git pull --rebase
           git push

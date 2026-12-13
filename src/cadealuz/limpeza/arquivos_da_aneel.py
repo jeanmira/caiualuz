@@ -64,7 +64,7 @@ def ler_parquet_da_distribuidora(
     # Os nomes de coluna vêm de constantes do próprio código e passam por
     # _entre_aspas; os valores vão como parâmetros. Nada digitado por terceiros
     # entra no texto da consulta.
-    consulta = f"SELECT * FROM read_parquet($caminho) WHERE {' AND '.join(condicoes)}"  # noqa: S608
+    consulta = f"SELECT * FROM read_parquet($caminho) WHERE {' AND '.join(condicoes)}"  # noqa: S608  # nosec B608
     with duckdb.connect() as conexao:
         return conexao.execute(consulta, parametros).df()
 
