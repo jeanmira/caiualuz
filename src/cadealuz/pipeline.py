@@ -445,6 +445,7 @@ def _montar_mapa(dados: DadosDeEntrada, paginas: list[dict[str, Any]]) -> dict[s
         "anos_incompletos": [ultimo_dia.year] if ultimo_ano_esta_incompleto else [],
         "ultimo_dia_com_interrupcoes": ultimo_dia.isoformat(),
         "conjuntos": _montar_conjuntos_do_mapa(dados.tabelas),
+        "municipios_sem_dados": _listar_municipios_sem_dados(dados),
         "municipios": [
             {
                 "codigo_ibge": pagina["municipio"]["codigo_ibge"],
@@ -457,6 +458,21 @@ def _montar_mapa(dados: DadosDeEntrada, paginas: list[dict[str, Any]]) -> dict[s
             for pagina in paginas
         ],
     }
+
+
+def _listar_municipios_sem_dados(dados: DadosDeEntrada) -> list[dict[str, str]]:
+    """Municípios do estado sem interrupções registradas pela distribuidora analisada.
+
+    São os atendidos por outra distribuidora. O mapa precisa do nome deles
+    para dizer por que estão sem cor.
+    """
+    codigos_com_pagina = {municipio.codigo_ibge for municipio in dados.municipios}
+    codigo_do_estado = dados.configuracao.abrangencia.codigo_ibge_da_unidade_federativa
+    return [
+        {"codigo_ibge": codigo_ibge, "nome": nome}
+        for codigo_ibge, nome in sorted(dados.tabelas.nome_por_municipio.items())
+        if codigo_ibge.startswith(codigo_do_estado) and codigo_ibge not in codigos_com_pagina
+    ]
 
 
 def _montar_conjuntos_do_mapa(tabelas: TabelasDaDistribuidora) -> list[dict[str, Any]]:

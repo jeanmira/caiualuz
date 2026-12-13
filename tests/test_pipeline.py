@@ -176,6 +176,24 @@ def test_mapa_tem_os_indicadores_de_cada_municipio_por_ano(pasta_processada: Pat
 
 
 @pytest.mark.integration
+def test_mapa_lista_os_municipios_do_estado_sem_dados_da_distribuidora(
+    tmp_path: Path, configuracao: Configuracao
+) -> None:
+    pasta_bruta = amostras.montar_pasta_de_dados_brutos(tmp_path / "raw")
+    arquivo_de_populacao = pasta_bruta / "ibge" / "populacao_censo_2022.json"
+    resposta_do_ibge = json.loads(arquivo_de_populacao.read_text(encoding="utf-8"))
+    resposta_do_ibge[0]["resultados"][0]["series"].append(
+        {"localidade": {"id": "4112009", "nome": "Jacarezinho - PR"}, "serie": {"2022": "40375"}}
+    )
+    arquivo_de_populacao.write_text(json.dumps(resposta_do_ibge), encoding="utf-8")
+
+    processar(configuracao, pasta_bruta, tmp_path / "processed", DATA_DA_EXECUCAO)
+
+    mapa = ler_json_estrito(tmp_path / "processed" / "mapa.json")
+    assert mapa["municipios_sem_dados"] == [{"codigo_ibge": "4112009", "nome": "Jacarezinho"}]
+
+
+@pytest.mark.integration
 def test_mapa_tem_a_serie_anual_de_cada_conjunto_eletrico(pasta_processada: Path) -> None:
     mapa = ler_json_estrito(pasta_processada / "mapa.json")
 
