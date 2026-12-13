@@ -173,7 +173,7 @@ https://www.gov.br/anpd/pt-br/documentos-e-publicacoes/regulamentacoes-da-anpd/r
 1. **Push das correções.** A correção do erro "167 conjuntos" e os demais
    ajustes estão em commits locais. Enquanto não houver push, o erro continua
    no histórico público do GitHub (no código, não em site publicado).
-2. **Autos de infração da ARSESP.** Quatro dos doze autos da tabela foram
+2. **Autos de infração da ARSESP.** Cinco dos doze autos da tabela foram
    lavrados pela agência reguladora de São Paulo contra a CPFL e a Energisa,
    provavelmente por fatos em São Paulo. Hoje ficam na tabela com aviso. A
    alternativa mais conservadora é mostrar só os autos da ANEEL ou separar os

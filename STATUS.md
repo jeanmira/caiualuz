@@ -21,6 +21,28 @@ export PATH=$HOME/.nvm/versions/node/v22.24.0/bin:$PATH   # veja "Node 22" abaix
 cd site && npm ci && npm run build && npm run preview     # http://localhost:4321
 ```
 
+## Revisão jurídica (13/12/2026)
+
+Detalhes em [LEGAL_REVIEW.md](LEGAL_REVIEW.md). Resumo:
+
+- Corrigido um erro de fato na página inicial: o texto dizia que, em 2025,
+  "eram 167 conjuntos" com DEC acima do limite; eram 35 de 167.
+- Novas páginas, com link no rodapé de todas: correções e manifestações (com
+  registro público), termos de uso e privacidade. O site passou de 404 para 407
+  páginas.
+- Metodologia: licença de cada fonte, CNPJ de cada distribuidora e aviso de que
+  auto de infração não é decisão final.
+- README: "Aviso legal" e frases reescritas em linguagem descritiva.
+- Rascunhos para a venda de relatórios em `docs/juridico/` (não publicados).
+- Testes: 200 do pipeline, 22 de regras do mapa, 23 do site construído e do
+  navegador. `npm run verificar` agora exige os links legais em todas as páginas.
+
+Pendências da revisão (decisões suas): push das correções; manter ou separar
+os autos de infração da agência de São Paulo; confirmar o prazo de 10 dias úteis
+para responder pedidos de correção; termos de uso do IBGE (portal bloqueou o
+acesso automatizado); lista "levar a um advogado humano" no fim do
+LEGAL_REVIEW.md.
+
 ## Pontos em que parei ou que dependem de você
 
 1. **Licença do INMET (continua pendente).** O portal de dados históricos não
