@@ -252,3 +252,31 @@ parâmetro, e nos testes as respostas são simuladas.
   quantos dias estão nessa situação.
 - **Fuso das datas da ANEEL**: tratado como horário local; registrado na metodologia.
 - **Licença do INMET não confirmada**: pendência para antes da publicação.
+
+
+## 6. Versão 2 (concluída em 13/12/2026)
+
+O que mudou em relação ao plano acima. Os detalhes e os números estão no
+`STATUS.md`.
+
+- **Abrangência.** O estado inteiro (399 municípios) e as cinco distribuidoras
+  com concessão no Paraná, no lugar de Toledo e de uma distribuidora. De cada
+  distribuidora entram os conjuntos que o arquivo `indqual-municipio.csv` liga
+  a algum município paranaense (coluna `SigUF`).
+- **Conjuntos de cada município.** Deixaram de ser escritos à mão: saem da
+  coluna `CodMunicipioIBGE` dos arquivos de interrupções de 2026 em diante.
+- **Clima.** Estações escolhidas pela distância, com troca para a seguinte nos
+  dias sem medição; dias sem dado ficam fora das duas categorias; análise de
+  sensibilidade com nove combinações de limiares.
+- **Desempenho.** Cada arquivo anual de interrupções é lido uma vez.
+- **Mapa.** Malha do IBGE (`servicodados.ibge.gov.br/api/v4/malhas/estados/41`,
+  em TopoJSON, com `intrarregiao=municipio`), simplificada com o
+  `topojson-simplify` e projetada com o `d3-geo` na construção do site.
+- **Conjuntos elétricos no mapa.** A ANEEL publica a geometria na BDGD: um
+  arquivo File Geodatabase por distribuidora e por ano no portal ArcGIS
+  (`https://www.arcgis.com/sharing/rest/content/items/<identificador>/data`),
+  com a camada `CONJ` (campos `COD_ID` e `NOME`, SIRGAS 2000). O serviço
+  `SRD/Conjuntos` do SIGEL está desatualizado (2020) e não foi usado.
+- **Novos arquivos em `data/processed/`:** `mapa.json`, `clima_do_estado.json`,
+  `distribuidoras.json` (no lugar de `distribuidora.json`),
+  `malha_dos_municipios.topojson` e `malha_dos_conjuntos.geojson`.

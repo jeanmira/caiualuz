@@ -66,8 +66,11 @@ jobs:
         working-directory: site
         run: |
           npm ci
+          npm test
           npm run build
           npm run verificar
+          npx playwright install --with-deps chromium
+          npm run test:site
 
       - name: Guardar o site construído
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
