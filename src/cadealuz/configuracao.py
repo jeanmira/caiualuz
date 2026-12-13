@@ -28,6 +28,7 @@ class Distribuidora:
     """Identificação da distribuidora nos arquivos da ANEEL."""
 
     sigla: str
+    nome: str
     cnpj: str
 
     @property
@@ -94,7 +95,7 @@ class BaseGeografica:
 class Configuracao:
     """Todas as escolhas do projeto lidas do arquivo de configuração."""
 
-    distribuidora: Distribuidora
+    distribuidoras: tuple[Distribuidora, ...]
     abrangencia: Abrangencia
     primeiro_ano: int
     limiares_de_clima: LimiaresDeClima
@@ -102,6 +103,19 @@ class Configuracao:
     escolha_de_estacoes: EscolhaDeEstacoes
     analise_de_sensibilidade: AnaliseDeSensibilidade
     base_geografica: BaseGeografica
+
+    @property
+    def cnpjs_numericos(self) -> tuple[int, ...]:
+        """CNPJs de todas as distribuidoras, no formato usado para filtrar os arquivos."""
+        return tuple(distribuidora.cnpj_numerico for distribuidora in self.distribuidoras)
+
+    @property
+    def sigla_por_cnpj_numerico(self) -> dict[int, str]:
+        """Sigla de cada distribuidora, a partir do CNPJ que aparece nos arquivos."""
+        return {
+            distribuidora.cnpj_numerico: distribuidora.sigla
+            for distribuidora in self.distribuidoras
+        }
 
 
 def carregar_configuracao(caminho_do_arquivo: Path) -> Configuracao:
@@ -116,7 +130,7 @@ def carregar_configuracao(caminho_do_arquivo: Path) -> Configuracao:
 
     try:
         configuracao = Configuracao(
-            distribuidora=_montar_distribuidora(conteudo["distribuidora"]),
+            distribuidoras=_montar_distribuidoras(conteudo["distribuidoras"]),
             primeiro_ano=int(conteudo["periodo"]["primeiro_ano"]),
             limiares_de_clima=_montar_limiares_de_clima(conteudo["clima"]),
             abrangencia=_montar_abrangencia(conteudo["abrangencia"]),
@@ -134,6 +148,16 @@ def carregar_configuracao(caminho_do_arquivo: Path) -> Configuracao:
     return configuracao
 
 
+def _montar_distribuidoras(lista: Any) -> tuple[Distribuidora, ...]:
+    if not isinstance(lista, list) or not lista:
+        raise ValueError("A configuração precisa de ao menos um bloco [[distribuidoras]].")
+    distribuidoras = tuple(_montar_distribuidora(dados) for dados in lista)
+    cnpjs = [distribuidora.cnpj for distribuidora in distribuidoras]
+    if len(cnpjs) != len(set(cnpjs)):
+        raise ValueError("Há um CNPJ repetido entre as distribuidoras configuradas.")
+    return distribuidoras
+
+
 def _montar_distribuidora(dados: dict[str, Any]) -> Distribuidora:
     if not isinstance(dados["cnpj"], str):
         # Um número em TOML não pode começar com zero, então o CNPJ perderia o
@@ -146,7 +170,7 @@ def _montar_distribuidora(dados: dict[str, Any]) -> Distribuidora:
             f"O CNPJ da distribuidora deve ter {QUANTIDADE_DE_DIGITOS_DO_CNPJ} dígitos, "
             f"sem pontuação; valor recebido: {cnpj!r}."
         )
-    return Distribuidora(sigla=str(dados["sigla"]), cnpj=cnpj)
+    return Distribuidora(sigla=str(dados["sigla"]), nome=str(dados["nome"]), cnpj=cnpj)
 
 
 def _montar_limiares_de_clima(dados: dict[str, Any]) -> LimiaresDeClima:

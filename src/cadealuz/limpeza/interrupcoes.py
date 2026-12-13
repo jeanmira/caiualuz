@@ -10,14 +10,14 @@ resto do pipeline não precise saber de qual ano veio cada linha.
 """
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from pathlib import Path
 from typing import Literal
 
 import pandas as pd
 
 from cadealuz.limpeza.arquivos_da_aneel import (
-    ler_parquet_da_distribuidora,
+    ler_parquet_das_distribuidoras,
     listar_colunas_do_parquet,
 )
 from cadealuz.limpeza.textos import (
@@ -125,16 +125,18 @@ def identificar_esquema(colunas: Iterable[str]) -> Esquema:
     )
 
 
-def ler_interrupcoes_da_distribuidora(caminho: Path, cnpj_numerico: int) -> pd.DataFrame:
-    """Lê de um arquivo anual todas as interrupções da distribuidora, já padronizadas.
+def ler_interrupcoes_das_distribuidoras(
+    caminho: Path, cnpjs_numericos: Collection[int]
+) -> pd.DataFrame:
+    """Lê de um arquivo anual todas as interrupções das distribuidoras, já padronizadas.
 
     O arquivo é lido uma vez só, para todos os conjuntos. A tabela volta
     compactada (veja ``compactar_interrupcoes``) porque um ano tem mais de meio
     milhão de linhas.
     """
     esquema = identificar_esquema(listar_colunas_do_parquet(caminho))
-    tabela_bruta = ler_parquet_da_distribuidora(
-        caminho, COLUNA_DO_CNPJ_POR_ESQUEMA[esquema], cnpj_numerico
+    tabela_bruta = ler_parquet_das_distribuidoras(
+        caminho, COLUNA_DO_CNPJ_POR_ESQUEMA[esquema], cnpjs_numericos
     )
     return compactar_interrupcoes(padronizar_interrupcoes(tabela_bruta))
 

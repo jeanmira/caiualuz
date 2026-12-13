@@ -10,6 +10,7 @@ import pytest
 import amostras
 from cadealuz.configuracao import Configuracao, carregar_configuracao
 from cadealuz.exportacao import converter_tabela_em_registros, gravar_json
+from cadealuz.leitura import ler_tabelas_das_distribuidoras
 from cadealuz.linha_de_comando import executar
 from cadealuz.pipeline import processar
 
@@ -74,7 +75,7 @@ def test_pipeline_grava_todos_os_arquivos_do_site(pasta_processada: Path) -> Non
 
     assert arquivos == [
         "clima_do_estado.json",
-        "distribuidora.json",
+        "distribuidoras.json",
         "malha_dos_municipios.topojson",
         "mapa.json",
         "metadados.json",
@@ -91,6 +92,7 @@ def test_ranking_usa_o_ultimo_ano_completo(pasta_processada: Path) -> None:
     primeiro_conjunto = ranking["conjuntos"][0]
     assert ranking["ano_de_referencia"] == 2024
     assert primeiro_conjunto["codigo_do_conjunto"] == 15928
+    assert primeiro_conjunto["sigla_da_distribuidora"] == "COPEL-DIS"
     assert primeiro_conjunto["razao_de_dec"] == 0.75
     assert primeiro_conjunto["municipios_atendidos"] == ["Ouro Verde do Oeste", "Toledo"]
 
@@ -222,10 +224,34 @@ def test_clima_do_estado_tem_a_analise_de_sensibilidade_e_as_estacoes(
 
 @pytest.mark.integration
 def test_distribuidora_tem_compensacoes_e_autos_de_infracao(pasta_processada: Path) -> None:
-    distribuidora = ler_json_estrito(pasta_processada / "distribuidora.json")
+    distribuidoras = ler_json_estrito(pasta_processada / "distribuidoras.json")
 
-    assert distribuidora["compensacoes_por_ano"][0]["quantidade_de_compensacoes"] == 5
-    assert len(distribuidora["autos_de_infracao"]) == 2
+    assert distribuidoras["compensacoes_por_ano"][0]["quantidade_de_compensacoes"] == 5
+    assert len(distribuidoras["autos_de_infracao"]) == 2
+    assert distribuidoras["autos_de_infracao"][0]["sigla_da_distribuidora"] == "COPEL-DIS"
+    com_conjuntos = [d for d in distribuidoras["distribuidoras"] if d["quantidade_de_conjuntos"]]
+    assert [(d["sigla"], d["quantidade_de_conjuntos"]) for d in com_conjuntos] == [("COPEL-DIS", 1)]
+
+
+@pytest.mark.integration
+def test_conjunto_que_so_atende_outro_estado_fica_fora(
+    tmp_path: Path, configuracao: Configuracao
+) -> None:
+    pasta_bruta = amostras.montar_pasta_de_dados_brutos(tmp_path / "raw")
+    ligacao = amostras.ligacao_bruta_entre_conjuntos_e_municipios()
+    # O conjunto 15928 passa a atender só um município paulista.
+    ligacao.loc[ligacao["IdeConjUnidConsumidoras"] == "15928", ["CodMunicipio", "SigUF"]] = [
+        "3550308",
+        "SP",
+    ]
+    amostras.gravar_csv_no_formato_da_aneel(
+        ligacao, pasta_bruta / "aneel" / "indqual-municipio.csv"
+    )
+
+    tabelas = ler_tabelas_das_distribuidoras(configuracao, pasta_bruta)
+
+    assert 15928 not in tabelas.conjuntos_do_estado
+    assert tabelas.indicadores_anuais.empty
 
 
 @pytest.mark.integration

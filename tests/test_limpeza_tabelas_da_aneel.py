@@ -9,7 +9,7 @@ import pytest
 import amostras
 from cadealuz.limpeza.arquivos_da_aneel import (
     ler_csv_da_aneel,
-    ler_parquet_da_distribuidora,
+    ler_parquet_das_distribuidoras,
 )
 from cadealuz.limpeza.indicadores import padronizar_indicadores
 from cadealuz.limpeza.limites import padronizar_limites
@@ -58,7 +58,7 @@ def test_le_do_parquet_somente_as_linhas_da_distribuidora(tmp_path: Path) -> Non
     caminho = tmp_path / "indicadores.parquet"
     amostras.indicadores_brutos_de_duas_distribuidoras().to_parquet(caminho)
 
-    tabela = ler_parquet_da_distribuidora(caminho, "NumCNPJ", amostras.CNPJ_DA_DISTRIBUIDORA)
+    tabela = ler_parquet_das_distribuidoras(caminho, "NumCNPJ", amostras.CNPJS_DAS_DISTRIBUIDORAS)
 
     assert set(tabela["NumCNPJ"]) == {amostras.CNPJ_DA_DISTRIBUIDORA}
 
@@ -67,8 +67,8 @@ def test_le_do_parquet_quando_o_cnpj_esta_em_texto_com_zero_inicial(tmp_path: Pa
     caminho = tmp_path / "interrupcoes.parquet"
     amostras.interrupcoes_brutas_a_partir_de_2026().to_parquet(caminho)
 
-    tabela = ler_parquet_da_distribuidora(
-        caminho, "NumCNPJDistribuidora", amostras.CNPJ_DA_DISTRIBUIDORA
+    tabela = ler_parquet_das_distribuidoras(
+        caminho, "NumCNPJDistribuidora", amostras.CNPJS_DAS_DISTRIBUIDORAS
     )
 
     assert len(tabela) == 4
@@ -85,6 +85,7 @@ def test_indicadores_padronizados_tem_nomes_e_tipos_claros() -> None:
     indicadores = padronizar_indicadores(amostras.indicadores_brutos())
 
     assert list(indicadores.columns) == [
+        "cnpj_da_distribuidora",
         "codigo_do_conjunto",
         "nome_do_conjunto",
         "indicador",
@@ -108,7 +109,7 @@ def test_valor_corrigido_substitui_o_valor_antigo_do_mesmo_mes() -> None:
 
 
 def test_limites_convertem_virgula_decimal_e_filtram_a_distribuidora() -> None:
-    limites = padronizar_limites(amostras.limites_brutos(), amostras.CNPJ_DA_DISTRIBUIDORA)
+    limites = padronizar_limites(amostras.limites_brutos(), amostras.CNPJS_DAS_DISTRIBUIDORAS)
 
     assert limites.to_dict("records") == [
         {"codigo_do_conjunto": 15928, "indicador": "DEC", "ano": 2024, "limite": 8.0},
@@ -161,7 +162,7 @@ def test_le_a_populacao_por_codigo_do_municipio(tmp_path: Path) -> None:
 
 def test_autos_de_infracao_ficam_restritos_a_distribuidora() -> None:
     autos = padronizar_autos_de_infracao(
-        amostras.autos_de_infracao_brutos(), amostras.CNPJ_DA_DISTRIBUIDORA
+        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ
     )
 
     assert autos["numero_do_auto"].tolist() == ["0023/2020-SFE", "0055/2025-SFT"]
@@ -169,7 +170,7 @@ def test_autos_de_infracao_ficam_restritos_a_distribuidora() -> None:
 
 def test_auto_de_infracao_traz_valor_inicial_e_valor_apos_recursos() -> None:
     autos = padronizar_autos_de_infracao(
-        amostras.autos_de_infracao_brutos(), amostras.CNPJ_DA_DISTRIBUIDORA
+        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ
     )
 
     primeiro_auto = autos.iloc[0]
@@ -180,7 +181,7 @@ def test_auto_de_infracao_traz_valor_inicial_e_valor_apos_recursos() -> None:
 
 def test_auto_de_infracao_sem_penalidade_definida_fica_com_valor_ausente() -> None:
     autos = padronizar_autos_de_infracao(
-        amostras.autos_de_infracao_brutos(), amostras.CNPJ_DA_DISTRIBUIDORA
+        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ
     )
 
     segundo_auto = autos.iloc[1]
@@ -222,4 +223,26 @@ def test_limites_sem_nenhuma_linha_da_distribuidora_geram_erro() -> None:
     cnpj_que_nao_esta_no_arquivo = 11111111000111
 
     with pytest.raises(ValueError, match="11111111000111"):
-        padronizar_limites(amostras.limites_brutos(), cnpj_que_nao_esta_no_arquivo)
+        padronizar_limites(amostras.limites_brutos(), (cnpj_que_nao_esta_no_arquivo,))
+
+
+def test_le_do_parquet_as_linhas_de_mais_de_uma_distribuidora(tmp_path: Path) -> None:
+    caminho = tmp_path / "indicadores.parquet"
+    amostras.indicadores_brutos_de_duas_distribuidoras().to_parquet(caminho)
+
+    tabela = ler_parquet_das_distribuidoras(
+        caminho, "NumCNPJ", (amostras.CNPJ_DA_DISTRIBUIDORA, amostras.CNPJ_DE_OUTRA_DISTRIBUIDORA)
+    )
+
+    assert set(tabela["NumCNPJ"]) == {
+        amostras.CNPJ_DA_DISTRIBUIDORA,
+        amostras.CNPJ_DE_OUTRA_DISTRIBUIDORA,
+    }
+
+
+def test_autos_de_infracao_trazem_a_sigla_da_distribuidora() -> None:
+    autos = padronizar_autos_de_infracao(
+        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ
+    )
+
+    assert set(autos["sigla_da_distribuidora"]) == {"COPEL-DIS"}

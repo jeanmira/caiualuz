@@ -11,8 +11,8 @@ from cadealuz.configuracao import Configuracao
 from cadealuz.limpeza.arquivos_da_aneel import ler_csv_da_aneel, ler_data_de_geracao_do_parquet
 from cadealuz.limpeza.clima import ler_medicoes_horarias_do_inmet, resumir_clima_por_dia
 from cadealuz.limpeza.estacoes import EstacaoMeteorologica, ler_identificacao_da_estacao
-from cadealuz.limpeza.indicadores import ler_indicadores_da_distribuidora
-from cadealuz.limpeza.interrupcoes import ler_interrupcoes_da_distribuidora
+from cadealuz.limpeza.indicadores import ler_indicadores_das_distribuidoras
+from cadealuz.limpeza.interrupcoes import ler_interrupcoes_das_distribuidoras
 from cadealuz.limpeza.limites import padronizar_limites
 from cadealuz.limpeza.municipios import (
     ler_nomes_dos_municipios,
@@ -35,13 +35,15 @@ COLUNA_DA_DATA_DE_GERACAO = "DatGeracaoConjuntoDados"
 
 
 @dataclass(frozen=True)
-class TabelasDaDistribuidora:
-    """Tabelas já limpas que valem para toda a distribuidora."""
+class TabelasDasDistribuidoras:
+    """Tabelas já limpas dos conjuntos elétricos que atendem o estado."""
 
     indicadores_anuais: pd.DataFrame
     compensacoes: pd.DataFrame
     autos_de_infracao: pd.DataFrame
     municipios_por_conjunto: dict[int, list[str]]
+    sigla_da_distribuidora_por_conjunto: dict[int, str]
+    conjuntos_do_estado: frozenset[int]
     populacao_por_municipio: dict[str, int]
     nome_por_municipio: dict[str, str]
     data_dos_indicadores: date
@@ -50,7 +52,7 @@ class TabelasDaDistribuidora:
 
 
 @dataclass(frozen=True)
-class InterrupcoesDaDistribuidora:
+class InterrupcoesDasDistribuidoras:
     """Todas as interrupções do período e a data em que a ANEEL gerou os arquivos."""
 
     tabela: pd.DataFrame
@@ -65,29 +67,44 @@ class ClimaDeUmaEstacao:
     clima_diario: pd.DataFrame
 
 
-def ler_tabelas_da_distribuidora(
+def ler_tabelas_das_distribuidoras(
     configuracao: Configuracao, pasta_bruta: Path
-) -> TabelasDaDistribuidora:
-    """Lê indicadores, limites, compensações, autos de infração e dados dos municípios."""
+) -> TabelasDasDistribuidoras:
+    """Lê indicadores, limites, compensações, autos de infração e dados dos municípios.
+
+    Algumas distribuidoras atuam em mais de um estado. Ficam só os conjuntos
+    elétricos que a ANEEL liga a algum município do estado analisado.
+    """
     pasta_da_aneel = pasta_bruta / "aneel"
-    cnpj = configuracao.distribuidora.cnpj_numerico
+    cnpj = configuracao.cnpjs_numericos
+    ligacao_bruta = ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_MUNICIPIOS)
+    ligacao = padronizar_ligacao_entre_conjuntos_e_municipios(ligacao_bruta)
+    conjuntos_do_estado = _listar_conjuntos_do_estado(
+        ligacao, configuracao.abrangencia.sigla_da_unidade_federativa
+    )
 
     indicadores = _ler_e_juntar_indicadores(
         pasta_da_aneel, PADRAO_DOS_ARQUIVOS_DE_INDICADORES, cnpj, configuracao.primeiro_ano
     )
+    indicadores = indicadores[indicadores["codigo_do_conjunto"].isin(conjuntos_do_estado)]
     compensacoes = _ler_e_juntar_indicadores(
         pasta_da_aneel, PADRAO_DOS_ARQUIVOS_DE_COMPENSACOES, cnpj, configuracao.primeiro_ano
     )
+    compensacoes = compensacoes[compensacoes["codigo_do_conjunto"].isin(conjuntos_do_estado)]
     limites = padronizar_limites(ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_LIMITES), cnpj)
-    ligacao_bruta = ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_MUNICIPIOS)
-    ligacao = padronizar_ligacao_entre_conjuntos_e_municipios(ligacao_bruta)
     autos_brutos = ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_AUTOS_DE_INFRACAO)
     arquivo_de_populacao = pasta_bruta / "ibge" / ARQUIVO_DE_POPULACAO
-    return TabelasDaDistribuidora(
+    return TabelasDasDistribuidoras(
         indicadores_anuais=calcular_indicadores_anuais(indicadores, limites),
         compensacoes=compensacoes,
-        autos_de_infracao=padronizar_autos_de_infracao(autos_brutos, cnpj),
+        autos_de_infracao=padronizar_autos_de_infracao(
+            autos_brutos, configuracao.sigla_por_cnpj_numerico
+        ),
         municipios_por_conjunto=_agrupar_municipios_por_conjunto(ligacao),
+        conjuntos_do_estado=conjuntos_do_estado,
+        sigla_da_distribuidora_por_conjunto=_identificar_distribuidora_de_cada_conjunto(
+            indicadores, configuracao.sigla_por_cnpj_numerico
+        ),
         populacao_por_municipio=ler_populacao_dos_municipios(arquivo_de_populacao),
         nome_por_municipio=ler_nomes_dos_municipios(arquivo_de_populacao),
         data_dos_indicadores=indicadores["data_de_geracao"].max(),
@@ -97,9 +114,11 @@ def ler_tabelas_da_distribuidora(
 
 
 def ler_interrupcoes_de_todos_os_anos(
-    configuracao: Configuracao, pasta_bruta: Path
-) -> InterrupcoesDaDistribuidora:
+    configuracao: Configuracao, pasta_bruta: Path, conjuntos_do_estado: frozenset[int]
+) -> InterrupcoesDasDistribuidoras:
     """Lê cada arquivo anual de interrupções uma única vez e junta todos.
+
+    Ficam só as interrupções dos conjuntos elétricos que atendem o estado.
 
     As páginas de todos os municípios são montadas a partir desta tabela; ler
     os arquivos de novo para cada município levaria horas com o estado inteiro.
@@ -109,15 +128,18 @@ def ler_interrupcoes_de_todos_os_anos(
     for arquivo in arquivos:
         registro.info("Lendo %s.", arquivo.name)
         tabelas_anuais.append(
-            ler_interrupcoes_da_distribuidora(arquivo, configuracao.distribuidora.cnpj_numerico)
+            ler_interrupcoes_das_distribuidoras(arquivo, configuracao.cnpjs_numericos)
         )
     # union_categoricals é feito pelo concat só quando as categorias coincidem;
     # como cada ano tem as suas, as colunas voltam a ser categoria depois.
     tabela = pd.concat(tabelas_anuais, ignore_index=True)
     colunas_de_texto = tabela.select_dtypes(include="object").columns
     tabela = tabela.astype(dict.fromkeys(colunas_de_texto, "category"))
-    tabela = tabela[tabela["inicio"].dt.year >= configuracao.primeiro_ano]
-    return InterrupcoesDaDistribuidora(
+    tabela = tabela[
+        (tabela["inicio"].dt.year >= configuracao.primeiro_ano)
+        & tabela["codigo_do_conjunto"].isin(conjuntos_do_estado)
+    ]
+    return InterrupcoesDasDistribuidoras(
         tabela=tabela.reset_index(drop=True),
         data_de_geracao=max(ler_data_de_geracao_do_parquet(arquivo) for arquivo in arquivos),
     )
@@ -166,12 +188,12 @@ def _ler_data_de_geracao_do_csv(tabela_bruta: pd.DataFrame) -> str | None:
 
 
 def _ler_e_juntar_indicadores(
-    pasta: Path, padrao_dos_arquivos: str, cnpj_numerico: int, primeiro_ano: int
+    pasta: Path, padrao_dos_arquivos: str, cnpjs_numericos: tuple[int, ...], primeiro_ano: int
 ) -> pd.DataFrame:
     """Lê todos os arquivos de década que casam com o padrão e junta em uma tabela."""
     arquivos = _listar_arquivos(pasta, padrao_dos_arquivos)
     tabela = pd.concat(
-        [ler_indicadores_da_distribuidora(arquivo, cnpj_numerico) for arquivo in arquivos],
+        [ler_indicadores_das_distribuidoras(arquivo, cnpjs_numericos) for arquivo in arquivos],
         ignore_index=True,
     )
     return tabela[tabela["ano"] >= primeiro_ano]
@@ -191,3 +213,24 @@ def _agrupar_municipios_por_conjunto(ligacao: pd.DataFrame) -> dict[int, list[st
     """Para cada conjunto elétrico, os nomes dos municípios atendidos, em ordem alfabética."""
     nomes_por_conjunto = ligacao.groupby("codigo_do_conjunto")["nome_do_municipio"]
     return {int(codigo): sorted(set(nomes)) for codigo, nomes in nomes_por_conjunto}
+
+
+def _listar_conjuntos_do_estado(ligacao: pd.DataFrame, sigla_do_estado: str) -> frozenset[int]:
+    """Conjuntos elétricos com ao menos um município no estado analisado."""
+    do_estado = ligacao[ligacao["sigla_da_unidade_federativa"] == sigla_do_estado]
+    return frozenset(int(codigo) for codigo in do_estado["codigo_do_conjunto"])
+
+
+def _identificar_distribuidora_de_cada_conjunto(
+    indicadores: pd.DataFrame, sigla_por_cnpj_numerico: dict[int, str]
+) -> dict[int, str]:
+    """Sigla da distribuidora de cada conjunto, pelo registro mais recente dele."""
+    mais_recentes = indicadores.sort_values(["ano", "mes"]).drop_duplicates(
+        "codigo_do_conjunto", keep="last"
+    )
+    return {
+        int(codigo): sigla_por_cnpj_numerico[int(cnpj)]
+        for codigo, cnpj in zip(
+            mais_recentes["codigo_do_conjunto"], mais_recentes["cnpj_da_distribuidora"], strict=True
+        )
+    }
