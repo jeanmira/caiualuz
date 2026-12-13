@@ -37,6 +37,11 @@ Pausa = Callable[[float], None]
 
 
 CODIGO_DE_ENDERECO_INEXISTENTE = 404
+PREFIXO_DE_ENDERECO_SEGURO = "https://"
+# O maior arquivo usado (interrupções de um ano) tem cerca de 0,4 GB. O teto
+# existe para que um servidor com defeito, ou um endereço trocado no catálogo,
+# não encha o disco da máquina que roda a atualização.
+TAMANHO_MAXIMO_DE_UM_DOWNLOAD_EM_BYTES = 2 * 1024**3
 
 
 class ErroDeDownload(RuntimeError):
@@ -165,6 +170,7 @@ def _abrir_resposta(
     sessao: requests.Session, endereco: str, parametros: dict[str, str] | None
 ) -> requests.Response:
     """Abre a resposta sem ler o corpo e separa falhas passageiras de definitivas."""
+    _exigir_endereco_seguro(endereco)
     resposta = sessao.get(
         endereco,
         params=parametros,
@@ -184,11 +190,21 @@ def _abrir_resposta(
     if resposta.status_code == CODIGO_DE_ENDERECO_INEXISTENTE:
         resposta.close()
         raise ArquivoNaoPublicado(f"O servidor não tem o arquivo {endereco}.")
+    # O servidor pode redirecionar; o endereço final também precisa ser seguro.
+    if not resposta.url.startswith(PREFIXO_DE_ENDERECO_SEGURO):
+        resposta.close()
+        raise ErroDeDownload(f"{endereco} redirecionou para um endereço sem https.")
     if not resposta.ok:
         resposta.close()
         # Erros 4xx (endereço errado, acesso negado) não mudam com nova tentativa.
         raise ErroDeDownload(f"O servidor respondeu {resposta.status_code} para {endereco}.")
     return resposta
+
+
+def _exigir_endereco_seguro(endereco: str) -> None:
+    """Recusa endereços sem criptografia, que permitiriam alterar os dados no caminho."""
+    if not endereco.startswith(PREFIXO_DE_ENDERECO_SEGURO):
+        raise ErroDeDownload(f"Só são aceitos endereços https; recebido: {endereco}")
 
 
 def _copia_local_esta_atualizada(destino: Path, resposta: requests.Response) -> bool:
@@ -211,7 +227,14 @@ def _gravar_conteudo(resposta: requests.Response, destino: Path) -> None:
     arquivo_parcial = destino.with_name(destino.name + ".parcial")
     try:
         with arquivo_parcial.open("wb") as arquivo:
+            bytes_gravados = 0
             for bloco in resposta.iter_content(TAMANHO_DO_BLOCO_DE_LEITURA_EM_BYTES):
+                bytes_gravados += len(bloco)
+                if bytes_gravados > TAMANHO_MAXIMO_DE_UM_DOWNLOAD_EM_BYTES:
+                    raise ErroDeDownload(
+                        f"{resposta.url} é maior que o esperado "
+                        f"(mais de {TAMANHO_MAXIMO_DE_UM_DOWNLOAD_EM_BYTES} bytes)."
+                    )
                 arquivo.write(bloco)
         arquivo_parcial.replace(destino)
     except requests.RequestException as falha:

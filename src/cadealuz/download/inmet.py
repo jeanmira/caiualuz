@@ -13,6 +13,9 @@ import requests
 from cadealuz.download.cliente_http import ErroDeDownload, baixar_arquivo
 
 ENDERECO_DOS_DADOS_HISTORICOS = "https://portal.inmet.gov.br/uploads/dadoshistoricos"
+# Um ano de medições horárias de uma estação ocupa menos de 1 MB. O teto evita
+# que um ZIP adulterado, com um arquivo interno gigante, encha o disco.
+TAMANHO_MAXIMO_DO_ARQUIVO_DA_ESTACAO_EM_BYTES = 50 * 1024**2
 
 
 def endereco_do_arquivo_anual(ano: int) -> str:
@@ -57,6 +60,12 @@ def extrair_arquivo_da_estacao(
         nome_dentro_do_arquivo = _encontrar_arquivo_da_estacao(arquivo_anual, codigo_da_estacao)
         if nome_dentro_do_arquivo is None:
             return None
+        tamanho_descompactado = arquivo_anual.getinfo(nome_dentro_do_arquivo).file_size
+        if tamanho_descompactado > TAMANHO_MAXIMO_DO_ARQUIVO_DA_ESTACAO_EM_BYTES:
+            raise ErroDeDownload(
+                f"O arquivo da estação {codigo_da_estacao} em {caminho_do_arquivo_anual.name} "
+                f"é maior que o esperado ({tamanho_descompactado} bytes)."
+            )
         pasta_de_destino.mkdir(parents=True, exist_ok=True)
         destino = pasta_de_destino / f"{codigo_da_estacao}_{ano}.csv"
         # Mesma técnica dos downloads: só o arquivo completo recebe o nome final.
