@@ -162,15 +162,23 @@ def test_le_a_populacao_por_codigo_do_municipio(tmp_path: Path) -> None:
 
 def test_autos_de_infracao_ficam_restritos_a_distribuidora() -> None:
     autos = padronizar_autos_de_infracao(
-        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ
+        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ, ("ANEEL",)
     )
 
     assert autos["numero_do_auto"].tolist() == ["0023/2020-SFE", "0055/2025-SFT"]
 
 
+def test_auto_lavrado_por_agencia_de_outro_estado_fica_de_fora() -> None:
+    autos = padronizar_autos_de_infracao(
+        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ, ("ANEEL",)
+    )
+
+    assert not autos["numero_do_auto"].str.contains("ARSESP").any()
+
+
 def test_auto_de_infracao_traz_valor_inicial_e_valor_apos_recursos() -> None:
     autos = padronizar_autos_de_infracao(
-        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ
+        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ, ("ANEEL",)
     )
 
     primeiro_auto = autos.iloc[0]
@@ -181,7 +189,7 @@ def test_auto_de_infracao_traz_valor_inicial_e_valor_apos_recursos() -> None:
 
 def test_auto_de_infracao_sem_penalidade_definida_fica_com_valor_ausente() -> None:
     autos = padronizar_autos_de_infracao(
-        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ
+        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ, ("ANEEL",)
     )
 
     segundo_auto = autos.iloc[1]
@@ -242,7 +250,7 @@ def test_le_do_parquet_as_linhas_de_mais_de_uma_distribuidora(tmp_path: Path) ->
 
 def test_autos_de_infracao_trazem_a_sigla_da_distribuidora() -> None:
     autos = padronizar_autos_de_infracao(
-        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ
+        amostras.autos_de_infracao_brutos(), amostras.SIGLA_POR_CNPJ, ("ANEEL",)
     )
 
     assert set(autos["sigla_da_distribuidora"]) == {"COPEL-DIS"}

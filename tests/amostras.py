@@ -271,16 +271,27 @@ def gravar_arquivo_do_inmet(
 
 def autos_de_infracao_brutos() -> pd.DataFrame:
     colunas = {
-        "DatGeracaoConjuntoDados": ["2026-12-01"] * 3,
-        "NumAutoInfracao": ["0023/2020-SFE", "0055/2025-SFT", "0001/2024-X"],
-        "DatLavraturaAutoInfracao": ["2020-06-09", "2025-05-28", "2024-04-04"],
-        "NomNaturezaFiscalizacao": ["Indicadores de Continuidade"] * 3,
-        "NumCPFCNPJAgenteFiscalizado": ["04368898000106", "04368898000106", "04370282000170"],
-        "DscTipoPenalidade": [" Multa", "", "Multa"],
-        "VlrPenalidade": ["1911211,81", "", "10,00"],
-        "VlrMultaAposJuizo": ["1911211,81", "", ""],
-        "VlrMultaAposDiretoria": ["1500000,00", "", ""],
-        "DscEnquadramentoAI": [" Multa do Grupo III Art. 6º", "", ""],
+        "DatGeracaoConjuntoDados": ["2026-12-01"] * 4,
+        "SigAgenteFiscalizador": ["ANEEL", "ANEEL", "ANEEL", "ARSESP"],
+        "NumAutoInfracao": [
+            "0023/2020-SFE",
+            "0055/2025-SFT",
+            "0001/2024-X",
+            "0002/2019-ARSESP-SFE",
+        ],
+        "DatLavraturaAutoInfracao": ["2020-06-09", "2025-05-28", "2024-04-04", "2019-03-13"],
+        "NomNaturezaFiscalizacao": ["Indicadores de Continuidade"] * 4,
+        "NumCPFCNPJAgenteFiscalizado": [
+            "04368898000106",
+            "04368898000106",
+            "04370282000170",
+            "04368898000106",
+        ],
+        "DscTipoPenalidade": [" Multa", "", "Multa", "Multa"],
+        "VlrPenalidade": ["1911211,81", "", "10,00", "5,00"],
+        "VlrMultaAposJuizo": ["1911211,81", "", "", ""],
+        "VlrMultaAposDiretoria": ["1500000,00", "", "", ""],
+        "DscEnquadramentoAI": [" Multa do Grupo III Art. 6º", "", "", ""],
     }
     return pd.DataFrame(colunas)
 
