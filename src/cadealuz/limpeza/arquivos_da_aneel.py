@@ -81,3 +81,15 @@ def listar_colunas_do_parquet(caminho: Path) -> list[str]:
 def _entre_aspas(nome_da_coluna: str) -> str:
     """Escreve o nome de coluna como identificador SQL, escapando aspas internas."""
     return '"' + nome_da_coluna.replace('"', '""') + '"'
+
+
+def ler_data_de_geracao_do_parquet(caminho: Path) -> str:
+    """Devolve a data (``AAAA-MM-DD``) em que a ANEEL gerou o arquivo.
+
+    Todos os arquivos trazem essa data na coluna ``DatGeracaoConjuntoDados``;
+    é ela que o site mostra como "atualizado em".
+    """
+    consulta = "SELECT max(CAST(DatGeracaoConjuntoDados AS VARCHAR)) FROM read_parquet($caminho)"
+    with duckdb.connect() as conexao:
+        data_de_geracao = conexao.execute(consulta, {"caminho": str(caminho)}).fetchone()[0]
+    return str(data_de_geracao)[: len("AAAA-MM-DD")]

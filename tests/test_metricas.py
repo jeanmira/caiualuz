@@ -14,7 +14,7 @@ from cadealuz.juncao.classificacao_do_dia import (
 from cadealuz.limpeza.indicadores import padronizar_indicadores
 from cadealuz.limpeza.interrupcoes import padronizar_interrupcoes
 from cadealuz.limpeza.limites import padronizar_limites
-from cadealuz.metricas.clima import resumir_por_tipo_de_dia
+from cadealuz.metricas.clima import listar_dias_com_mais_interrupcoes, resumir_por_tipo_de_dia
 from cadealuz.metricas.compensacoes import somar_compensacoes_por_ano
 from cadealuz.metricas.indicadores_anuais import calcular_indicadores_anuais
 from cadealuz.metricas.interrupcoes import (
@@ -23,7 +23,11 @@ from cadealuz.metricas.interrupcoes import (
     distribuir_por_faixa_de_duracao,
     resumir_interrupcoes_por_ano,
 )
-from cadealuz.metricas.ranking import montar_ranking, ultimo_ano_completo
+from cadealuz.metricas.ranking import (
+    contar_conjuntos_acima_do_limite_por_ano,
+    montar_ranking,
+    ultimo_ano_completo,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -243,3 +247,55 @@ def test_compensacoes_por_tensao_nao_entram_na_soma_de_continuidade() -> None:
     resumo = somar_compensacoes_por_ano(tabela).iloc[0]
 
     assert resumo["valor_pago_em_reais"] == pytest.approx(100.0)
+
+
+def test_conta_por_ano_os_conjuntos_acima_do_limite() -> None:
+    tabela = pd.DataFrame(
+        {
+            "codigo_do_conjunto": [10, 20, 30, 10],
+            "ano": [2024, 2024, 2024, 2025],
+            "razao_de_dec": [1.2, 0.8, None, 1.0],
+            "razao_de_fec": [0.5, 1.1, None, 0.9],
+            "ano_completo": [True, True, True, False],
+        }
+    )
+
+    contagem = contar_conjuntos_acima_do_limite_por_ano(tabela).to_dict("records")
+
+    assert contagem == [
+        {
+            "ano": 2024,
+            "conjuntos_com_limite": 2,
+            "acima_do_limite_de_dec": 1,
+            "acima_do_limite_de_fec": 1,
+            "ano_completo": True,
+        },
+        {
+            "ano": 2025,
+            "conjuntos_com_limite": 1,
+            "acima_do_limite_de_dec": 0,
+            "acima_do_limite_de_fec": 0,
+            "ano_completo": False,
+        },
+    ]
+
+
+def test_lista_os_dias_com_mais_interrupcoes_nao_programadas(
+    interrupcoes: pd.DataFrame,
+) -> None:
+    dias = dias_classificados().assign(
+        chuva_em_milimetros=[60.0, 0.0, 0.0],
+        rajada_maxima_em_quilometros_por_hora=[70.0, 10.0, 12.0],
+    )
+
+    dias_em_destaque = listar_dias_com_mais_interrupcoes(interrupcoes, dias, quantidade_de_dias=1)
+
+    assert dias_em_destaque.to_dict("records") == [
+        {
+            "data": date(2024, 3, 10),
+            "tipo_de_dia": CLIMA_SEVERO,
+            "interrupcoes": 1,
+            "chuva_em_milimetros": 60.0,
+            "rajada_maxima_em_quilometros_por_hora": 70.0,
+        }
+    ]

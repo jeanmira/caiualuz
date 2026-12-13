@@ -46,3 +46,33 @@ def resumir_por_tipo_de_dia(
         resumo["unidades_consumidoras_atingidas"] / dias_ou_ausente
     ).fillna(0.0)
     return resumo.rename_axis("tipo_de_dia").reset_index()
+
+
+def listar_dias_com_mais_interrupcoes(
+    interrupcoes: pd.DataFrame, dias_classificados: pd.DataFrame, quantidade_de_dias: int = 10
+) -> pd.DataFrame:
+    """Devolve os dias com mais interrupções não programadas iniciadas, com o clima medido.
+
+    Serve para o leitor conferir casos concretos: a data, o tipo de dia, a
+    chuva e a rajada registradas pela estação.
+    """
+    nao_programadas = interrupcoes[interrupcoes["entra_na_contagem"] & ~interrupcoes["programada"]]
+    interrupcoes_por_data = (
+        nao_programadas.groupby(nao_programadas["inicio"].dt.date).size().rename("interrupcoes")
+    )
+    dias_com_contagem = dias_classificados.merge(
+        interrupcoes_por_data, left_on="data", right_index=True, how="inner"
+    )
+    return (
+        dias_com_contagem.sort_values(["interrupcoes", "data"], ascending=[False, True])
+        .head(quantidade_de_dias)[
+            [
+                "data",
+                "tipo_de_dia",
+                "interrupcoes",
+                "chuva_em_milimetros",
+                "rajada_maxima_em_quilometros_por_hora",
+            ]
+        ]
+        .reset_index(drop=True)
+    )

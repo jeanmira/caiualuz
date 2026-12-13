@@ -42,7 +42,7 @@ def test_registros_trocam_valor_ausente_por_nulo_e_data_por_texto() -> None:
 def test_registros_arredondam_numeros_para_quatro_casas() -> None:
     registros = converter_tabela_em_registros(pd.DataFrame({"razao": [1 / 3]}))
 
-    assert registros == [{"razao": 0.3333]}
+    assert registros == [{"razao": 0.3333}]
 
 
 @pytest.mark.unit
