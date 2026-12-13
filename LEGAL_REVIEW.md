@@ -11,6 +11,29 @@ Convenção: **verificado** significa que o texto da lei, da decisão ou da pág
 foi lido na fonte indicada em 13/12/2026; **não verificado** significa que não
 foi possível ler a fonte primária.
 
+## Atualização de 13/12/2026 (segunda rodada)
+
+- **Autos de infração:** a tabela agora traz só os autos lavrados pela ANEEL
+  (coluna `SigAgenteFiscalizador`) contra as distribuidoras que atuam somente no
+  Paraná (Copel Distribuição, Cocel e Pacto Energia PR). Saíram os cinco autos
+  da agência de São Paulo e, por cautela, todos os autos da Energisa
+  Sul-Sudeste e da CPFL Santa Cruz, porque o arquivo não informa o estado de
+  cada auto. A mudança está no registro de correções do site.
+- **ODbL:** os dados derivados da ANEEL (`data/processed/` e os arquivos de
+  dados do site) ficam sob ODbL 1.0 ([LICENSE-DATA.md](LICENSE-DATA.md)); o
+  código segue sob PolyForm Noncommercial. Todo gráfico com dados da ANEEL e
+  o rodapé de todas as páginas trazem "Contém dados da ANEEL, disponibilizados
+  sob a licença ODbL 1.0" (o verificador do site recusa figura sem o aviso). Os
+  rascunhos de venda dizem que se vende o relatório pronto, não a base.
+- **INMET:** a condição de uso foi confirmada e citada literalmente: "o uso e
+  aplicação desses dados é de responsabilidade do usuário" (notícia de
+  26/06/2024,
+  https://portal.inmet.gov.br/noticias/saiba-como-acessar-os-dados-meteorol%C3%B3gicos-dispon%C3%ADveis-no-site-do-inmet).
+- **Contato:** mantidas as issues do GitHub e o prazo de 10 dias úteis; há um
+  campo `EMAIL_DE_CONTATO` em `site/src/configuracao_do_site.ts`, vazio, que
+  aparece na política de correções quando preenchido.
+- **Push autorizado e feito** depois dos testes (hash no STATUS.md).
+
 ## 1. Resumo executivo
 
 - **Risco geral: baixo**, desde que o site continue descritivo. O conteúdo é
@@ -41,13 +64,14 @@ foi possível ler a fonte primária.
 
 | # | Risco | Gravidade | Base legal | Medida tomada | Pendência |
 |---|---|---|---|---|---|
-| 1 | Número errado atribuído às distribuidoras ("167 conjuntos acima do limite") | Alta | CC, arts. 186, 187 e 927; Súmula 227/STJ (dano moral de pessoa jurídica) | Corrigido para "35 dos 167"; registrado na página de correções | Push da correção (decisão do autor) |
+| 1 | Número errado atribuído às distribuidoras ("167 conjuntos acima do limite") | Alta | CC, arts. 186, 187 e 927; Súmula 227/STJ (dano moral de pessoa jurídica) | Corrigido para "35 dos 167"; registrado na página de correções; enviado ao GitHub | Nenhuma |
 | 2 | Atribuição a empresa errada do mesmo grupo (Copel Distribuição x Copel GeT x holding) | Média | CC, arts. 186 e 927 | Cada distribuidora identificada pelo CNPJ dos arquivos da ANEEL; texto diz que os números não são de outras empresas do grupo | Nenhuma |
-| 3 | Autos de infração lidos como condenação definitiva | Média | CF, art. 5º, LV (contraditório no processo administrativo); CC, art. 187 | Texto explica que o auto abre processo com defesa e recurso e não é decisão final | Decidir se mantém os autos lavrados pela ARSESP (fatos em SP) — seção 7 |
+| 3 | Autos de infração lidos como condenação definitiva ou atribuídos ao Paraná sem ser | Média | CF, art. 5º, LV (contraditório no processo administrativo); CC, arts. 186 e 187 | Texto explica que o auto abre processo com defesa e recurso; só autos da ANEEL contra distribuidoras que atuam somente no Paraná; mudança registrada | Nenhuma |
 | 4 | Leitura causal da comparação clima severo x tempo bom ("a distribuidora falha em tempo bom") | Média | CC, art. 187 (abuso no exercício da liberdade de expressão) | Os textos já dizem que a comparação é descritiva e não permite concluir a causa; README e termos reforçam | Nenhuma |
 | 5 | Uso da marca das distribuidoras | Baixa | Lei 9.279/1996, art. 132, IV | Só uso nominativo; sem logotipo, cores ou fontes de marca; nenhuma marca no nome, domínio, títulos ou SEO | Nenhuma |
 | 6 | Cópia de textos da ANEEL (gov.br sob CC BY-ND 3.0) | Baixa | Lei 9.610/1998, art. 29; licença CC BY-ND | Textos do site escritos pelo projeto; regra registrada na metodologia | Nenhuma |
-| 7 | Uso de dados sem licença declarada (BDGD, INMET, IBGE) | Baixa | Decreto 8.777/2016, arts. 3º, IV, e 4º; Lei 12.527/2011 | Crédito à fonte em cada gráfico e na metodologia; situação de cada fonte registrada | Conferir os termos do IBGE (acesso bloqueado) |
+| 7 | Uso de dados sem licença declarada (BDGD, INMET, IBGE) | Baixa | Decreto 8.777/2016, arts. 3º, IV, e 4º; Lei 12.527/2011 | Crédito à fonte em cada gráfico e na metodologia; condição de uso do INMET citada com link | Conferir os termos do IBGE (acesso bloqueado) |
+| 7a | Descumprir a ODbL: banco derivado sem a mesma licença, obra sem aviso ou venda da base | Média | ODbL 1.0, seções 4.2, 4.3, 4.4 e 4.5; Lei 9.610/1998, art. 29 | LICENSE-DATA.md com ODbL 1.0 e crédito à ANEEL; aviso em todo gráfico e página; termos de venda vendem só o relatório pronto | Advogado confirmar (seção 9, item 9) |
 | 8 | Tratamento de dados pessoais | Baixa hoje | Lei 13.709/2018 | Sem coleta; política de privacidade publicada; anexo pronto para vendas | Revisar o anexo antes de vender |
 | 9 | Venda de relatórios sem informações obrigatórias | Alta, quando houver venda | CDC, arts. 6º, III, 31 e 49; Decreto 7.962/2013, art. 2º | Rascunhos de termos e oferta com escopo, limites, arrependimento e foro | Advogado e contador antes de vender |
 | 10 | Pedido de direito de resposta | Baixa | Lei 13.188/2015, arts. 2º e 3º | Política de correções oferece publicar a manifestação com o mesmo destaque | Nenhuma |
@@ -170,20 +194,13 @@ https://www.gov.br/anpd/pt-br/documentos-e-publicacoes/regulamentacoes-da-anpd/r
 
 ## 7. Decisões que dependem de você (não fiz)
 
-1. **Push das correções.** A correção do erro "167 conjuntos" e os demais
-   ajustes estão em commits locais. Enquanto não houver push, o erro continua
-   no histórico público do GitHub (no código, não em site publicado).
-2. **Autos de infração da ARSESP.** Cinco dos doze autos da tabela foram
-   lavrados pela agência reguladora de São Paulo contra a CPFL e a Energisa,
-   provavelmente por fatos em São Paulo. Hoje ficam na tabela com aviso. A
-   alternativa mais conservadora é mostrar só os autos da ANEEL ou separar os
-   de outros estados. É uma mudança de análise; não fiz.
-3. **Prazo de resposta de 10 dias úteis.** Coloquei esse prazo na política de
-   correções e no README. É um compromisso seu: ajuste se não for realista
-   (`PRAZO_DE_RESPOSTA_EM_DIAS_UTEIS` em `site/src/configuracao_do_site.ts`).
-4. **Canal de contato.** Usei as issues do GitHub, que são públicas e exigem
-   conta. Uma empresa pode preferir notificar por e-mail ou correspondência. Um
-   e-mail do projeto exigiria criar conta (condição de parada).
+Resolvidas na segunda rodada: push autorizado e feito; autos de outros
+estados retirados; prazo de 10 dias úteis mantido; issues do GitHub mantidas,
+com campo de e-mail configurável e ainda vazio.
+
+1. **E-mail de contato.** Quando criar um e-mail para o projeto, preencha
+   `EMAIL_DE_CONTATO` em `site/src/configuracao_do_site.ts`. Uma empresa pode
+   preferir notificar por e-mail ou correspondência.
 
 ## 8. Pesquisa
 
@@ -256,3 +273,10 @@ II, "a"; Lei 12.965/2014, arts. 15 e 19.
 6. A página "Seus direitos", que resume regras da ANEEL para consumidores.
 7. Uma busca de marca no INPI antes de vender sob o nome "Caiu a Luz".
 8. A redação final da tese dos Temas 987 e 533, que não consegui ler.
+9. **ODbL.** (a) Se publicar `data/processed/` e os arquivos de dados do site
+   sob ODbL 1.0 cumpre a obrigação de compartilhar o banco de dados derivado
+   (seção 4.4), inclusive quanto aos dados de outras fontes que estão nos
+   mesmos arquivos (BDGD, INMET, IBGE). (b) Se a venda de relatórios em PDF
+   como obra produzida (seção 4.5), com o aviso e com os dados livres no
+   repositório, é compatível com a ODbL, e se os relatórios precisam apontar
+   para uma versão do banco de dados usada em cada um.
