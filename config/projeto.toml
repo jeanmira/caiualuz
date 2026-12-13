@@ -7,10 +7,24 @@
 sigla = "COPEL-DIS"
 cnpj = "04368898000106"
 
+[abrangencia]
+# Todos os municípios deste estado com unidades consumidoras da distribuidora
+# ganham uma página. Os dois primeiros dígitos do código de município do IBGE
+# são o código do estado.
+sigla_da_unidade_federativa = "PR"
+codigo_ibge_da_unidade_federativa = "41"
+
 [periodo]
 # Primeiro ano analisado. Os arquivos de indicadores da ANEEL são publicados
 # por década (2020-2029), por isso o início em 2020.
 primeiro_ano = 2020
+
+[conjuntos_por_municipio]
+# A ANEEL apura DEC e FEC por conjunto elétrico, e um município pode ser
+# atendido por vários. A página de cada município usa os conjuntos com mais
+# interrupções registradas nele, do maior para o menor, até somarem esta
+# parcela do total. Com 0.8, Toledo fica com os conjuntos Concordia e Toledo.
+parcela_minima_das_interrupcoes = 0.8
 
 [clima]
 # Um dia é classificado como "clima severo" quando a rajada máxima OU a chuva
@@ -22,17 +36,21 @@ limiar_de_chuva_em_milimetros_por_dia = 50.0
 # para não chamar de "tempo bom" um dia em que a estação estava fora do ar.
 minimo_de_horas_medidas_por_dia = 18
 
-[[municipios]]
-nome = "Toledo"
-sigla_da_unidade_federativa = "PR"
-endereco_da_pagina = "toledo"
-codigo_ibge = "4127700"
-# Conjuntos elétricos que concentram as interrupções registradas no município
-# (86% em 2026). Os dois também atendem trechos de municípios vizinhos.
-conjuntos_principais = [15928, 15968]
+[estacoes_meteorologicas]
+# Cada município usa a estação automática do INMET mais próxima do seu centro.
+# Nos dias em que ela não mediu o mínimo de horas, vale a próxima da lista.
+quantidade_maxima_por_municipio = 3
+# Estações mais distantes que isto não entram como alternativa: o tempo lá já
+# diz pouco sobre o município. A mais próxima entra sempre, a qualquer distância.
+distancia_maxima_em_quilometros = 100.0
 
-[municipios.estacao_meteorologica]
-# Não existe estação automática do INMET dentro de Toledo; esta é a mais próxima.
-codigo_inmet = "A820"
-nome = "Marechal Cândido Rondon"
-distancia_em_quilometros = 35
+# Para fixar à mão as estações de um município, na ordem de preferência,
+# acrescente uma linha com o código IBGE do município. Exemplo:
+#   "4127700" = ["A820", "A825"]
+[estacoes_meteorologicas.definidas_por_municipio]
+
+[analise_de_sensibilidade]
+# A separação entre clima severo e tempo bom é refeita com todas as
+# combinações destes limiares, para mostrar se a conclusão depende da escolha.
+limiares_de_chuva_em_milimetros_por_dia = [30.0, 40.0, 50.0]
+limiares_de_rajada_em_quilometros_por_hora = [50.0, 60.0, 70.0]

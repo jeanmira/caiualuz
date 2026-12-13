@@ -1,8 +1,9 @@
 """Leitura e validação do arquivo de configuração do projeto.
 
 O arquivo ``config/projeto.toml`` reúne as escolhas do projeto: qual
-distribuidora analisar, quais municípios têm página e quais limiares definem um
-dia de clima severo. Este módulo transforma o arquivo em objetos imutáveis e
+distribuidora e qual estado analisar, como escolher os conjuntos elétricos e as
+estações meteorológicas de cada município e quais limiares definem um dia de
+clima severo. Este módulo transforma o arquivo em objetos imutáveis e
 recusa valores sem sentido logo no início, para que um erro de digitação não
 vire um número errado no site.
 """
@@ -10,6 +11,7 @@ vire um número errado no site.
 import math
 import re
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -17,9 +19,7 @@ from typing import Any
 QUANTIDADE_DE_DIGITOS_DO_CNPJ = 14
 HORAS_EM_UM_DIA = 24
 FORMATO_DO_CODIGO_IBGE_DE_MUNICIPIO = re.compile(r"\d{7}")
-# O endereço vira nome de pasta e trecho de URL: só letras minúsculas,
-# números e hífen, para não permitir barras nem "..".
-FORMATO_DO_ENDERECO_DA_PAGINA = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+FORMATO_DO_CODIGO_IBGE_DE_ESTADO = re.compile(r"\d{2}")
 
 
 @dataclass(frozen=True)
@@ -49,24 +49,36 @@ class LimiaresDeClima:
 
 
 @dataclass(frozen=True)
-class EstacaoMeteorologica:
-    """Estação automática do INMET usada para descrever o clima de um município."""
+class Abrangencia:
+    """Estado cujos municípios ganham página."""
 
-    codigo_inmet: str
-    nome: str
-    distancia_em_quilometros: float
+    sigla_da_unidade_federativa: str
+    codigo_ibge_da_unidade_federativa: str
 
 
 @dataclass(frozen=True)
-class Municipio:
-    """Município que recebe uma página no site."""
+class EscolhaDeConjuntos:
+    """Regra que define quais conjuntos elétricos representam cada município."""
 
-    nome: str
-    sigla_da_unidade_federativa: str
-    endereco_da_pagina: str
-    codigo_ibge: str
-    conjuntos_principais: tuple[int, ...]
-    estacao_meteorologica: EstacaoMeteorologica
+    parcela_minima_das_interrupcoes: float
+
+
+@dataclass(frozen=True)
+class EscolhaDeEstacoes:
+    """Regra que define quais estações meteorológicas valem para cada município."""
+
+    quantidade_maxima_por_municipio: int
+    distancia_maxima_em_quilometros: float
+    # Código IBGE do município -> códigos das estações, na ordem de preferência.
+    definidas_por_municipio: Mapping[str, tuple[str, ...]]
+
+
+@dataclass(frozen=True)
+class AnaliseDeSensibilidade:
+    """Limiares alternativos com que a separação por clima é refeita."""
+
+    limiares_de_chuva_em_milimetros_por_dia: tuple[float, ...]
+    limiares_de_rajada_em_quilometros_por_hora: tuple[float, ...]
 
 
 @dataclass(frozen=True)
@@ -74,9 +86,12 @@ class Configuracao:
     """Todas as escolhas do projeto lidas do arquivo de configuração."""
 
     distribuidora: Distribuidora
+    abrangencia: Abrangencia
     primeiro_ano: int
     limiares_de_clima: LimiaresDeClima
-    municipios: tuple[Municipio, ...]
+    escolha_de_conjuntos: EscolhaDeConjuntos
+    escolha_de_estacoes: EscolhaDeEstacoes
+    analise_de_sensibilidade: AnaliseDeSensibilidade
 
 
 def carregar_configuracao(caminho_do_arquivo: Path) -> Configuracao:
@@ -94,13 +109,17 @@ def carregar_configuracao(caminho_do_arquivo: Path) -> Configuracao:
             distribuidora=_montar_distribuidora(conteudo["distribuidora"]),
             primeiro_ano=int(conteudo["periodo"]["primeiro_ano"]),
             limiares_de_clima=_montar_limiares_de_clima(conteudo["clima"]),
-            municipios=tuple(_montar_municipio(dados) for dados in conteudo["municipios"]),
+            abrangencia=_montar_abrangencia(conteudo["abrangencia"]),
+            escolha_de_conjuntos=_montar_escolha_de_conjuntos(conteudo["conjuntos_por_municipio"]),
+            escolha_de_estacoes=_montar_escolha_de_estacoes(conteudo["estacoes_meteorologicas"]),
+            analise_de_sensibilidade=_montar_analise_de_sensibilidade(
+                conteudo["analise_de_sensibilidade"]
+            ),
         )
     except KeyError as campo_ausente:
         raise ValueError(
             f"Falta o campo {campo_ausente.args[0]!r} em {caminho_do_arquivo.name}."
         ) from campo_ausente
-    _validar_enderecos_de_pagina_unicos(configuracao.municipios)
     return configuracao
 
 
@@ -138,42 +157,73 @@ def _montar_limiares_de_clima(dados: dict[str, Any]) -> LimiaresDeClima:
     return limiares
 
 
-def _montar_municipio(dados: dict[str, Any]) -> Municipio:
-    if not isinstance(dados["conjuntos_principais"], list) or not dados["conjuntos_principais"]:
-        raise ValueError(
-            f"O município {dados['nome']!r} precisa de uma lista com ao menos um código "
-            "em conjuntos_principais."
-        )
-    conjuntos_principais = tuple(int(codigo) for codigo in dados["conjuntos_principais"])
-    _validar_formato(
-        "endereco_da_pagina", str(dados["endereco_da_pagina"]), FORMATO_DO_ENDERECO_DA_PAGINA
-    )
-    _validar_formato("codigo_ibge", str(dados["codigo_ibge"]), FORMATO_DO_CODIGO_IBGE_DE_MUNICIPIO)
-    return Municipio(
-        nome=str(dados["nome"]),
+def _montar_abrangencia(dados: dict[str, Any]) -> Abrangencia:
+    codigo = str(dados["codigo_ibge_da_unidade_federativa"])
+    _validar_formato("codigo_ibge_da_unidade_federativa", codigo, FORMATO_DO_CODIGO_IBGE_DE_ESTADO)
+    return Abrangencia(
         sigla_da_unidade_federativa=str(dados["sigla_da_unidade_federativa"]),
-        endereco_da_pagina=str(dados["endereco_da_pagina"]),
-        codigo_ibge=str(dados["codigo_ibge"]),
-        conjuntos_principais=conjuntos_principais,
-        estacao_meteorologica=_montar_estacao_meteorologica(dados["estacao_meteorologica"]),
+        codigo_ibge_da_unidade_federativa=codigo,
     )
+
+
+def _montar_escolha_de_conjuntos(dados: dict[str, Any]) -> EscolhaDeConjuntos:
+    parcela = float(dados["parcela_minima_das_interrupcoes"])
+    if not 0 < parcela <= 1:
+        raise ValueError("parcela_minima_das_interrupcoes deve ser maior que 0 e no máximo 1.")
+    return EscolhaDeConjuntos(parcela_minima_das_interrupcoes=parcela)
+
+
+def _montar_escolha_de_estacoes(dados: dict[str, Any]) -> EscolhaDeEstacoes:
+    quantidade_maxima = int(dados["quantidade_maxima_por_municipio"])
+    distancia_maxima = float(dados["distancia_maxima_em_quilometros"])
+    if quantidade_maxima < 1:
+        raise ValueError("quantidade_maxima_por_municipio deve ser pelo menos 1.")
+    if not (math.isfinite(distancia_maxima) and distancia_maxima > 0):
+        raise ValueError("distancia_maxima_em_quilometros deve ser um número maior que zero.")
+    return EscolhaDeEstacoes(
+        quantidade_maxima_por_municipio=quantidade_maxima,
+        distancia_maxima_em_quilometros=distancia_maxima,
+        definidas_por_municipio=_montar_estacoes_definidas(
+            dados.get("definidas_por_municipio", {})
+        ),
+    )
+
+
+def _montar_estacoes_definidas(dados: dict[str, Any]) -> dict[str, tuple[str, ...]]:
+    estacoes_definidas = {}
+    for codigo_ibge, codigos_das_estacoes in dados.items():
+        codigo_valido = FORMATO_DO_CODIGO_IBGE_DE_MUNICIPIO.fullmatch(codigo_ibge)
+        lista_valida = isinstance(codigos_das_estacoes, list) and codigos_das_estacoes
+        if not (codigo_valido and lista_valida):
+            raise ValueError(
+                "Em definidas_por_municipio, cada linha deve ter um código IBGE de 7 dígitos "
+                f"e uma lista de estações; linha recebida: {codigo_ibge!r}."
+            )
+        estacoes_definidas[codigo_ibge] = tuple(str(codigo) for codigo in codigos_das_estacoes)
+    return estacoes_definidas
+
+
+def _montar_analise_de_sensibilidade(dados: dict[str, Any]) -> AnaliseDeSensibilidade:
+    analise = AnaliseDeSensibilidade(
+        limiares_de_chuva_em_milimetros_por_dia=_converter_em_limiares(
+            dados["limiares_de_chuva_em_milimetros_por_dia"]
+        ),
+        limiares_de_rajada_em_quilometros_por_hora=_converter_em_limiares(
+            dados["limiares_de_rajada_em_quilometros_por_hora"]
+        ),
+    )
+    return analise
+
+
+def _converter_em_limiares(valores: Any) -> tuple[float, ...]:
+    limiares_validos = isinstance(valores, list) and valores
+    if not limiares_validos or any(not (float(valor) > 0) for valor in valores):
+        raise ValueError(
+            "Em analise_de_sensibilidade, cada lista precisa de ao menos um limiar maior que zero."
+        )
+    return tuple(float(valor) for valor in valores)
 
 
 def _validar_formato(nome_do_campo: str, valor: str, formato: re.Pattern[str]) -> None:
     if not formato.fullmatch(valor):
         raise ValueError(f"Valor inválido para {nome_do_campo}: {valor!r}.")
-
-
-def _montar_estacao_meteorologica(dados: dict[str, Any]) -> EstacaoMeteorologica:
-    return EstacaoMeteorologica(
-        codigo_inmet=str(dados["codigo_inmet"]),
-        nome=str(dados["nome"]),
-        distancia_em_quilometros=float(dados["distancia_em_quilometros"]),
-    )
-
-
-def _validar_enderecos_de_pagina_unicos(municipios: tuple[Municipio, ...]) -> None:
-    """Impede que duas páginas de município sejam geradas no mesmo endereço."""
-    enderecos = [municipio.endereco_da_pagina for municipio in municipios]
-    if len(enderecos) != len(set(enderecos)):
-        raise ValueError("Cada município precisa de um endereco_da_pagina diferente.")

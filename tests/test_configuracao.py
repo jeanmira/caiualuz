@@ -13,25 +13,31 @@ CONFIGURACAO_VALIDA = """
 sigla = "COPEL-DIS"
 cnpj = "04368898000106"
 
+[abrangencia]
+sigla_da_unidade_federativa = "PR"
+codigo_ibge_da_unidade_federativa = "41"
+
 [periodo]
 primeiro_ano = 2020
+
+[conjuntos_por_municipio]
+parcela_minima_das_interrupcoes = 0.8
 
 [clima]
 limiar_de_rajada_em_quilometros_por_hora = 60.0
 limiar_de_chuva_em_milimetros_por_dia = 50.0
 minimo_de_horas_medidas_por_dia = 18
 
-[[municipios]]
-nome = "Toledo"
-sigla_da_unidade_federativa = "PR"
-endereco_da_pagina = "toledo"
-codigo_ibge = "4127700"
-conjuntos_principais = [15928, 15968]
+[estacoes_meteorologicas]
+quantidade_maxima_por_municipio = 3
+distancia_maxima_em_quilometros = 100.0
 
-[municipios.estacao_meteorologica]
-codigo_inmet = "A820"
-nome = "Marechal Cândido Rondon"
-distancia_em_quilometros = 35
+[estacoes_meteorologicas.definidas_por_municipio]
+"4127700" = ["A820", "A825"]
+
+[analise_de_sensibilidade]
+limiares_de_chuva_em_milimetros_por_dia = [30.0, 40.0, 50.0]
+limiares_de_rajada_em_quilometros_por_hora = [50.0, 60.0, 70.0]
 """
 
 
@@ -46,10 +52,25 @@ def test_carrega_o_arquivo_versionado_no_repositorio(
 ) -> None:
     configuracao = carregar_configuracao(caminho_da_configuracao_do_projeto)
 
-    toledo = configuracao.municipios[0]
-    assert toledo.nome == "Toledo"
-    assert toledo.conjuntos_principais == (15928, 15968)
-    assert toledo.estacao_meteorologica.codigo_inmet == "A820"
+    assert configuracao.distribuidora.sigla == "COPEL-DIS"
+    assert configuracao.abrangencia.codigo_ibge_da_unidade_federativa == "41"
+    assert configuracao.escolha_de_conjuntos.parcela_minima_das_interrupcoes == 0.8
+    assert configuracao.escolha_de_estacoes.quantidade_maxima_por_municipio == 3
+
+
+def test_le_as_estacoes_definidas_a_mao_para_um_municipio(tmp_path: Path) -> None:
+    configuracao = carregar_configuracao(gravar_configuracao(tmp_path, CONFIGURACAO_VALIDA))
+
+    estacoes_definidas = configuracao.escolha_de_estacoes.definidas_por_municipio
+    assert estacoes_definidas == {"4127700": ("A820", "A825")}
+
+
+def test_le_os_limiares_da_analise_de_sensibilidade(tmp_path: Path) -> None:
+    configuracao = carregar_configuracao(gravar_configuracao(tmp_path, CONFIGURACAO_VALIDA))
+
+    sensibilidade = configuracao.analise_de_sensibilidade
+    assert sensibilidade.limiares_de_chuva_em_milimetros_por_dia == (30.0, 40.0, 50.0)
+    assert sensibilidade.limiares_de_rajada_em_quilometros_por_hora == (50.0, 60.0, 70.0)
 
 
 def test_le_os_limiares_de_clima(tmp_path: Path) -> None:
@@ -89,22 +110,6 @@ def test_recusa_limiar_de_clima_negativo(tmp_path: Path) -> None:
         carregar_configuracao(caminho)
 
 
-def test_recusa_dois_municipios_com_o_mesmo_endereco_de_pagina(tmp_path: Path) -> None:
-    bloco_do_municipio = CONFIGURACAO_VALIDA[CONFIGURACAO_VALIDA.index("[[municipios]]") :]
-    caminho = gravar_configuracao(tmp_path, CONFIGURACAO_VALIDA + bloco_do_municipio)
-
-    with pytest.raises(ValueError, match="endereco_da_pagina"):
-        carregar_configuracao(caminho)
-
-
-def test_recusa_municipio_sem_conjunto_principal(tmp_path: Path) -> None:
-    conteudo = CONFIGURACAO_VALIDA.replace("[15928, 15968]", "[]")
-    caminho = gravar_configuracao(tmp_path, conteudo)
-
-    with pytest.raises(ValueError, match="conjuntos_principais"):
-        carregar_configuracao(caminho)
-
-
 def test_arquivo_inexistente_gera_erro_claro(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         carregar_configuracao(tmp_path / "nao_existe.toml")
@@ -117,11 +122,15 @@ def test_arquivo_inexistente_gera_erro_claro(tmp_path: Path) -> None:
          "limiar_de_chuva_em_milimetros_por_dia = nan", "limiar"),
         ("minimo_de_horas_medidas_por_dia = 18",
          "minimo_de_horas_medidas_por_dia = 25", "minimo_de_horas"),
-        ("conjuntos_principais = [15928, 15968]",
-         'conjuntos_principais = "15928"', "conjuntos_principais"),
-        ('endereco_da_pagina = "toledo"', 'endereco_da_pagina = "../toledo"',
-         "endereco_da_pagina"),
-        ('codigo_ibge = "4127700"', 'codigo_ibge = "41277"', "codigo_ibge"),
+        ("parcela_minima_das_interrupcoes = 0.8",
+         "parcela_minima_das_interrupcoes = 1.5", "parcela_minima"),
+        ("quantidade_maxima_por_municipio = 3",
+         "quantidade_maxima_por_municipio = 0", "quantidade_maxima"),
+        ('codigo_ibge_da_unidade_federativa = "41"',
+         'codigo_ibge_da_unidade_federativa = "4"', "codigo_ibge_da_unidade_federativa"),
+        ('"4127700" = ["A820", "A825"]', '"41277" = ["A820"]', "definidas_por_municipio"),
+        ("limiares_de_chuva_em_milimetros_por_dia = [30.0, 40.0, 50.0]",
+         "limiares_de_chuva_em_milimetros_por_dia = []", "analise_de_sensibilidade"),
         ('cnpj = "04368898000106"', "cnpj = 4368898000106", "aspas"),
         ('sigla = "COPEL-DIS"\n', "", "sigla"),
     ],
