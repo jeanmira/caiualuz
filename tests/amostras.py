@@ -430,6 +430,10 @@ def montar_pasta_de_dados_brutos(pasta: Path) -> Path:
     (pasta_do_ibge / "malha_dos_municipios.geojson").write_text(
         json.dumps(malha_dos_municipios()), encoding="utf-8"
     )
+    # O pipeline só repassa o TopoJSON ao site; o conteúdo não é interpretado.
+    (pasta_do_ibge / "malha_dos_municipios.topojson").write_text(
+        json.dumps({"type": "Topology", "objects": {}, "arcs": []}), encoding="utf-8"
+    )
     (pasta_do_ibge / "populacao_censo_2022.json").write_text(
         json.dumps(RESPOSTA_DO_IBGE_COM_A_POPULACAO), encoding="utf-8"
     )
