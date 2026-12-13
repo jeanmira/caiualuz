@@ -225,6 +225,12 @@ def _identificar_distribuidora_de_cada_conjunto(
     indicadores: pd.DataFrame, sigla_por_cnpj_numerico: dict[int, str]
 ) -> dict[int, str]:
     """Sigla da distribuidora de cada conjunto, pelo registro mais recente dele."""
+    distribuidoras_de_cada_conjunto = indicadores.groupby("codigo_do_conjunto")[
+        "cnpj_da_distribuidora"
+    ].nunique()
+    for codigo in distribuidoras_de_cada_conjunto[distribuidoras_de_cada_conjunto > 1].index:
+        # Os indicadores são guardados por conjunto: dois donos se misturariam.
+        registro.warning("Conjunto %d aparece em mais de uma distribuidora.", int(codigo))
     mais_recentes = indicadores.sort_values(["ano", "mes"]).drop_duplicates(
         "codigo_do_conjunto", keep="last"
     )

@@ -173,7 +173,7 @@ def _ler_dados_de_entrada(configuracao: Configuracao, pasta_bruta: Path) -> Dado
         {codigo: clima.clima_diario for codigo, clima in clima_por_estacao.items()},
         configuracao.limiares_de_clima,
         primeiro_dia=date(configuracao.primeiro_ano, 1, 1),
-        ultimo_dia=interrupcoes.tabela["inicio"].max().date(),
+        ultimo_dia=_encontrar_ultimo_dia_com_interrupcao(interrupcoes.tabela),
     )
     return DadosDeEntrada(
         configuracao=configuracao,
@@ -411,6 +411,22 @@ def _analisar_sensibilidade(
     )
 
 
+def _encontrar_ultimo_dia_com_interrupcao(interrupcoes: pd.DataFrame) -> date:
+    """Dia da última interrupção publicada, sem aceitar datas no futuro.
+
+    Uma data digitada errada no arquivo (um ano como 2206) esticaria o período
+    analisado por séculos, todos classificados como dias sem dado.
+    """
+    hoje = date.today()
+    ultimo_dia = interrupcoes["inicio"].max().date()
+    if ultimo_dia > hoje:
+        registro.warning(
+            "Há interrupção com início em %s, no futuro; o período vai até hoje.", ultimo_dia
+        )
+        return hoje
+    return ultimo_dia
+
+
 def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
     """Análise de sensibilidade com todos os conjuntos elétricos e lista das estações.
 
@@ -424,6 +440,11 @@ def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
     dias_sem_dado_so_com_a_mais_proxima = 0
     for codigo_do_conjunto, codigo_ibge in sorted(sede_por_conjunto.items()):
         if codigo_ibge not in municipio_por_codigo:
+            registro.warning(
+                "Conjunto %d fora da análise do estado: o município %s não tem página.",
+                codigo_do_conjunto,
+                codigo_ibge,
+            )
             continue
         estacoes = municipio_por_codigo[codigo_ibge].codigos_das_estacoes
         interrupcoes = _selecionar_interrupcoes_dos_conjuntos(dados, (codigo_do_conjunto,))

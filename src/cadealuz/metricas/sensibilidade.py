@@ -62,6 +62,8 @@ def _somar_dias_e_interrupcoes(
     ultimo_dia: date,
 ) -> pd.DataFrame:
     """Soma, por tipo de dia, os dias e as interrupções de todas as localidades."""
+    if not localidades:
+        raise ValueError("A análise de sensibilidade precisa de ao menos uma localidade.")
     totais_por_localidade = []
     for localidade in localidades:
         dias = classificar_dias(localidade.clima_diario, limiares, primeiro_dia, ultimo_dia)
