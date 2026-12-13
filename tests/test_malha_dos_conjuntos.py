@@ -152,3 +152,16 @@ def test_base_que_descompactada_passa_do_teto_e_recusada(
 
     with pytest.raises(ValueError, match="descompactad"):
         extrair_malha_dos_conjuntos([arquivo_compactado], tmp_path / "malha.geojson")
+
+
+def test_contorno_que_some_na_simplificacao_fica_de_fora_sem_derrubar_a_extracao() -> None:
+    contorno_vazio = shapely.Polygon()
+    contorno_normal = shapely.box(-53.8, -24.8, -53.6, -24.6)
+
+    conjuntos_extraidos = conjuntos.montar_conjuntos(
+        codigos=[1, 2, 3],
+        nomes=["VAZIO", "SEM CONTORNO", "TOLEDO"],
+        contornos=[contorno_vazio, None, contorno_normal],
+    )
+
+    assert [conjunto["properties"]["codigo_do_conjunto"] for conjunto in conjuntos_extraidos] == [3]
