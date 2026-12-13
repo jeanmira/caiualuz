@@ -31,3 +31,16 @@ def ler_populacao_dos_municipios(caminho: Path) -> dict[str, int]:
         serie["localidade"]["id"]: int(next(iter(serie["serie"].values())))
         for serie in series_por_municipio
     }
+
+
+def ler_nomes_dos_municipios(caminho: Path) -> dict[str, str]:
+    """Lê a mesma resposta do IBGE e devolve o nome por código de município.
+
+    O IBGE escreve ``"Toledo - PR"``; a sigla do estado é retirada.
+    """
+    resposta_do_ibge = json.loads(caminho.read_text(encoding="utf-8"))
+    series_por_municipio = resposta_do_ibge[0]["resultados"][0]["series"]
+    return {
+        serie["localidade"]["id"]: serie["localidade"]["nome"].rsplit(" - ", maxsplit=1)[0]
+        for serie in series_por_municipio
+    }

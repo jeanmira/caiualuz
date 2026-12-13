@@ -34,12 +34,7 @@ def ler_csv_da_aneel(caminho: Path) -> pd.DataFrame:
 
 
 def ler_parquet_da_distribuidora(
-    caminho: Path,
-    coluna_do_cnpj: str,
-    cnpj_numerico: int,
-    *,
-    coluna_do_conjunto: str | None = None,
-    codigos_dos_conjuntos: tuple[int, ...] = (),
+    caminho: Path, coluna_do_cnpj: str, cnpj_numerico: int
 ) -> pd.DataFrame:
     """Lê de um Parquet da ANEEL somente as linhas de uma distribuidora.
 
@@ -47,24 +42,15 @@ def ler_parquet_da_distribuidora(
         caminho: arquivo Parquet.
         coluna_do_cnpj: nome da coluna com o CNPJ (muda de um arquivo para outro).
         cnpj_numerico: CNPJ como número, sem o zero inicial.
-        coluna_do_conjunto: se informada junto com ``codigos_dos_conjuntos``,
-            restringe também aos conjuntos elétricos pedidos.
-        codigos_dos_conjuntos: códigos dos conjuntos elétricos de interesse.
     """
     # TRY_CAST aceita os dois formatos em que o CNPJ aparece: número
     # (4368898000106) ou texto com zero inicial ("04368898000106").
-    condicoes = [f"TRY_CAST({_entre_aspas(coluna_do_cnpj)} AS BIGINT) = $cnpj"]
+    condicao = f"TRY_CAST({_entre_aspas(coluna_do_cnpj)} AS BIGINT) = $cnpj"
     parametros: dict[str, object] = {"caminho": str(caminho), "cnpj": cnpj_numerico}
-    if coluna_do_conjunto is not None and codigos_dos_conjuntos:
-        condicoes.append(
-            f"list_contains($conjuntos, TRY_CAST({_entre_aspas(coluna_do_conjunto)} AS BIGINT))"
-        )
-        parametros["conjuntos"] = list(codigos_dos_conjuntos)
-
     # Os nomes de coluna vêm de constantes do próprio código e passam por
     # _entre_aspas; os valores vão como parâmetros. Nada digitado por terceiros
     # entra no texto da consulta.
-    consulta = f"SELECT * FROM read_parquet($caminho) WHERE {' AND '.join(condicoes)}"  # noqa: S608  # nosec B608
+    consulta = f"SELECT * FROM read_parquet($caminho) WHERE {condicao}"  # noqa: S608  # nosec B608
     with duckdb.connect() as conexao:
         return conexao.execute(consulta, parametros).df()
 

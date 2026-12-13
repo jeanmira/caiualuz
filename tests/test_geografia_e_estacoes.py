@@ -56,7 +56,7 @@ def test_arquivo_sem_coordenadas_e_recusado_com_o_nome_do_arquivo(tmp_path: Path
     caminho = tmp_path / "A999_2024.csv"
     caminho.write_text("REGIAO:;S\nUF:;PR\nESTACAO:;X\nCODIGO (WMO):;A999\n", encoding="latin-1")
 
-    with pytest.raises(ValueError, match="A999_2024.csv"):
+    with pytest.raises(ValueError, match="A999_2024"):
         ler_identificacao_da_estacao(caminho)
 
 

@@ -40,11 +40,13 @@ COLUNA_DO_CNPJ_POR_ESQUEMA: dict[Esquema, str] = {
     "ate_2025": "NumCPFCNPJ",
     "a_partir_de_2026": "NumCNPJDistribuidora",
 }
-COLUNA_DO_CONJUNTO_POR_ESQUEMA: dict[Esquema, str] = {
-    "ate_2025": "IdeConjuntoUnidadeConsumidora",
-    "a_partir_de_2026": "CodConjUnidadeConsumidora",
-}
 
+COLUNAS_DE_TEXTO_REPETIDO = [
+    "nome_do_conjunto",
+    "codigo_ibge_do_municipio",
+    "causa",
+    "motivo_do_expurgo",
+]
 POSICAO_DA_CAUSA_NO_FATO_GERADOR = 2
 CAUSA_QUANDO_NAO_INFORMADA = "Não classificada"
 ROTULOS_DAS_CAUSAS = {
@@ -123,19 +125,38 @@ def identificar_esquema(colunas: Iterable[str]) -> Esquema:
     )
 
 
-def ler_interrupcoes_dos_conjuntos(
-    caminho: Path, cnpj_numerico: int, codigos_dos_conjuntos: tuple[int, ...]
-) -> pd.DataFrame:
-    """Lê de um arquivo anual as interrupções dos conjuntos pedidos, já padronizadas."""
+def ler_interrupcoes_da_distribuidora(caminho: Path, cnpj_numerico: int) -> pd.DataFrame:
+    """Lê de um arquivo anual todas as interrupções da distribuidora, já padronizadas.
+
+    O arquivo é lido uma vez só, para todos os conjuntos. A tabela volta
+    compactada (veja ``compactar_interrupcoes``) porque um ano tem mais de meio
+    milhão de linhas.
+    """
     esquema = identificar_esquema(listar_colunas_do_parquet(caminho))
     tabela_bruta = ler_parquet_da_distribuidora(
-        caminho,
-        COLUNA_DO_CNPJ_POR_ESQUEMA[esquema],
-        cnpj_numerico,
-        coluna_do_conjunto=COLUNA_DO_CONJUNTO_POR_ESQUEMA[esquema],
-        codigos_dos_conjuntos=codigos_dos_conjuntos,
+        caminho, COLUNA_DO_CNPJ_POR_ESQUEMA[esquema], cnpj_numerico
     )
-    return padronizar_interrupcoes(tabela_bruta)
+    return compactar_interrupcoes(padronizar_interrupcoes(tabela_bruta))
+
+
+def compactar_interrupcoes(interrupcoes: pd.DataFrame) -> pd.DataFrame:
+    """Reduz a memória ocupada pela tabela sem perder informação usada nos cálculos.
+
+    O identificador só serve para descartar linhas repetidas, o que a
+    padronização já fez. Os textos se repetem em milhares de linhas; como
+    categoria, cada texto é guardado uma vez.
+    """
+    compacta = interrupcoes.drop(columns=["identificador_da_interrupcao"])
+    return compacta.astype(dict.fromkeys(COLUNAS_DE_TEXTO_REPETIDO, "category"))
+
+
+def descompactar_interrupcoes(interrupcoes: pd.DataFrame) -> pd.DataFrame:
+    """Devolve as colunas de categoria ao tipo de texto comum.
+
+    Os cálculos agrupam por essas colunas; com categorias, um agrupamento
+    listaria também os valores que não aparecem no recorte.
+    """
+    return interrupcoes.astype(dict.fromkeys(COLUNAS_DE_TEXTO_REPETIDO, "object"))
 
 
 def padronizar_interrupcoes(tabela_bruta: pd.DataFrame) -> pd.DataFrame:

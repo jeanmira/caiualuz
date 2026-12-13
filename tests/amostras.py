@@ -247,12 +247,22 @@ CABECALHO_DO_ARQUIVO_DO_INMET = (
 )
 
 
-def gravar_arquivo_do_inmet(caminho: Path, linhas_de_medicao: list[str]) -> Path:
+CABECALHO_DO_ARQUIVO_DE_OUTRA_ESTACAO = (
+    CABECALHO_DO_ARQUIVO_DO_INMET.replace("MAL. CANDIDO RONDON", "CASCAVEL")
+    .replace("A820", "A999")
+    .replace("-24,53333333", "-24,88")
+    .replace("-54,01916666", "-53,55")
+)
+
+
+def gravar_arquivo_do_inmet(
+    caminho: Path, linhas_de_medicao: list[str], cabecalho: str = CABECALHO_DO_ARQUIVO_DO_INMET
+) -> Path:
     """Grava um CSV de estação no formato do INMET (Latin-1, cabeçalho de 8 linhas).
 
     Cada linha de medição tem a forma ``data;hora;chuva;pressão;direção;rajada;velocidade;``.
     """
-    conteudo = CABECALHO_DO_ARQUIVO_DO_INMET + "\n".join(linhas_de_medicao) + "\n"
+    conteudo = cabecalho + "\n".join(linhas_de_medicao) + "\n"
     caminho.write_bytes(conteudo.encode("latin-1"))
     return caminho
 
@@ -299,14 +309,73 @@ def ligacao_bruta_entre_conjuntos_e_municipios() -> pd.DataFrame:
     )
 
 
+CODIGO_IBGE_DE_TOLEDO = "4127700"
+CODIGO_IBGE_DE_OURO_VERDE_DO_OESTE = "4117453"
+
 RESPOSTA_DO_IBGE_COM_A_POPULACAO = [
     {
         "id": "93",
         "resultados": [
-            {"series": [{"localidade": {"id": "4127700"}, "serie": {"2022": "150470"}}]}
+            {
+                "series": [
+                    {
+                        "localidade": {"id": CODIGO_IBGE_DE_TOLEDO, "nome": "Toledo - PR"},
+                        "serie": {"2022": "150470"},
+                    },
+                    {
+                        "localidade": {
+                            "id": CODIGO_IBGE_DE_OURO_VERDE_DO_OESTE,
+                            "nome": "Ouro Verde do Oeste - PR",
+                        },
+                        "serie": {"2022": "6000"},
+                    },
+                ]
+            }
         ],
     }
 ]
+
+
+def malha_dos_municipios() -> dict:
+    """Malha em GeoJSON com dois quadrados vizinhos: Ouro Verde do Oeste e Toledo."""
+
+    def quadrado(codigo_ibge: str, longitude_a_oeste: float) -> dict:
+        longitude_a_leste = longitude_a_oeste + 0.2
+        contorno = [
+            [longitude_a_oeste, -24.8],
+            [longitude_a_leste, -24.8],
+            [longitude_a_leste, -24.6],
+            [longitude_a_oeste, -24.6],
+            [longitude_a_oeste, -24.8],
+        ]
+        return {
+            "type": "Feature",
+            "properties": {"codarea": codigo_ibge},
+            "geometry": {"type": "Polygon", "coordinates": [contorno]},
+        }
+
+    return {
+        "type": "FeatureCollection",
+        "features": [
+            quadrado(CODIGO_IBGE_DE_OURO_VERDE_DO_OESTE, -54.0),
+            quadrado(CODIGO_IBGE_DE_TOLEDO, -53.8),
+        ],
+    }
+
+
+def interrupcoes_de_2026_em_dois_municipios() -> pd.DataFrame:
+    """As quatro interrupções da amostra, em 2026 e em Toledo, e mais uma no município vizinho.
+
+    Só os arquivos a partir de 2026 dizem em que município foi cada
+    interrupção; é deles que o pipeline tira os conjuntos de cada município.
+    """
+    em_toledo = interrupcoes_brutas_a_partir_de_2026()
+    for coluna_de_data in ("DatInicioInterrupcao", "DatFimInterrupcao"):
+        em_toledo[coluna_de_data] = em_toledo[coluna_de_data].str.replace("2024-", "2026-")
+    no_municipio_vizinho = em_toledo.iloc[[0]].assign(
+        CodMunicipioIBGE=CODIGO_IBGE_DE_OURO_VERDE_DO_OESTE, CodInterrupcao="5"
+    )
+    return pd.concat([em_toledo, no_municipio_vizinho], ignore_index=True)
 
 
 def gravar_csv_no_formato_da_aneel(tabela: pd.DataFrame, caminho: Path) -> None:
@@ -317,8 +386,9 @@ def gravar_csv_no_formato_da_aneel(tabela: pd.DataFrame, caminho: Path) -> None:
 def montar_pasta_de_dados_brutos(pasta: Path) -> Path:
     """Cria uma pasta ``raw`` completa e pequena, com a mesma estrutura da real.
 
-    O arquivo do clima registra uma rajada de 20 m/s (72 km/h) na tarde de
-    10/03/2024, dia em que começa a interrupção por vento da amostra.
+    A estação mais próxima (A820) só mediu em 10/03/2024, com uma rajada de
+    20 m/s (72 km/h) à tarde: é o dia em que começa a interrupção por vento.
+    A estação alternativa (A999) só mediu em 11/03/2024, um dia calmo.
     """
     pasta_da_aneel = pasta / "aneel"
     pasta_das_estacoes = pasta / "inmet" / "estacoes"
@@ -335,6 +405,9 @@ def montar_pasta_de_dados_brutos(pasta: Path) -> Path:
     interrupcoes_brutas_ate_2025().to_parquet(
         pasta_da_aneel / "interrupcoes-energia-eletrica-2024.parquet"
     )
+    interrupcoes_de_2026_em_dois_municipios().to_parquet(
+        pasta_da_aneel / "interrupcoes-energia-eletrica-2026.parquet"
+    )
     gravar_csv_no_formato_da_aneel(
         limites_brutos(), pasta_da_aneel / "indicadores-continuidade-coletivos-limite.csv"
     )
@@ -348,6 +421,14 @@ def montar_pasta_de_dados_brutos(pasta: Path) -> Path:
             f"2024/03/10;{hora:02d}00 UTC;0;970,9;130;{'20' if hora == 18 else '3'};2;"
             for hora in range(3, 24)
         ],
+    )
+    gravar_arquivo_do_inmet(
+        pasta_das_estacoes / "A999_2024.csv",
+        [f"2024/03/11;{hora:02d}00 UTC;0;970,9;130;3;2;" for hora in range(3, 24)],
+        CABECALHO_DO_ARQUIVO_DE_OUTRA_ESTACAO,
+    )
+    (pasta_do_ibge / "malha_dos_municipios.geojson").write_text(
+        json.dumps(malha_dos_municipios()), encoding="utf-8"
     )
     (pasta_do_ibge / "populacao_censo_2022.json").write_text(
         json.dumps(RESPOSTA_DO_IBGE_COM_A_POPULACAO), encoding="utf-8"

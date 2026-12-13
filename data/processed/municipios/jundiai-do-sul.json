@@ -1,0 +1,1254 @@
+{
+ "clima": {
+  "dias_com_mais_interrupcoes": [
+   {
+    "chuva_em_milimetros": 12.8,
+    "codigo_da_estacao": "A871",
+    "data": "2023-11-03",
+    "interrupcoes": 209,
+    "rajada_maxima_em_quilometros_por_hora": 61.92,
+    "tipo_de_dia": "clima_severo"
+   },
+   {
+    "chuva_em_milimetros": null,
+    "codigo_da_estacao": "A821",
+    "data": "2025-09-21",
+    "interrupcoes": 145,
+    "rajada_maxima_em_quilometros_por_hora": 60.48,
+    "tipo_de_dia": "clima_severo"
+   },
+   {
+    "chuva_em_milimetros": 32.6,
+    "codigo_da_estacao": "A871",
+    "data": "2022-10-29",
+    "interrupcoes": 114,
+    "rajada_maxima_em_quilometros_por_hora": 88.2,
+    "tipo_de_dia": "clima_severo"
+   },
+   {
+    "chuva_em_milimetros": 18.2,
+    "codigo_da_estacao": "A871",
+    "data": "2020-08-19",
+    "interrupcoes": 110,
+    "rajada_maxima_em_quilometros_por_hora": 43.2,
+    "tipo_de_dia": "tempo_bom"
+   },
+   {
+    "chuva_em_milimetros": 4.2,
+    "codigo_da_estacao": "A871",
+    "data": "2024-02-29",
+    "interrupcoes": 110,
+    "rajada_maxima_em_quilometros_por_hora": 57.6,
+    "tipo_de_dia": "tempo_bom"
+   },
+   {
+    "chuva_em_milimetros": null,
+    "codigo_da_estacao": null,
+    "data": "2026-08-30",
+    "interrupcoes": 106,
+    "rajada_maxima_em_quilometros_por_hora": null,
+    "tipo_de_dia": "sem_dado_meteorologico"
+   },
+   {
+    "chuva_em_milimetros": 5.4,
+    "codigo_da_estacao": "A871",
+    "data": "2024-03-01",
+    "interrupcoes": 105,
+    "rajada_maxima_em_quilometros_por_hora": 33.48,
+    "tipo_de_dia": "tempo_bom"
+   },
+   {
+    "chuva_em_milimetros": 0.2,
+    "codigo_da_estacao": "A821",
+    "data": "2024-09-21",
+    "interrupcoes": 104,
+    "rajada_maxima_em_quilometros_por_hora": 27.36,
+    "tipo_de_dia": "tempo_bom"
+   },
+   {
+    "chuva_em_milimetros": 49.2,
+    "codigo_da_estacao": "A821",
+    "data": "2020-11-09",
+    "interrupcoes": 102,
+    "rajada_maxima_em_quilometros_por_hora": 71.28,
+    "tipo_de_dia": "clima_severo"
+   },
+   {
+    "chuva_em_milimetros": 9.4,
+    "codigo_da_estacao": "A821",
+    "data": "2024-09-20",
+    "interrupcoes": 102,
+    "rajada_maxima_em_quilometros_por_hora": 91.44,
+    "tipo_de_dia": "clima_severo"
+   }
+  ],
+  "dias_sem_dado_so_com_a_estacao_mais_proxima": 1384,
+  "periodo": {
+   "fim": "2026-09-30",
+   "inicio": "2020-01-01"
+  },
+  "resumo": [
+   {
+    "dias": 129,
+    "interrupcoes": 3155,
+    "interrupcoes_por_dia": 24.4574,
+    "mediana_de_restabelecimento_em_minutos": 231.0,
+    "tipo_de_dia": "clima_severo",
+    "unidades_consumidoras_atingidas": 331041,
+    "unidades_consumidoras_atingidas_por_dia": 2566.2093
+   },
+   {
+    "dias": 1928,
+    "interrupcoes": 22744,
+    "interrupcoes_por_dia": 11.7967,
+    "mediana_de_restabelecimento_em_minutos": 158.0,
+    "tipo_de_dia": "tempo_bom",
+    "unidades_consumidoras_atingidas": 1472403,
+    "unidades_consumidoras_atingidas_por_dia": 763.6945
+   },
+   {
+    "dias": 408,
+    "interrupcoes": 5072,
+    "interrupcoes_por_dia": 12.4314,
+    "mediana_de_restabelecimento_em_minutos": 150.0,
+    "tipo_de_dia": "sem_dado_meteorologico",
+    "unidades_consumidoras_atingidas": 337378,
+    "unidades_consumidoras_atingidas_por_dia": 826.9069
+   }
+  ],
+  "resumo_por_ano": [
+   {
+    "ano": 2020,
+    "dias": 28,
+    "interrupcoes": 534,
+    "interrupcoes_por_dia": 19.0714,
+    "mediana_de_restabelecimento_em_minutos": 161.9417,
+    "tipo_de_dia": "clima_severo",
+    "unidades_consumidoras_atingidas": 43986,
+    "unidades_consumidoras_atingidas_por_dia": 1570.9286
+   },
+   {
+    "ano": 2020,
+    "dias": 338,
+    "interrupcoes": 3827,
+    "interrupcoes_por_dia": 11.3225,
+    "mediana_de_restabelecimento_em_minutos": 130.0833,
+    "tipo_de_dia": "tempo_bom",
+    "unidades_consumidoras_atingidas": 249686,
+    "unidades_consumidoras_atingidas_por_dia": 738.716
+   },
+   {
+    "ano": 2020,
+    "dias": 0,
+    "interrupcoes": 0,
+    "interrupcoes_por_dia": null,
+    "mediana_de_restabelecimento_em_minutos": null,
+    "tipo_de_dia": "sem_dado_meteorologico",
+    "unidades_consumidoras_atingidas": 0,
+    "unidades_consumidoras_atingidas_por_dia": null
+   },
+   {
+    "ano": 2021,
+    "dias": 17,
+    "interrupcoes": 290,
+    "interrupcoes_por_dia": 17.0588,
+    "mediana_de_restabelecimento_em_minutos": 151.0,
+    "tipo_de_dia": "clima_severo",
+    "unidades_consumidoras_atingidas": 22974,
+    "unidades_consumidoras_atingidas_por_dia": 1351.4118
+   },
+   {
+    "ano": 2021,
+    "dias": 126,
+    "interrupcoes": 1623,
+    "interrupcoes_por_dia": 12.881,
+    "mediana_de_restabelecimento_em_minutos": 133.0,
+    "tipo_de_dia": "tempo_bom",
+    "unidades_consumidoras_atingidas": 123890,
+    "unidades_consumidoras_atingidas_por_dia": 983.254
+   },
+   {
+    "ano": 2021,
+    "dias": 222,
+    "interrupcoes": 2421,
+    "interrupcoes_por_dia": 10.9054,
+    "mediana_de_restabelecimento_em_minutos": 127.85,
+    "tipo_de_dia": "sem_dado_meteorologico",
+    "unidades_consumidoras_atingidas": 198026,
+    "unidades_consumidoras_atingidas_por_dia": 892.009
+   },
+   {
+    "ano": 2022,
+    "dias": 15,
+    "interrupcoes": 362,
+    "interrupcoes_por_dia": 24.1333,
+    "mediana_de_restabelecimento_em_minutos": 274.0,
+    "tipo_de_dia": "clima_severo",
+    "unidades_consumidoras_atingidas": 32495,
+    "unidades_consumidoras_atingidas_por_dia": 2166.3333
+   },
+   {
+    "ano": 2022,
+    "dias": 246,
+    "interrupcoes": 2390,
+    "interrupcoes_por_dia": 9.7154,
+    "mediana_de_restabelecimento_em_minutos": 142.0,
+    "tipo_de_dia": "tempo_bom",
+    "unidades_consumidoras_atingidas": 138885,
+    "unidades_consumidoras_atingidas_por_dia": 564.5732
+   },
+   {
+    "ano": 2022,
+    "dias": 104,
+    "interrupcoes": 1009,
+    "interrupcoes_por_dia": 9.7019,
+    "mediana_de_restabelecimento_em_minutos": 149.0,
+    "tipo_de_dia": "sem_dado_meteorologico",
+    "unidades_consumidoras_atingidas": 34530,
+    "unidades_consumidoras_atingidas_por_dia": 332.0192
+   },
+   {
+    "ano": 2023,
+    "dias": 16,
+    "interrupcoes": 679,
+    "interrupcoes_por_dia": 42.4375,
+    "mediana_de_restabelecimento_em_minutos": 419.0,
+    "tipo_de_dia": "clima_severo",
+    "unidades_consumidoras_atingidas": 71806,
+    "unidades_consumidoras_atingidas_por_dia": 4487.875
+   },
+   {
+    "ano": 2023,
+    "dias": 349,
+    "interrupcoes": 4217,
+    "interrupcoes_por_dia": 12.0831,
+    "mediana_de_restabelecimento_em_minutos": 176.0,
+    "tipo_de_dia": "tempo_bom",
+    "unidades_consumidoras_atingidas": 340067,
+    "unidades_consumidoras_atingidas_por_dia": 974.404
+   },
+   {
+    "ano": 2023,
+    "dias": 0,
+    "interrupcoes": 0,
+    "interrupcoes_por_dia": null,
+    "mediana_de_restabelecimento_em_minutos": null,
+    "tipo_de_dia": "sem_dado_meteorologico",
+    "unidades_consumidoras_atingidas": 0,
+    "unidades_consumidoras_atingidas_por_dia": null
+   },
+   {
+    "ano": 2024,
+    "dias": 19,
+    "interrupcoes": 404,
+    "interrupcoes_por_dia": 21.2632,
+    "mediana_de_restabelecimento_em_minutos": 279.5,
+    "tipo_de_dia": "clima_severo",
+    "unidades_consumidoras_atingidas": 27632,
+    "unidades_consumidoras_atingidas_por_dia": 1454.3158
+   },
+   {
+    "ano": 2024,
+    "dias": 347,
+    "interrupcoes": 3617,
+    "interrupcoes_por_dia": 10.4236,
+    "mediana_de_restabelecimento_em_minutos": 152.0,
+    "tipo_de_dia": "tempo_bom",
+    "unidades_consumidoras_atingidas": 235011,
+    "unidades_consumidoras_atingidas_por_dia": 677.2651
+   },
+   {
+    "ano": 2024,
+    "dias": 0,
+    "interrupcoes": 0,
+    "interrupcoes_por_dia": null,
+    "mediana_de_restabelecimento_em_minutos": null,
+    "tipo_de_dia": "sem_dado_meteorologico",
+    "unidades_consumidoras_atingidas": 0,
+    "unidades_consumidoras_atingidas_por_dia": null
+   },
+   {
+    "ano": 2025,
+    "dias": 20,
+    "interrupcoes": 530,
+    "interrupcoes_por_dia": 26.5,
+    "mediana_de_restabelecimento_em_minutos": 196.5,
+    "tipo_de_dia": "clima_severo",
+    "unidades_consumidoras_atingidas": 110211,
+    "unidades_consumidoras_atingidas_por_dia": 5510.55
+   },
+   {
+    "ano": 2025,
+    "dias": 345,
+    "interrupcoes": 4372,
+    "interrupcoes_por_dia": 12.6725,
+    "mediana_de_restabelecimento_em_minutos": 187.0,
+    "tipo_de_dia": "tempo_bom",
+    "unidades_consumidoras_atingidas": 246577,
+    "unidades_consumidoras_atingidas_por_dia": 714.7159
+   },
+   {
+    "ano": 2025,
+    "dias": 0,
+    "interrupcoes": 0,
+    "interrupcoes_por_dia": null,
+    "mediana_de_restabelecimento_em_minutos": null,
+    "tipo_de_dia": "sem_dado_meteorologico",
+    "unidades_consumidoras_atingidas": 0,
+    "unidades_consumidoras_atingidas_por_dia": null
+   },
+   {
+    "ano": 2026,
+    "dias": 14,
+    "interrupcoes": 356,
+    "interrupcoes_por_dia": 25.4286,
+    "mediana_de_restabelecimento_em_minutos": 239.5,
+    "tipo_de_dia": "clima_severo",
+    "unidades_consumidoras_atingidas": 21937,
+    "unidades_consumidoras_atingidas_por_dia": 1566.9286
+   },
+   {
+    "ano": 2026,
+    "dias": 177,
+    "interrupcoes": 2698,
+    "interrupcoes_por_dia": 15.2429,
+    "mediana_de_restabelecimento_em_minutos": 176.0,
+    "tipo_de_dia": "tempo_bom",
+    "unidades_consumidoras_atingidas": 138287,
+    "unidades_consumidoras_atingidas_por_dia": 781.2825
+   },
+   {
+    "ano": 2026,
+    "dias": 82,
+    "interrupcoes": 1642,
+    "interrupcoes_por_dia": 20.0244,
+    "mediana_de_restabelecimento_em_minutos": 209.7417,
+    "tipo_de_dia": "sem_dado_meteorologico",
+    "unidades_consumidoras_atingidas": 104822,
+    "unidades_consumidoras_atingidas_por_dia": 1278.3171
+   }
+  ],
+  "sensibilidade": [
+   {
+    "chuva_em_milimetros_por_dia": 30.0,
+    "dias_de_clima_severo": 461,
+    "dias_de_tempo_bom": 1631,
+    "dias_sem_dado": 373,
+    "interrupcoes_em_clima_severo": 8162,
+    "interrupcoes_em_tempo_bom": 18221,
+    "interrupcoes_por_dia_em_clima_severo": 17.705,
+    "interrupcoes_por_dia_em_tempo_bom": 11.1717,
+    "limiares_em_uso": false,
+    "percentual_em_tempo_bom": 69.0634,
+    "rajada_em_quilometros_por_hora": 50.0,
+    "razao_entre_clima_severo_e_tempo_bom": 1.5848
+   },
+   {
+    "chuva_em_milimetros_por_dia": 30.0,
+    "dias_de_clima_severo": 163,
+    "dias_de_tempo_bom": 1897,
+    "dias_sem_dado": 405,
+    "interrupcoes_em_clima_severo": 3874,
+    "interrupcoes_em_tempo_bom": 22081,
+    "interrupcoes_por_dia_em_clima_severo": 23.7669,
+    "interrupcoes_por_dia_em_tempo_bom": 11.64,
+    "limiares_em_uso": false,
+    "percentual_em_tempo_bom": 85.0742,
+    "rajada_em_quilometros_por_hora": 60.0,
+    "razao_entre_clima_severo_e_tempo_bom": 2.0418
+   },
+   {
+    "chuva_em_milimetros_por_dia": 30.0,
+    "dias_de_clima_severo": 78,
+    "dias_de_tempo_bom": 1975,
+    "dias_sem_dado": 412,
+    "interrupcoes_em_clima_severo": 2203,
+    "interrupcoes_em_tempo_bom": 23667,
+    "interrupcoes_por_dia_em_clima_severo": 28.2436,
+    "interrupcoes_por_dia_em_tempo_bom": 11.9833,
+    "limiares_em_uso": false,
+    "percentual_em_tempo_bom": 91.4843,
+    "rajada_em_quilometros_por_hora": 70.0,
+    "razao_entre_clima_severo_e_tempo_bom": 2.3569
+   },
+   {
+    "chuva_em_milimetros_por_dia": 40.0,
+    "dias_de_clima_severo": 440,
+    "dias_de_tempo_bom": 1650,
+    "dias_sem_dado": 375,
+    "interrupcoes_em_clima_severo": 7764,
+    "interrupcoes_em_tempo_bom": 18592,
+    "interrupcoes_por_dia_em_clima_severo": 17.6455,
+    "interrupcoes_por_dia_em_tempo_bom": 11.2679,
+    "limiares_em_uso": false,
+    "percentual_em_tempo_bom": 70.5418,
+    "rajada_em_quilometros_por_hora": 50.0,
+    "razao_entre_clima_severo_e_tempo_bom": 1.566
+   },
+   {
+    "chuva_em_milimetros_por_dia": 40.0,
+    "dias_de_clima_severo": 141,
+    "dias_de_tempo_bom": 1917,
+    "dias_sem_dado": 407,
+    "interrupcoes_em_clima_severo": 3424,
+    "interrupcoes_em_tempo_bom": 22504,
+    "interrupcoes_por_dia_em_clima_severo": 24.2837,
+    "interrupcoes_por_dia_em_tempo_bom": 11.7392,
+    "limiares_em_uso": false,
+    "percentual_em_tempo_bom": 86.7942,
+    "rajada_em_quilometros_por_hora": 60.0,
+    "razao_entre_clima_severo_e_tempo_bom": 2.0686
+   },
+   {
+    "chuva_em_milimetros_por_dia": 40.0,
+    "dias_de_clima_severo": 55,
+    "dias_de_tempo_bom": 1996,
+    "dias_sem_dado": 414,
+    "interrupcoes_em_clima_severo": 1714,
+    "interrupcoes_em_tempo_bom": 24129,
+    "interrupcoes_por_dia_em_clima_severo": 31.1636,
+    "interrupcoes_por_dia_em_tempo_bom": 12.0887,
+    "limiares_em_uso": false,
+    "percentual_em_tempo_bom": 93.3676,
+    "rajada_em_quilometros_por_hora": 70.0,
+    "razao_entre_clima_severo_e_tempo_bom": 2.5779
+   },
+   {
+    "chuva_em_milimetros_por_dia": 50.0,
+    "dias_de_clima_severo": 429,
+    "dias_de_tempo_bom": 1661,
+    "dias_sem_dado": 375,
+    "interrupcoes_em_clima_severo": 7524,
+    "interrupcoes_em_tempo_bom": 18832,
+    "interrupcoes_por_dia_em_clima_severo": 17.5385,
+    "interrupcoes_por_dia_em_tempo_bom": 11.3377,
+    "limiares_em_uso": false,
+    "percentual_em_tempo_bom": 71.4524,
+    "rajada_em_quilometros_por_hora": 50.0,
+    "razao_entre_clima_severo_e_tempo_bom": 1.5469
+   },
+   {
+    "chuva_em_milimetros_por_dia": 50.0,
+    "dias_de_clima_severo": 129,
+    "dias_de_tempo_bom": 1928,
+    "dias_sem_dado": 408,
+    "interrupcoes_em_clima_severo": 3155,
+    "interrupcoes_em_tempo_bom": 22744,
+    "interrupcoes_por_dia_em_clima_severo": 24.4574,
+    "interrupcoes_por_dia_em_tempo_bom": 11.7967,
+    "limiares_em_uso": true,
+    "percentual_em_tempo_bom": 87.8181,
+    "rajada_em_quilometros_por_hora": 60.0,
+    "razao_entre_clima_severo_e_tempo_bom": 2.0732
+   },
+   {
+    "chuva_em_milimetros_por_dia": 50.0,
+    "dias_de_clima_severo": 41,
+    "dias_de_tempo_bom": 2008,
+    "dias_sem_dado": 416,
+    "interrupcoes_em_clima_severo": 1405,
+    "interrupcoes_em_tempo_bom": 24382,
+    "interrupcoes_por_dia_em_clima_severo": 34.2683,
+    "interrupcoes_por_dia_em_tempo_bom": 12.1424,
+    "limiares_em_uso": false,
+    "percentual_em_tempo_bom": 94.5515,
+    "rajada_em_quilometros_por_hora": 70.0,
+    "razao_entre_clima_severo_e_tempo_bom": 2.8222
+   }
+  ]
+ },
+ "conjuntos": [
+  {
+   "codigo_do_conjunto": 14697,
+   "compensacoes_por_ano": [
+    {
+     "ano": 2020,
+     "meses_com_dado": 12,
+     "quantidade_de_compensacoes": 11518,
+     "valor_pago_em_reais": 76235.09
+    },
+    {
+     "ano": 2021,
+     "meses_com_dado": 12,
+     "quantidade_de_compensacoes": 15172,
+     "valor_pago_em_reais": 89973.67
+    },
+    {
+     "ano": 2022,
+     "meses_com_dado": 12,
+     "quantidade_de_compensacoes": 2467,
+     "valor_pago_em_reais": 41066.28
+    },
+    {
+     "ano": 2023,
+     "meses_com_dado": 12,
+     "quantidade_de_compensacoes": 5653,
+     "valor_pago_em_reais": 129498.86
+    },
+    {
+     "ano": 2024,
+     "meses_com_dado": 12,
+     "quantidade_de_compensacoes": 3978,
+     "valor_pago_em_reais": 160648.85
+    },
+    {
+     "ano": 2025,
+     "meses_com_dado": 12,
+     "quantidade_de_compensacoes": 7267,
+     "valor_pago_em_reais": 162938.78
+    },
+    {
+     "ano": 2026,
+     "meses_com_dado": 9,
+     "quantidade_de_compensacoes": 4247,
+     "valor_pago_em_reais": 133471.78
+    }
+   ],
+   "indicadores_por_ano": [
+    {
+     "ano": 2020,
+     "ano_completo": true,
+     "consumidores": 28516,
+     "dec": 6.33,
+     "fec": 4.47,
+     "limite_de_dec": 11.0,
+     "limite_de_fec": 8.0,
+     "meses_com_dado": 12,
+     "razao_de_dec": 0.5755,
+     "razao_de_fec": 0.5587
+    },
+    {
+     "ano": 2021,
+     "ano_completo": true,
+     "consumidores": 28825,
+     "dec": 7.61,
+     "fec": 6.25,
+     "limite_de_dec": 10.0,
+     "limite_de_fec": 7.0,
+     "meses_com_dado": 12,
+     "razao_de_dec": 0.761,
+     "razao_de_fec": 0.8929
+    },
+    {
+     "ano": 2022,
+     "ano_completo": true,
+     "consumidores": 26418,
+     "dec": 4.93,
+     "fec": 2.86,
+     "limite_de_dec": 10.0,
+     "limite_de_fec": 7.0,
+     "meses_com_dado": 12,
+     "razao_de_dec": 0.493,
+     "razao_de_fec": 0.4086
+    },
+    {
+     "ano": 2023,
+     "ano_completo": true,
+     "consumidores": 26475,
+     "dec": 6.7,
+     "fec": 4.64,
+     "limite_de_dec": 10.0,
+     "limite_de_fec": 7.0,
+     "meses_com_dado": 12,
+     "razao_de_dec": 0.67,
+     "razao_de_fec": 0.6629
+    },
+    {
+     "ano": 2024,
+     "ano_completo": true,
+     "consumidores": 26723,
+     "dec": 4.78,
+     "fec": 2.83,
+     "limite_de_dec": 9.0,
+     "limite_de_fec": 6.0,
+     "meses_com_dado": 12,
+     "razao_de_dec": 0.5311,
+     "razao_de_fec": 0.4717
+    },
+    {
+     "ano": 2025,
+     "ano_completo": true,
+     "consumidores": 26983,
+     "dec": 6.35,
+     "fec": 2.48,
+     "limite_de_dec": 9.0,
+     "limite_de_fec": 6.0,
+     "meses_com_dado": 12,
+     "razao_de_dec": 0.7056,
+     "razao_de_fec": 0.4133
+    },
+    {
+     "ano": 2026,
+     "ano_completo": false,
+     "consumidores": 27154,
+     "dec": 4.78,
+     "fec": 2.92,
+     "limite_de_dec": 9.0,
+     "limite_de_fec": 6.0,
+     "meses_com_dado": 9,
+     "razao_de_dec": 0.5311,
+     "razao_de_fec": 0.4867
+    }
+   ],
+   "municipios_atendidos": [
+    "Abatiá",
+    "Bandeirantes",
+    "Ibaiti",
+    "Itambaracá",
+    "Jundiaí do Sul",
+    "Ribeirão do Pinhal",
+    "Santa Amélia",
+    "Santa Mariana"
+   ],
+   "nome_do_conjunto": "Bandeirantes",
+   "parcela_das_interrupcoes": 0.7835
+  },
+  {
+   "codigo_do_conjunto": 14623,
+   "compensacoes_por_ano": [
+    {
+     "ano": 2020,
+     "meses_com_dado": 12,
+     "quantidade_de_compensacoes": 11147,
+     "valor_pago_em_reais": 181198.46
+    },
+    {
+     "ano": 2021,
+     "meses_com_dado": 12,
+     "quantidade_de_compensacoes": 12273,
+     "valor_pago_em_reais": 186692.53
+    },
+    {
+     "ano": 2022,
+     "meses_com_dado": 12,
+     "quantidade_de_compensacoes": 729,
+     "valor_pago_em_reais": 18132.19
+    },
+    {
+     "ano": 2023,
+     "meses_com_dado": 12,
+     "quantidade_de_compensacoes": 3533,
+     "valor_pago_em_reais": 81287.84
+    },
+    {
+     "ano": 2024,
+     "meses_com_dado": 12,
+     "quantidade_de_compensacoes": 7954,
+     "valor_pago_em_reais": 147733.5
+    },
+    {
+     "ano": 2025,
+     "meses_com_dado": 12,
+     "quantidade_de_compensacoes": 5490,
+     "valor_pago_em_reais": 155366.6
+    },
+    {
+     "ano": 2026,
+     "meses_com_dado": 9,
+     "quantidade_de_compensacoes": 3717,
+     "valor_pago_em_reais": 168624.9
+    }
+   ],
+   "indicadores_por_ano": [
+    {
+     "ano": 2020,
+     "ano_completo": true,
+     "consumidores": 27802,
+     "dec": 6.52,
+     "fec": 4.22,
+     "limite_de_dec": 12.0,
+     "limite_de_fec": 9.0,
+     "meses_com_dado": 12,
+     "razao_de_dec": 0.5433,
+     "razao_de_fec": 0.4689
+    },
+    {
+     "ano": 2021,
+     "ano_completo": true,
+     "consumidores": 28199,
+     "dec": 6.21,
+     "fec": 3.8,
+     "limite_de_dec": 11.0,
+     "limite_de_fec": 8.0,
+     "meses_com_dado": 12,
+     "razao_de_dec": 0.5645,
+     "razao_de_fec": 0.475
+    },
+    {
+     "ano": 2022,
+     "ano_completo": true,
+     "consumidores": 22811,
+     "dec": 4.81,
+     "fec": 3.6,
+     "limite_de_dec": 11.0,
+     "limite_de_fec": 8.0,
+     "meses_com_dado": 12,
+     "razao_de_dec": 0.4373,
+     "razao_de_fec": 0.45
+    },
+    {
+     "ano": 2023,
+     "ano_completo": true,
+     "consumidores": 23001,
+     "dec": 6.36,
+     "fec": 3.58,
+     "limite_de_dec": 10.0,
+     "limite_de_fec": 7.0,
+     "meses_com_dado": 12,
+     "razao_de_dec": 0.636,
+     "razao_de_fec": 0.5114
+    },
+    {
+     "ano": 2024,
+     "ano_completo": true,
+     "consumidores": 23217,
+     "dec": 9.4,
+     "fec": 5.45,
+     "limite_de_dec": 10.0,
+     "limite_de_fec": 7.0,
+     "meses_com_dado": 12,
+     "razao_de_dec": 0.94,
+     "razao_de_fec": 0.7786
+    },
+    {
+     "ano": 2025,
+     "ano_completo": true,
+     "consumidores": 23518,
+     "dec": 7.32,
+     "fec": 3.95,
+     "limite_de_dec": 10.0,
+     "limite_de_fec": 7.0,
+     "meses_com_dado": 12,
+     "razao_de_dec": 0.732,
+     "razao_de_fec": 0.5643
+    },
+    {
+     "ano": 2026,
+     "ano_completo": false,
+     "consumidores": 23768,
+     "dec": 5.53,
+     "fec": 3.54,
+     "limite_de_dec": 10.0,
+     "limite_de_fec": 6.0,
+     "meses_com_dado": 9,
+     "razao_de_dec": 0.553,
+     "razao_de_fec": 0.59
+    }
+   ],
+   "municipios_atendidos": [
+    "Abatiá",
+    "Carlópolis",
+    "Guapirama",
+    "Joaquim Távora",
+    "Santo Antônio da Platina"
+   ],
+   "nome_do_conjunto": "Santo Antonio da Platina",
+   "parcela_das_interrupcoes": 0.1237
+  }
+ ],
+ "estacoes_meteorologicas": [
+  {
+   "codigo_inmet": "A821",
+   "dias_usados": 1066,
+   "distancia_em_quilometros": 29,
+   "nome": "Joaquim Tavora"
+  },
+  {
+   "codigo_inmet": "A871",
+   "dias_usados": 990,
+   "distancia_em_quilometros": 34,
+   "nome": "Japira"
+  },
+  {
+   "codigo_inmet": "A842",
+   "dias_usados": 1,
+   "distancia_em_quilometros": 36,
+   "nome": "Nova Fatima"
+  }
+ ],
+ "indicadores_do_mapa": [
+  {
+   "ano": 2020,
+   "interrupcoes_por_mil_unidades_consumidoras": 84.9284,
+   "mediana_de_restabelecimento_em_minutos": 133.0,
+   "percentual_em_tempo_bom": 87.7551
+  },
+  {
+   "ano": 2021,
+   "interrupcoes_por_mil_unidades_consumidoras": 84.631,
+   "mediana_de_restabelecimento_em_minutos": 131.3667,
+   "percentual_em_tempo_bom": 84.8406
+  },
+  {
+   "ano": 2022,
+   "interrupcoes_por_mil_unidades_consumidoras": 81.8623,
+   "mediana_de_restabelecimento_em_minutos": 150.0,
+   "percentual_em_tempo_bom": 86.8459
+  },
+  {
+   "ano": 2023,
+   "interrupcoes_por_mil_unidades_consumidoras": 105.7685,
+   "mediana_de_restabelecimento_em_minutos": 191.0,
+   "percentual_em_tempo_bom": 86.1315
+  },
+  {
+   "ano": 2024,
+   "interrupcoes_por_mil_unidades_consumidoras": 88.6063,
+   "mediana_de_restabelecimento_em_minutos": 158.0,
+   "percentual_em_tempo_bom": 89.9527
+  },
+  {
+   "ano": 2025,
+   "interrupcoes_por_mil_unidades_consumidoras": 103.2653,
+   "mediana_de_restabelecimento_em_minutos": 188.0,
+   "percentual_em_tempo_bom": 89.1881
+  },
+  {
+   "ano": 2026,
+   "interrupcoes_por_mil_unidades_consumidoras": 101.5671,
+   "mediana_de_restabelecimento_em_minutos": 189.0,
+   "percentual_em_tempo_bom": 88.3432
+  }
+ ],
+ "interrupcoes": {
+  "por_ano": [
+   {
+    "ano": 2020,
+    "mediana_de_restabelecimento_em_minutos": 133.0,
+    "quantidade": 4783,
+    "quantidade_nao_programada": 4361,
+    "quantidade_programada": 422,
+    "unidades_consumidoras_atingidas": 312524
+   },
+   {
+    "ano": 2021,
+    "mediana_de_restabelecimento_em_minutos": 131.3667,
+    "quantidade": 4826,
+    "quantidade_nao_programada": 4334,
+    "quantidade_programada": 492,
+    "unidades_consumidoras_atingidas": 376510
+   },
+   {
+    "ano": 2022,
+    "mediana_de_restabelecimento_em_minutos": 150.0,
+    "quantidade": 4030,
+    "quantidade_nao_programada": 3761,
+    "quantidade_programada": 269,
+    "unidades_consumidoras_atingidas": 216376
+   },
+   {
+    "ano": 2023,
+    "mediana_de_restabelecimento_em_minutos": 191.0,
+    "quantidade": 5233,
+    "quantidade_nao_programada": 4896,
+    "quantidade_programada": 337,
+    "unidades_consumidoras_atingidas": 425849
+   },
+   {
+    "ano": 2024,
+    "mediana_de_restabelecimento_em_minutos": 158.0,
+    "quantidade": 4425,
+    "quantidade_nao_programada": 4021,
+    "quantidade_programada": 404,
+    "unidades_consumidoras_atingidas": 274940
+   },
+   {
+    "ano": 2025,
+    "mediana_de_restabelecimento_em_minutos": 188.0,
+    "quantidade": 5215,
+    "quantidade_nao_programada": 4902,
+    "quantidade_programada": 313,
+    "unidades_consumidoras_atingidas": 369555
+   },
+   {
+    "ano": 2026,
+    "mediana_de_restabelecimento_em_minutos": 189.0,
+    "quantidade": 5172,
+    "quantidade_nao_programada": 4696,
+    "quantidade_programada": 476,
+    "unidades_consumidoras_atingidas": 283060
+   }
+  ],
+  "por_causa": [
+   {
+    "ano": 2020,
+    "causa": "Não classificada",
+    "quantidade": 4361
+   },
+   {
+    "ano": 2020,
+    "causa": "Alteração programada",
+    "quantidade": 357
+   },
+   {
+    "ano": 2020,
+    "causa": "Manutenção programada",
+    "quantidade": 65
+   },
+   {
+    "ano": 2021,
+    "causa": "Não classificada",
+    "quantidade": 4334
+   },
+   {
+    "ano": 2021,
+    "causa": "Alteração programada",
+    "quantidade": 358
+   },
+   {
+    "ano": 2021,
+    "causa": "Manutenção programada",
+    "quantidade": 134
+   },
+   {
+    "ano": 2022,
+    "causa": "Próprias do sistema",
+    "quantidade": 1441
+   },
+   {
+    "ano": 2022,
+    "causa": "Não classificada",
+    "quantidade": 1176
+   },
+   {
+    "ano": 2022,
+    "causa": "Meio ambiente",
+    "quantidade": 1001
+   },
+   {
+    "ano": 2022,
+    "causa": "Alteração programada",
+    "quantidade": 203
+   },
+   {
+    "ano": 2022,
+    "causa": "Terceiros",
+    "quantidade": 142
+   },
+   {
+    "ano": 2022,
+    "causa": "Manutenção programada",
+    "quantidade": 66
+   },
+   {
+    "ano": 2022,
+    "causa": "Falha operacional",
+    "quantidade": 1
+   },
+   {
+    "ano": 2023,
+    "causa": "Próprias do sistema",
+    "quantidade": 2455
+   },
+   {
+    "ano": 2023,
+    "causa": "Meio ambiente",
+    "quantidade": 2258
+   },
+   {
+    "ano": 2023,
+    "causa": "Alteração programada",
+    "quantidade": 221
+   },
+   {
+    "ano": 2023,
+    "causa": "Terceiros",
+    "quantidade": 159
+   },
+   {
+    "ano": 2023,
+    "causa": "Manutenção programada",
+    "quantidade": 116
+   },
+   {
+    "ano": 2023,
+    "causa": "Não classificada",
+    "quantidade": 20
+   },
+   {
+    "ano": 2023,
+    "causa": "Falha operacional",
+    "quantidade": 4
+   },
+   {
+    "ano": 2024,
+    "causa": "Próprias do sistema",
+    "quantidade": 1920
+   },
+   {
+    "ano": 2024,
+    "causa": "Meio ambiente",
+    "quantidade": 1875
+   },
+   {
+    "ano": 2024,
+    "causa": "Alteração programada",
+    "quantidade": 297
+   },
+   {
+    "ano": 2024,
+    "causa": "Terceiros",
+    "quantidade": 220
+   },
+   {
+    "ano": 2024,
+    "causa": "Manutenção programada",
+    "quantidade": 107
+   },
+   {
+    "ano": 2024,
+    "causa": "Falha operacional",
+    "quantidade": 3
+   },
+   {
+    "ano": 2024,
+    "causa": "Não classificada",
+    "quantidade": 3
+   },
+   {
+    "ano": 2025,
+    "causa": "Meio ambiente",
+    "quantidade": 2400
+   },
+   {
+    "ano": 2025,
+    "causa": "Próprias do sistema",
+    "quantidade": 2154
+   },
+   {
+    "ano": 2025,
+    "causa": "Terceiros",
+    "quantidade": 326
+   },
+   {
+    "ano": 2025,
+    "causa": "Alteração programada",
+    "quantidade": 265
+   },
+   {
+    "ano": 2025,
+    "causa": "Manutenção programada",
+    "quantidade": 48
+   },
+   {
+    "ano": 2025,
+    "causa": "Não classificada",
+    "quantidade": 22
+   },
+   {
+    "ano": 2026,
+    "causa": "Próprias do sistema",
+    "quantidade": 2978
+   },
+   {
+    "ano": 2026,
+    "causa": "Meio ambiente",
+    "quantidade": 1723
+   },
+   {
+    "ano": 2026,
+    "causa": "Alteração programada",
+    "quantidade": 253
+   },
+   {
+    "ano": 2026,
+    "causa": "Terceiros",
+    "quantidade": 202
+   },
+   {
+    "ano": 2026,
+    "causa": "Manutenção programada",
+    "quantidade": 13
+   },
+   {
+    "ano": 2026,
+    "causa": "Não classificada",
+    "quantidade": 3
+   }
+  ],
+  "por_faixa_de_duracao": [
+   {
+    "ano": 2020,
+    "faixa": "Até 1 hora",
+    "quantidade": 761
+   },
+   {
+    "ano": 2020,
+    "faixa": "De 1 a 3 horas",
+    "quantidade": 2165
+   },
+   {
+    "ano": 2020,
+    "faixa": "De 3 a 8 horas",
+    "quantidade": 1307
+   },
+   {
+    "ano": 2020,
+    "faixa": "De 8 a 24 horas",
+    "quantidade": 445
+   },
+   {
+    "ano": 2020,
+    "faixa": "Mais de 24 horas",
+    "quantidade": 105
+   },
+   {
+    "ano": 2021,
+    "faixa": "Até 1 hora",
+    "quantidade": 785
+   },
+   {
+    "ano": 2021,
+    "faixa": "De 1 a 3 horas",
+    "quantidade": 2241
+   },
+   {
+    "ano": 2021,
+    "faixa": "De 3 a 8 horas",
+    "quantidade": 1230
+   },
+   {
+    "ano": 2021,
+    "faixa": "De 8 a 24 horas",
+    "quantidade": 432
+   },
+   {
+    "ano": 2021,
+    "faixa": "Mais de 24 horas",
+    "quantidade": 138
+   },
+   {
+    "ano": 2022,
+    "faixa": "Até 1 hora",
+    "quantidade": 556
+   },
+   {
+    "ano": 2022,
+    "faixa": "De 1 a 3 horas",
+    "quantidade": 1743
+   },
+   {
+    "ano": 2022,
+    "faixa": "De 3 a 8 horas",
+    "quantidade": 1144
+   },
+   {
+    "ano": 2022,
+    "faixa": "De 8 a 24 horas",
+    "quantidade": 440
+   },
+   {
+    "ano": 2022,
+    "faixa": "Mais de 24 horas",
+    "quantidade": 147
+   },
+   {
+    "ano": 2023,
+    "faixa": "Até 1 hora",
+    "quantidade": 721
+   },
+   {
+    "ano": 2023,
+    "faixa": "De 1 a 3 horas",
+    "quantidade": 1787
+   },
+   {
+    "ano": 2023,
+    "faixa": "De 3 a 8 horas",
+    "quantidade": 1537
+   },
+   {
+    "ano": 2023,
+    "faixa": "De 8 a 24 horas",
+    "quantidade": 838
+   },
+   {
+    "ano": 2023,
+    "faixa": "Mais de 24 horas",
+    "quantidade": 350
+   },
+   {
+    "ano": 2024,
+    "faixa": "Até 1 hora",
+    "quantidade": 608
+   },
+   {
+    "ano": 2024,
+    "faixa": "De 1 a 3 horas",
+    "quantidade": 1833
+   },
+   {
+    "ano": 2024,
+    "faixa": "De 3 a 8 horas",
+    "quantidade": 1189
+   },
+   {
+    "ano": 2024,
+    "faixa": "De 8 a 24 horas",
+    "quantidade": 659
+   },
+   {
+    "ano": 2024,
+    "faixa": "Mais de 24 horas",
+    "quantidade": 136
+   },
+   {
+    "ano": 2025,
+    "faixa": "Até 1 hora",
+    "quantidade": 616
+   },
+   {
+    "ano": 2025,
+    "faixa": "De 1 a 3 horas",
+    "quantidade": 1889
+   },
+   {
+    "ano": 2025,
+    "faixa": "De 3 a 8 horas",
+    "quantidade": 1661
+   },
+   {
+    "ano": 2025,
+    "faixa": "De 8 a 24 horas",
+    "quantidade": 807
+   },
+   {
+    "ano": 2025,
+    "faixa": "Mais de 24 horas",
+    "quantidade": 242
+   },
+   {
+    "ano": 2026,
+    "faixa": "Até 1 hora",
+    "quantidade": 813
+   },
+   {
+    "ano": 2026,
+    "faixa": "De 1 a 3 horas",
+    "quantidade": 1628
+   },
+   {
+    "ano": 2026,
+    "faixa": "De 3 a 8 horas",
+    "quantidade": 1668
+   },
+   {
+    "ano": 2026,
+    "faixa": "De 8 a 24 horas",
+    "quantidade": 849
+   },
+   {
+    "ano": 2026,
+    "faixa": "Mais de 24 horas",
+    "quantidade": 214
+   }
+  ]
+ },
+ "municipio": {
+  "codigo_ibge": "4112900",
+  "endereco_da_pagina": "jundiai-do-sul",
+  "nome": "Jundiaí do Sul",
+  "populacao": 3333,
+  "sigla_da_unidade_federativa": "PR"
+ }
+}
