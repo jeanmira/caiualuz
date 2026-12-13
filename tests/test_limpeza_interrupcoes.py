@@ -37,9 +37,11 @@ def test_os_dois_esquemas_geram_a_mesma_tabela_padronizada() -> None:
     do_esquema_antigo = padronizar_interrupcoes(amostras.interrupcoes_brutas_ate_2025())
     do_esquema_novo = padronizar_interrupcoes(amostras.interrupcoes_brutas_a_partir_de_2026())
 
-    # O município só existe no esquema novo; todo o resto precisa coincidir.
+    # O município só existe no esquema novo e cada esquema numera as
+    # interrupções a seu modo; todo o resto precisa coincidir.
+    colunas_que_diferem = {"codigo_ibge_do_municipio", "identificador_da_interrupcao"}
     colunas_em_comum = [
-        coluna for coluna in do_esquema_novo.columns if coluna != "codigo_ibge_do_municipio"
+        coluna for coluna in do_esquema_novo.columns if coluna not in colunas_que_diferem
     ]
     pd.testing.assert_frame_equal(
         do_esquema_antigo[colunas_em_comum], do_esquema_novo[colunas_em_comum]
@@ -135,3 +137,42 @@ def test_le_os_conjuntos_pedidos_tambem_no_esquema_novo(tmp_path: Path) -> None:
     )
 
     assert set(interrupcoes["codigo_do_conjunto"]) == {15928}
+
+
+def test_interrupcoes_diferentes_com_os_mesmos_dados_nao_sao_fundidas() -> None:
+    tabela_bruta = amostras.interrupcoes_brutas_a_partir_de_2026()
+    # Duas falhas simultâneas, com os mesmos horários e a mesma quantidade de
+    # unidades atingidas, mas registradas com códigos de interrupção diferentes.
+    outra_interrupcao_identica = tabela_bruta.iloc[[0]].assign(CodInterrupcao="99")
+
+    interrupcoes = padronizar_interrupcoes(pd.concat([tabela_bruta, outra_interrupcao_identica]))
+
+    assert len(interrupcoes) == 5
+
+
+def test_data_que_nao_pode_ser_lida_gera_aviso(caplog: pytest.LogCaptureFixture) -> None:
+    tabela_bruta = amostras.interrupcoes_brutas_a_partir_de_2026()
+    tabela_bruta.loc[0, "DatFimInterrupcao"] = "data ilegível"
+
+    with caplog.at_level("WARNING"):
+        padronizar_interrupcoes(tabela_bruta)
+
+    assert "1 valor" in caplog.text
+
+
+def test_tipo_programada_e_reconhecido_em_qualquer_grafia() -> None:
+    tabela_bruta = amostras.interrupcoes_brutas_a_partir_de_2026()
+    tabela_bruta["DscFatoGeradorTipo"] = tabela_bruta["DscFatoGeradorTipo"].str.upper()
+
+    interrupcoes = padronizar_interrupcoes(tabela_bruta)
+
+    assert interrupcoes["programada"].tolist() == [False, True, False, False]
+
+
+def test_nome_de_conjunto_ausente_nao_interrompe_a_limpeza() -> None:
+    tabela_bruta = amostras.interrupcoes_brutas_a_partir_de_2026()
+    tabela_bruta["DscConjuntoUnidadeConsumidora"] = None
+
+    interrupcoes = padronizar_interrupcoes(tabela_bruta)
+
+    assert len(interrupcoes) == 4

@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 
 import requests
 
-from cadealuz.download.cliente_http import baixar_arquivo
+from cadealuz.download.cliente_http import ErroDeDownload, baixar_arquivo
 
 ENDERECO_DOS_DADOS_HISTORICOS = "https://portal.inmet.gov.br/uploads/dadoshistoricos"
 
@@ -37,15 +37,36 @@ def extrair_arquivo_da_estacao(
     Returns:
         O caminho do CSV extraído, ou ``None`` se a estação não tiver arquivo
         naquele ano (por exemplo, por ainda não existir).
+
+    Raises:
+        ErroDeDownload: se o arquivo anual não for um ZIP válido.
     """
-    with zipfile.ZipFile(caminho_do_arquivo_anual) as arquivo_anual:
+    try:
+        arquivo_anual = zipfile.ZipFile(caminho_do_arquivo_anual)
+    except zipfile.BadZipFile as falha:
+        # Um ZIP inválido (por exemplo, uma página de erro gravada no lugar do
+        # arquivo) é apagado: assim a próxima execução baixa de novo, em vez de
+        # reencontrar o mesmo arquivo defeituoso.
+        caminho_do_arquivo_anual.unlink()
+        raise ErroDeDownload(
+            f"{caminho_do_arquivo_anual.name} não é um arquivo ZIP válido e foi apagado; "
+            "execute o download novamente."
+        ) from falha
+
+    with arquivo_anual:
         nome_dentro_do_arquivo = _encontrar_arquivo_da_estacao(arquivo_anual, codigo_da_estacao)
         if nome_dentro_do_arquivo is None:
             return None
         pasta_de_destino.mkdir(parents=True, exist_ok=True)
         destino = pasta_de_destino / f"{codigo_da_estacao}_{ano}.csv"
-        with arquivo_anual.open(nome_dentro_do_arquivo) as origem, destino.open("wb") as saida:
+        # Mesma técnica dos downloads: só o arquivo completo recebe o nome final.
+        arquivo_parcial = destino.with_name(destino.name + ".parcial")
+        with (
+            arquivo_anual.open(nome_dentro_do_arquivo) as origem,
+            arquivo_parcial.open("wb") as saida,
+        ):
             shutil.copyfileobj(origem, saida)
+        arquivo_parcial.replace(destino)
     return destino
 
 

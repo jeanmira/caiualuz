@@ -30,6 +30,8 @@ TEMPO_LIMITE_PARA_CONECTAR_EM_SEGUNDOS = 30
 TEMPO_LIMITE_SEM_RECEBER_DADOS_EM_SEGUNDOS = 300
 TAMANHO_DO_BLOCO_DE_LEITURA_EM_BYTES = 1024 * 1024
 PRIMEIRO_CODIGO_DE_ERRO_DO_SERVIDOR = 500
+# 408 (tempo esgotado) e 429 (requisições demais) também se resolvem esperando.
+CODIGOS_DE_FALHA_PASSAGEIRA_DO_CLIENTE = frozenset({408, 429})
 
 Pausa = Callable[[float], None]
 
@@ -110,7 +112,7 @@ def _executar_com_novas_tentativas[Resultado](
     for numero_da_tentativa in range(1, quantidade_de_tentativas + 1):
         try:
             return operacao()
-        except (_FalhaPassageira, requests.ConnectionError, requests.Timeout) as falha:
+        except (_FalhaPassageira, requests.RequestException) as falha:
             ultima_falha = falha
             registro.warning(
                 "Tentativa %d de %d falhou para %s: %s",
@@ -140,7 +142,12 @@ def _buscar_json_uma_vez(
     sessao: requests.Session, endereco: str, parametros: dict[str, str] | None
 ) -> Any:
     with _abrir_resposta(sessao, endereco, parametros) as resposta:
-        return resposta.json()
+        try:
+            return resposta.json()
+        except ValueError as falha:
+            # Em momentos de instabilidade o servidor devolve uma página HTML
+            # com código 200 no lugar do JSON.
+            raise _FalhaPassageira("a resposta não é um JSON válido") from falha
 
 
 def _abrir_resposta(
@@ -156,7 +163,11 @@ def _abrir_resposta(
             TEMPO_LIMITE_SEM_RECEBER_DADOS_EM_SEGUNDOS,
         ),
     )
-    if resposta.status_code >= PRIMEIRO_CODIGO_DE_ERRO_DO_SERVIDOR:
+    falha_passageira = (
+        resposta.status_code >= PRIMEIRO_CODIGO_DE_ERRO_DO_SERVIDOR
+        or resposta.status_code in CODIGOS_DE_FALHA_PASSAGEIRA_DO_CLIENTE
+    )
+    if falha_passageira:
         resposta.close()
         raise _FalhaPassageira(f"o servidor respondeu {resposta.status_code}")
     if not resposta.ok:
@@ -171,7 +182,13 @@ def _copia_local_esta_atualizada(destino: Path, resposta: requests.Response) -> 
     data_no_servidor = resposta.headers.get("Last-Modified")
     if not destino.exists() or data_no_servidor is None:
         return False
-    alteracao_no_servidor = parsedate_to_datetime(data_no_servidor)
+    try:
+        alteracao_no_servidor = parsedate_to_datetime(data_no_servidor)
+    except (TypeError, ValueError):
+        # Data ilegível: na dúvida, baixa de novo.
+        return False
+    if alteracao_no_servidor.tzinfo is None:
+        alteracao_no_servidor = alteracao_no_servidor.replace(tzinfo=UTC)
     gravacao_local = datetime.fromtimestamp(destino.stat().st_mtime, tz=UTC)
     return gravacao_local >= alteracao_no_servidor
 
@@ -182,7 +199,11 @@ def _gravar_conteudo(resposta: requests.Response, destino: Path) -> None:
         with arquivo_parcial.open("wb") as arquivo:
             for bloco in resposta.iter_content(TAMANHO_DO_BLOCO_DE_LEITURA_EM_BYTES):
                 arquivo.write(bloco)
+        arquivo_parcial.replace(destino)
     except requests.RequestException as falha:
-        arquivo_parcial.unlink(missing_ok=True)
         raise _FalhaPassageira(f"a transferência foi interrompida: {falha}") from falha
-    arquivo_parcial.replace(destino)
+    finally:
+        # Depois de um download completo o arquivo parcial já foi renomeado e
+        # não existe mais; em qualquer falha (rede, disco, interrupção pelo
+        # usuário) ele é apagado para não ser confundido com um arquivo bom.
+        arquivo_parcial.unlink(missing_ok=True)

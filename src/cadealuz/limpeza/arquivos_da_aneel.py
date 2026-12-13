@@ -13,7 +13,8 @@ import pandas as pd
 # A ANEEL não usa a mesma codificação em todos os CSV: alguns estão em UTF-8 e
 # outros em Latin-1. Tenta-se UTF-8 primeiro porque ele falha de forma explícita
 # quando o arquivo está em Latin-1, enquanto o contrário produziria letras trocadas.
-CODIFICACOES_POSSIVEIS = ("utf-8", "latin-1")
+# "utf-8-sig" lê UTF-8 com ou sem a marca de ordem de bytes no início do arquivo.
+CODIFICACOES_POSSIVEIS = ("utf-8-sig", "latin-1")
 
 
 def ler_csv_da_aneel(caminho: Path) -> pd.DataFrame:

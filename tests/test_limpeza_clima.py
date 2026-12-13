@@ -97,3 +97,22 @@ def test_dia_sem_nenhuma_medicao_de_chuva_fica_com_chuva_ausente_e_nao_zero() ->
     clima_diario = resumir_clima_por_dia(medicoes).iloc[0]
 
     assert pd.isna(clima_diario["chuva_em_milimetros"])
+
+
+def test_linha_em_branco_no_fim_do_arquivo_e_ignorada(tmp_path: Path) -> None:
+    caminho = amostras.gravar_arquivo_do_inmet(
+        tmp_path / "A820_2024.csv", ["2024/06/15;1600 UTC;1,2;970,9;130;8,8;,8;", ";;;;;;;"]
+    )
+
+    medicoes = ler_medicoes_horarias_do_inmet(caminho)
+
+    assert len(medicoes) == 1
+
+
+def test_hora_repetida_entre_dois_arquivos_conta_uma_vez() -> None:
+    medicoes = medicoes_horarias([("2024-03-10 12:00", 10.0, 5.0), ("2024-03-10 12:00", 10.0, 5.0)])
+
+    clima_diario = resumir_clima_por_dia(medicoes).iloc[0]
+
+    assert clima_diario["chuva_em_milimetros"] == pytest.approx(10.0)
+    assert clima_diario["horas_medidas"] == 1
