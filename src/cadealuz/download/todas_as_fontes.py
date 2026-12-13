@@ -7,7 +7,7 @@ import requests
 
 from cadealuz.configuracao import Configuracao
 from cadealuz.download import aneel, ibge, inmet
-from cadealuz.download.cliente_http import ErroDeDownload
+from cadealuz.download.cliente_http import ArquivoNaoPublicado
 
 registro = logging.getLogger(__name__)
 
@@ -55,7 +55,10 @@ def _baixar_clima(
     for ano in anos:
         try:
             arquivo_anual = inmet.baixar_arquivo_anual(sessao, ano, pasta_do_inmet)
-        except ErroDeDownload:
+        except ArquivoNaoPublicado:
+            # Só a ausência do arquivo é tolerada. Servidor fora do ar precisa
+            # interromper a execução; do contrário todos os dias do ano
+            # apareceriam como "sem dado meteorológico" sem ninguém perceber.
             if ano != anos[-1]:
                 raise
             registro.warning("Clima de %d ainda não publicado pelo INMET; seguindo sem ele.", ano)

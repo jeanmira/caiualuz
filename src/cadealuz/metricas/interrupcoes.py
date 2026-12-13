@@ -21,15 +21,24 @@ FAIXAS_DE_DURACAO = (
 
 
 def resumir_interrupcoes_por_ano(interrupcoes: pd.DataFrame) -> pd.DataFrame:
-    """Devolve, por ano, a quantidade de interrupções e o tempo de restabelecimento."""
+    """Devolve, por ano, a quantidade de interrupções e o tempo de restabelecimento.
+
+    O tempo de restabelecimento é a mediana da duração das interrupções não
+    programadas: a duração de um desligamento programado é planejada, não é o
+    tempo que a rede levou para voltar. A média não é publicada porque os
+    arquivos trazem alguns registros com duração de meses, e um único deles
+    muda a média de um ano inteiro.
+    """
     consideradas = _interrupcoes_consideradas(interrupcoes)
     por_ano = consideradas.groupby("ano")
+    nao_programadas_por_ano = consideradas[~consideradas["programada"]].groupby("ano")
     resumo = pd.DataFrame(
         {
             "quantidade": por_ano.size(),
             "quantidade_programada": por_ano["programada"].sum(),
-            "mediana_de_restabelecimento_em_minutos": por_ano["duracao_em_minutos"].median(),
-            "media_de_restabelecimento_em_minutos": por_ano["duracao_em_minutos"].mean(),
+            "mediana_de_restabelecimento_em_minutos": nao_programadas_por_ano[
+                "duracao_em_minutos"
+            ].median(),
             "unidades_consumidoras_atingidas": por_ano["unidades_consumidoras_atingidas"].sum(),
         }
     ).reset_index()

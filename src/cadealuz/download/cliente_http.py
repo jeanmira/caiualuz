@@ -36,8 +36,19 @@ CODIGOS_DE_FALHA_PASSAGEIRA_DO_CLIENTE = frozenset({408, 429})
 Pausa = Callable[[float], None]
 
 
+CODIGO_DE_ENDERECO_INEXISTENTE = 404
+
+
 class ErroDeDownload(RuntimeError):
     """O arquivo ou a consulta não pôde ser obtido."""
+
+
+class ArquivoNaoPublicado(ErroDeDownload):
+    """O servidor respondeu que o endereço não existe (código 404).
+
+    Tem classe própria porque, para o ano em curso, isso é esperado: o arquivo
+    ainda não foi publicado. Qualquer outra falha continua sendo erro.
+    """
 
 
 class _FalhaPassageira(Exception):
@@ -170,6 +181,9 @@ def _abrir_resposta(
     if falha_passageira:
         resposta.close()
         raise _FalhaPassageira(f"o servidor respondeu {resposta.status_code}")
+    if resposta.status_code == CODIGO_DE_ENDERECO_INEXISTENTE:
+        resposta.close()
+        raise ArquivoNaoPublicado(f"O servidor não tem o arquivo {endereco}.")
     if not resposta.ok:
         resposta.close()
         # Erros 4xx (endereço errado, acesso negado) não mudam com nova tentativa.

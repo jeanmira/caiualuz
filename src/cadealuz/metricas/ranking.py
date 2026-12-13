@@ -1,15 +1,27 @@
 """Ranking dos conjuntos elétricos pela relação entre DEC apurado e limite."""
 
+import logging
+
 import pandas as pd
+
+registro = logging.getLogger(__name__)
+
+# Um ano só serve de referência se pelo menos esta fração dos conjuntos com
+# dado no ano tiver os 12 meses. Evita montar o ranking com meia dúzia de
+# conjuntos caso a ANEEL publique dezembro aos poucos.
+FRACAO_MINIMA_DE_CONJUNTOS_COMPLETOS = 0.5
 
 
 def ultimo_ano_completo(indicadores_anuais: pd.DataFrame) -> int:
-    """Ano mais recente em que há conjunto com os 12 meses publicados.
+    """Ano mais recente em que a maioria dos conjuntos tem os 12 meses publicados.
 
     O ano em curso tem menos meses e, por isso, valores menores; compará-lo com
     o limite anual daria a impressão errada de que tudo está dentro do limite.
     """
-    anos_completos = indicadores_anuais.loc[indicadores_anuais["ano_completo"], "ano"]
+    fracao_de_conjuntos_completos = indicadores_anuais.groupby("ano")["ano_completo"].mean()
+    anos_completos = fracao_de_conjuntos_completos[
+        fracao_de_conjuntos_completos >= FRACAO_MINIMA_DE_CONJUNTOS_COMPLETOS
+    ].index
     if anos_completos.empty:
         raise ValueError("Nenhum ano tem os 12 meses de indicadores publicados.")
     return int(anos_completos.max())
@@ -22,9 +34,15 @@ def montar_ranking(indicadores_anuais: pd.DataFrame, ano: int) -> pd.DataFrame:
     entre uma execução e outra. Conjuntos sem limite publicado não podem ser
     comparados: vão para o fim da lista e ficam sem posição.
     """
-    conjuntos_do_ano = indicadores_anuais[
-        (indicadores_anuais["ano"] == ano) & indicadores_anuais["ano_completo"]
-    ]
+    do_ano = indicadores_anuais[indicadores_anuais["ano"] == ano]
+    conjuntos_do_ano = do_ano[do_ano["ano_completo"]]
+    quantidade_de_incompletos = len(do_ano) - len(conjuntos_do_ano)
+    if quantidade_de_incompletos:
+        registro.warning(
+            "%d conjuntos ficaram fora do ranking de %d por não terem os 12 meses.",
+            quantidade_de_incompletos,
+            ano,
+        )
     ranking = conjuntos_do_ano.sort_values(
         ["razao_de_dec", "codigo_do_conjunto"], ascending=[False, True], na_position="last"
     ).reset_index(drop=True)
@@ -36,7 +54,8 @@ def montar_ranking(indicadores_anuais: pd.DataFrame, ano: int) -> pd.DataFrame:
 def contar_conjuntos_acima_do_limite_por_ano(indicadores_anuais: pd.DataFrame) -> pd.DataFrame:
     """Conta, em cada ano, quantos conjuntos ficaram acima do limite de DEC e de FEC.
 
-    Só entram conjuntos com limite publicado no ano. ``ano_completo`` indica se
+    Só entram conjuntos com limite de DEC publicado no ano (a ANEEL publica os
+    limites de DEC e de FEC juntos). ``ano_completo`` indica se
     os conjuntos têm os 12 meses; em ano parcial a contagem tende a ser menor,
     porque o apurado ainda está acumulando.
     """
