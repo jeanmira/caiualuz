@@ -1,0 +1,127 @@
+"""Localização e download dos arquivos do portal de dados abertos da ANEEL.
+
+O portal usa o CKAN: cada "conjunto de dados" tem uma lista de "recursos"
+(arquivos). Os endereços dos arquivos contêm identificadores que podem mudar,
+então o endereço é sempre descoberto pelo nome do recurso, na hora do download.
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import urlparse
+
+import requests
+
+from cadealuz.download.cliente_http import baixar_arquivo, buscar_json
+
+ENDERECO_DA_CONSULTA_DE_CONJUNTO = "https://dadosabertos.aneel.gov.br/api/3/action/package_show"
+
+CONJUNTO_DE_INDICADORES = "indicadores-coletivos-de-continuidade-dec-e-fec"
+CONJUNTO_DE_INTERRUPCOES = "interrupcoes-de-energia-eletrica-nas-redes-de-distribuicao"
+CONJUNTO_DE_MUNICIPIOS = "indqual-municipio"
+CONJUNTO_DE_AUTOS_DE_INFRACAO = "auto-de-infracao"
+
+RECURSO_DE_LIMITES = "indicadores-continuidade-coletivos-limite"
+RECURSO_DE_MUNICIPIOS = "indqual-municipio"
+RECURSO_DE_AUTOS_DE_INFRACAO = "auto-infracao.csv"
+
+ANOS_POR_ARQUIVO_DE_INDICADORES = 10
+
+
+class RecursoNaoEncontrado(LookupError):
+    """O conjunto de dados não tem um recurso com o nome procurado."""
+
+
+@dataclass(frozen=True)
+class RecursoRemoto:
+    """Um arquivo publicado dentro de um conjunto de dados."""
+
+    nome: str
+    formato: str
+    endereco: str
+
+
+def listar_recursos(
+    sessao: requests.Session, identificador_do_conjunto: str
+) -> list[RecursoRemoto]:
+    """Consulta o catálogo e devolve os arquivos de um conjunto de dados."""
+    resposta = buscar_json(
+        sessao, ENDERECO_DA_CONSULTA_DE_CONJUNTO, {"id": identificador_do_conjunto}
+    )
+    return [
+        RecursoRemoto(nome=recurso["name"], formato=recurso["format"], endereco=recurso["url"])
+        for recurso in resposta["result"]["resources"]
+    ]
+
+
+def escolher_recurso(recursos: list[RecursoRemoto], nome_procurado: str) -> RecursoRemoto:
+    """Devolve o recurso com exatamente o nome procurado.
+
+    Raises:
+        RecursoNaoEncontrado: se nenhum recurso tiver esse nome. A mensagem
+            lista os nomes existentes, o que ajuda a perceber uma renomeação.
+    """
+    for recurso in recursos:
+        if recurso.nome == nome_procurado:
+            return recurso
+    nomes_existentes = ", ".join(recurso.nome for recurso in recursos)
+    raise RecursoNaoEncontrado(
+        f"Recurso {nome_procurado!r} não encontrado. Recursos publicados: {nomes_existentes}."
+    )
+
+
+def nome_do_recurso_de_interrupcoes(ano: int) -> str:
+    """Nome do arquivo Parquet com as interrupções de um ano."""
+    return f"interrupcoes-energia-eletrica-{ano}.parquet"
+
+
+def nomes_dos_recursos_de_indicadores(anos: list[int], tipo: str) -> list[str]:
+    """Nomes dos arquivos de indicadores que cobrem os anos pedidos.
+
+    A ANEEL publica um arquivo por década (2020-2029, 2030-2039, ...).
+
+    Args:
+        anos: anos de interesse.
+        tipo: ``""`` para os indicadores apurados ou ``"-compensacao"`` para
+            as compensações.
+    """
+    primeiros_anos_das_decadas = sorted(
+        {ano - ano % ANOS_POR_ARQUIVO_DE_INDICADORES for ano in anos}
+    )
+    return [
+        f"indicadores-continuidade-coletivos{tipo}-{inicio}-"
+        f"{inicio + ANOS_POR_ARQUIVO_DE_INDICADORES - 1}.parquet"
+        for inicio in primeiros_anos_das_decadas
+    ]
+
+
+def baixar_fontes_da_aneel(
+    sessao: requests.Session, pasta_de_destino: Path, anos: list[int]
+) -> list[Path]:
+    """Baixa todos os arquivos da ANEEL usados pelo projeto para os anos pedidos."""
+    recursos_por_conjunto = {
+        CONJUNTO_DE_INDICADORES: [
+            *nomes_dos_recursos_de_indicadores(anos, tipo=""),
+            *nomes_dos_recursos_de_indicadores(anos, tipo="-compensacao"),
+            RECURSO_DE_LIMITES,
+        ],
+        CONJUNTO_DE_MUNICIPIOS: [RECURSO_DE_MUNICIPIOS],
+        CONJUNTO_DE_AUTOS_DE_INFRACAO: [RECURSO_DE_AUTOS_DE_INFRACAO],
+        CONJUNTO_DE_INTERRUPCOES: [nome_do_recurso_de_interrupcoes(ano) for ano in anos],
+    }
+    caminhos_baixados: list[Path] = []
+    for identificador_do_conjunto, nomes_dos_recursos in recursos_por_conjunto.items():
+        recursos_publicados = listar_recursos(sessao, identificador_do_conjunto)
+        for nome_do_recurso in nomes_dos_recursos:
+            recurso = escolher_recurso(recursos_publicados, nome_do_recurso)
+            destino = pasta_de_destino / _nome_do_arquivo_local(recurso)
+            caminhos_baixados.append(baixar_arquivo(sessao, recurso.endereco, destino))
+    return caminhos_baixados
+
+
+def _nome_do_arquivo_local(recurso: RecursoRemoto) -> str:
+    """Usa o último trecho do endereço, que sempre traz a extensão do arquivo.
+
+    ``Path(...).name`` descarta qualquer diretório, então um endereço inesperado
+    não consegue gravar fora da pasta de destino.
+    """
+    return Path(urlparse(recurso.endereco).path).name
