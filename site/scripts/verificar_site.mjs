@@ -2,8 +2,8 @@
  * Verificação do site já construído (pasta dist).
  *
  * Confere o que não pode faltar em nenhuma página: o aviso de independência,
- * a ausência de JavaScript, a fonte com data em toda figura e os links
- * internos apontando para páginas que existem.
+ * a ausência de JavaScript embutido ou de outros sites, a fonte com data em
+ * toda figura e os links internos apontando para páginas que existem.
  *
  * Uso: node scripts/verificar_site.mjs
  */
@@ -15,6 +15,7 @@ const PASTA_DO_SITE = path.resolve("dist");
 // Mesmo caminho base usado na construção (por exemplo "/repositorio/" no GitHub Pages).
 const CAMINHO_BASE = (process.env.CAMINHO_BASE ?? "/").replace(/\/$/, "");
 const TRECHO_DO_AVISO = "Este site é independente e não oficial";
+const ARQUIVOS_DO_MAPA = ["mapa/dados.json", "mapa/conjuntos.json"];
 const PAGINAS_OBRIGATORIAS = ["", "ranking/", "clima/", "metodologia/", "seus-direitos/"];
 
 function listarPaginas(pasta) {
@@ -25,11 +26,33 @@ function listarPaginas(pasta) {
   });
 }
 
+/**
+ * Só são aceitos scripts em arquivos do próprio site: é o que a política de
+ * segurança de conteúdo libera. Um script embutido ou de outro endereço seria
+ * bloqueado pelo navegador e indicaria um erro de construção.
+ */
+function verificarScripts(conteudo) {
+  const problemas = [];
+  for (const [marcacao] of conteudo.matchAll(/<script\b[^>]*>/gi)) {
+    const endereco = /\bsrc="([^"]*)"/.exec(marcacao)?.[1];
+    if (!endereco) problemas.push("contém JavaScript embutido");
+    else if (!endereco.startsWith(`${CAMINHO_BASE}/_astro/`)) {
+      problemas.push(`script de fora do site: ${endereco}`);
+    } else if (!existsSync(path.join(PASTA_DO_SITE, endereco.slice(CAMINHO_BASE.length)))) {
+      problemas.push(`script ausente: ${endereco}`);
+    }
+  }
+  if (/\son[a-z]+="/i.test(conteudo.replace(/<svg[\s\S]*?<\/svg>/g, ""))) {
+    problemas.push("contém JavaScript em atributo");
+  }
+  return problemas;
+}
+
 function verificarPagina(caminho) {
   const conteudo = readFileSync(caminho, "utf-8");
   const problemas = [];
   if (!conteudo.includes(TRECHO_DO_AVISO)) problemas.push("sem o aviso de independência");
-  if (/<script/i.test(conteudo)) problemas.push("contém JavaScript");
+  problemas.push(...verificarScripts(conteudo));
   if (!/<meta name="description" content="[^"]+"/.test(conteudo)) problemas.push("sem descrição");
 
   for (const figura of conteudo.match(/<figure[\s\S]*?<\/figure>/g) ?? []) {
@@ -45,7 +68,7 @@ function verificarPagina(caminho) {
     const caminhoNoSite = endereco.slice(CAMINHO_BASE.length);
     const destino = path.join(
       PASTA_DO_SITE,
-      caminhoNoSite,
+      decodeURIComponent(caminhoNoSite),
       caminhoNoSite.endsWith("/") ? "index.html" : "",
     );
     if (!existsSync(destino)) problemas.push(`link interno quebrado: ${endereco}`);
@@ -64,6 +87,11 @@ function verificarSite() {
     caminho.includes(`${path.sep}municipio${path.sep}`),
   );
   if (paginasDeMunicipio.length === 0) problemas.push("nenhuma página de município");
+  for (const arquivoDoMapa of ARQUIVOS_DO_MAPA) {
+    if (!existsSync(path.join(PASTA_DO_SITE, arquivoDoMapa))) {
+      problemas.push(`arquivo do mapa ausente: /${arquivoDoMapa}`);
+    }
+  }
 
   for (const caminho of listarPaginas(PASTA_DO_SITE)) {
     for (const problema of verificarPagina(caminho)) {
