@@ -1,0 +1,72 @@
+---
+/**
+ * Barras horizontais feitas só com HTML e CSS: uma linha por categoria, com o
+ * nome, a barra e o valor escrito. Funciona bem em telas estreitas porque os
+ * nomes longos ficam acima da barra, e não espremidos em um eixo.
+ */
+export interface Barra {
+  rotulo: string;
+  valor: number;
+  rotuloDoValor: string;
+  cor?: "serie-1" | "serie-2" | "serie-neutra";
+}
+
+interface Props {
+  descricao: string;
+  barras: Barra[];
+}
+
+const { descricao, barras } = Astro.props;
+const maiorValor = Math.max(...barras.map((barra) => barra.valor), 0);
+
+function calcularLarguraEmPercentual(valor: number): number {
+  return maiorValor > 0 ? (valor / maiorValor) * 100 : 0;
+}
+---
+
+<ul class="barras" aria-label={descricao}>
+  {
+    barras.map((barra) => (
+      <li>
+        <span class="rotulo">{barra.rotulo}</span>
+        <span class="valor">{barra.rotuloDoValor}</span>
+        <span class="trilho" aria-hidden="true">
+          <span
+            class="barra"
+            style={`width:${calcularLarguraEmPercentual(barra.valor).toFixed(2)}%;background:var(--${barra.cor ?? "serie-1"})`}
+          />
+        </span>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .barras {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    max-width: 34rem;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.1rem 0.75rem;
+    padding: 0.35rem 0;
+    font-size: 0.925rem;
+  }
+  .valor {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .trilho {
+    grid-column: 1 / -1;
+    height: 0.75rem;
+  }
+  .barra {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    border-radius: 0 4px 4px 0;
+  }
+</style>

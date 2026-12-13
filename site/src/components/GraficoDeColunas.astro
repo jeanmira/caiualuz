@@ -1,0 +1,218 @@
+---
+/**
+ * Gráfico de colunas desenhado em SVG durante a construção do site.
+ *
+ * Cada coluna pode ter uma marca de referência (por exemplo, o limite da ANEEL
+ * daquele ano), desenhada como um traço horizontal sobre a coluna. Colunas de
+ * períodos incompletos ficam mais claras. Não há JavaScript: o valor de cada
+ * coluna aparece escrito sobre ela e na dica nativa do navegador.
+ */
+import { formatarNumeroCompacto } from "../formatacao";
+import { calcularMarcasDoEixo } from "../graficos/escala";
+
+export interface Coluna {
+  rotulo: string;
+  valor: number;
+  rotuloDoValor: string;
+  referencia?: number | null;
+  periodoIncompleto?: boolean;
+  /** Frase completa lida por leitores de tela e mostrada ao passar o cursor. */
+  descricao: string;
+}
+
+interface Props {
+  descricao: string;
+  colunas: Coluna[];
+  nomeDaSerie: string;
+  nomeDaReferencia?: string;
+  textoDoPeriodoIncompleto?: string;
+}
+
+const {
+  descricao,
+  colunas,
+  nomeDaSerie,
+  nomeDaReferencia,
+  textoDoPeriodoIncompleto = "período incompleto",
+} = Astro.props;
+
+const LARGURA = 360;
+const ALTURA = 230;
+const MARGEM = { esquerda: 38, direita: 6, superior: 20, inferior: 24 };
+const LARGURA_MAXIMA_DA_COLUNA = 24;
+const RAIO_DO_TOPO = 4;
+const OPACIDADE_DO_PERIODO_INCOMPLETO = 0.45;
+
+const larguraDaArea = LARGURA - MARGEM.esquerda - MARGEM.direita;
+const alturaDaArea = ALTURA - MARGEM.superior - MARGEM.inferior;
+const linhaDeBase = MARGEM.superior + alturaDaArea;
+
+const maiorValor = Math.max(...colunas.flatMap((coluna) => [coluna.valor, coluna.referencia ?? 0]));
+const marcasDoEixo = calcularMarcasDoEixo(maiorValor);
+const topoDaEscala = marcasDoEixo[marcasDoEixo.length - 1];
+
+const larguraDaFaixa = larguraDaArea / colunas.length;
+const larguraDaColuna = Math.min(LARGURA_MAXIMA_DA_COLUNA, larguraDaFaixa * 0.6);
+const larguraDaReferencia = Math.min(larguraDaFaixa * 0.8, larguraDaColuna + 14);
+
+function calcularAltura(valor: number): number {
+  return linhaDeBase - (valor / topoDaEscala) * alturaDaArea;
+}
+
+/** Contorno da coluna: topo arredondado e base reta, apoiada na linha de base. */
+function desenharColuna(centro: number, valor: number): string {
+  const esquerda = centro - larguraDaColuna / 2;
+  const direita = centro + larguraDaColuna / 2;
+  const topo = calcularAltura(valor);
+  const raio = Math.min(RAIO_DO_TOPO, linhaDeBase - topo);
+  return [
+    `M${esquerda},${linhaDeBase}`,
+    `V${topo + raio}`,
+    `Q${esquerda},${topo} ${esquerda + raio},${topo}`,
+    `H${direita - raio}`,
+    `Q${direita},${topo} ${direita},${topo + raio}`,
+    `V${linhaDeBase}Z`,
+  ].join(" ");
+}
+
+const colunasPosicionadas = colunas.map((coluna, posicao) => ({
+  ...coluna,
+  centro: MARGEM.esquerda + larguraDaFaixa * (posicao + 0.5),
+}));
+const haPeriodoIncompleto = colunas.some((coluna) => coluna.periodoIncompleto);
+const haReferencia = colunas.some((coluna) => coluna.referencia != null);
+---
+
+<svg viewBox={`0 0 ${LARGURA} ${ALTURA}`} role="img" aria-label={descricao}>
+  {
+    marcasDoEixo.map((marca) => (
+      <g>
+        <line
+          x1={MARGEM.esquerda}
+          x2={LARGURA - MARGEM.direita}
+          y1={calcularAltura(marca)}
+          y2={calcularAltura(marca)}
+          class="linha-de-grade"
+        />
+        <text x={MARGEM.esquerda - 5} y={calcularAltura(marca) + 3.5} class="marca-do-eixo">
+          {formatarNumeroCompacto(marca)}
+        </text>
+      </g>
+    ))
+  }
+  {
+    colunasPosicionadas.map((coluna) => (
+      <g>
+        <title>{coluna.descricao}</title>
+        <path
+          d={desenharColuna(coluna.centro, coluna.valor)}
+          class="coluna"
+          opacity={coluna.periodoIncompleto ? OPACIDADE_DO_PERIODO_INCOMPLETO : undefined}
+        />
+        <text x={coluna.centro} y={calcularAltura(coluna.valor) - 4} class="valor-da-coluna">
+          {coluna.rotuloDoValor}
+        </text>
+        {coluna.referencia != null && (
+          <line
+            x1={coluna.centro - larguraDaReferencia / 2}
+            x2={coluna.centro + larguraDaReferencia / 2}
+            y1={calcularAltura(coluna.referencia)}
+            y2={calcularAltura(coluna.referencia)}
+            class="referencia"
+          />
+        )}
+        <text x={coluna.centro} y={linhaDeBase + 15} class="rotulo-da-coluna">
+          {coluna.rotulo}
+        </text>
+      </g>
+    ))
+  }
+</svg>
+{
+  (haReferencia || haPeriodoIncompleto) && (
+    <ul class="legenda">
+      <li>
+        <span class="amostra amostra-de-coluna" />
+        {nomeDaSerie}
+      </li>
+      {haReferencia && nomeDaReferencia && (
+        <li>
+          <span class="amostra amostra-de-referencia" />
+          {nomeDaReferencia}
+        </li>
+      )}
+      {haPeriodoIncompleto && (
+        <li>
+          <span class="amostra amostra-de-coluna amostra-incompleta" />
+          {textoDoPeriodoIncompleto}
+        </li>
+      )}
+    </ul>
+  )
+}
+
+<style>
+  .linha-de-grade {
+    stroke: var(--linha-discreta);
+    stroke-width: 1;
+  }
+  .coluna {
+    fill: var(--serie-1);
+  }
+  .referencia {
+    stroke: var(--texto-principal);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  text {
+    font-size: 10px;
+    fill: var(--texto-secundario);
+  }
+  .marca-do-eixo {
+    text-anchor: end;
+  }
+  .rotulo-da-coluna,
+  .valor-da-coluna {
+    text-anchor: middle;
+  }
+  .valor-da-coluna {
+    fill: var(--texto-principal);
+    /* Contorno na cor do fundo: mantém o número legível quando o traço da
+       referência passa por trás dele. */
+    paint-order: stroke;
+    stroke: var(--superficie);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+  }
+  .legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85rem;
+    color: var(--texto-secundario);
+  }
+  .legenda li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .amostra {
+    display: inline-block;
+    width: 0.9rem;
+  }
+  .amostra-de-coluna {
+    height: 0.9rem;
+    border-radius: 2px;
+    background: var(--serie-1);
+  }
+  .amostra-incompleta {
+    opacity: 0.45;
+  }
+  .amostra-de-referencia {
+    height: 2px;
+    background: var(--texto-principal);
+  }
+</style>

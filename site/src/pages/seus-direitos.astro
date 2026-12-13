@@ -1,0 +1,105 @@
+---
+/** Caminho para reclamar da falta de energia, com os endereços oficiais. */
+import { NOME_DA_DISTRIBUIDORA } from "../configuracao_do_site";
+import Pagina from "../layouts/Pagina.astro";
+
+const ENDERECOS_OFICIAIS = {
+  atendimentoDaDistribuidora: "https://www.copel.com/site/copel-distribuicao/atendimento/",
+  faltaDeEnergiaNaDistribuidora: "https://www.copel.com/site/copel-distribuicao/falta-de-luz/",
+  ouvidoriaDaDistribuidora: "https://www.copel.com/site/copel-distribuicao/ouvidoria/",
+  canaisDaAneel: "https://www.gov.br/aneel/pt-br/canais_atendimento",
+  regrasDaAneel:
+    "https://www.gov.br/aneel/pt-br/centrais-de-conteudos/procedimentos-regulatorios/prodist",
+  consumidorGovBr: "https://www.consumidor.gov.br/",
+  proconDoParana: "https://www.procon.pr.gov.br/",
+};
+---
+
+<Pagina
+  titulo="Seus direitos: como reclamar da falta de energia"
+  descricao="Passo a passo para registrar reclamação de falta de energia na distribuidora, na ouvidoria e na ANEEL, com os endereços oficiais."
+>
+  <h1>Seus direitos</h1>
+  <p class="resumo">
+    Um caminho em etapas para reclamar de falta de energia ou da demora no restabelecimento. Os
+    endereços abaixo levam às páginas oficiais; telefones e prazos devem ser conferidos nelas.
+  </p>
+
+  <h2>1. Registre na distribuidora e guarde o protocolo</h2>
+  <p>
+    O primeiro registro é sempre na distribuidora. Informe a falta de energia pelos canais de
+    atendimento da {NOME_DA_DISTRIBUIDORA} e anote o número do protocolo, a data e a hora. O
+    protocolo é pedido nas etapas seguintes.
+  </p>
+  <ul class="lista-de-links">
+    <li>
+      <a href={ENDERECOS_OFICIAIS.faltaDeEnergiaNaDistribuidora} rel="noopener">
+        Página da distribuidora para informar falta de energia
+      </a>
+    </li>
+    <li>
+      <a href={ENDERECOS_OFICIAIS.atendimentoDaDistribuidora} rel="noopener">
+        Canais de atendimento da distribuidora
+      </a>
+    </li>
+  </ul>
+
+  <h2>2. Se não resolver, procure a ouvidoria da distribuidora</h2>
+  <p>
+    A ouvidoria reavalia reclamações que já passaram pelo atendimento comum. Tenha em mãos o
+    protocolo do primeiro registro.
+  </p>
+  <ul class="lista-de-links">
+    <li>
+      <a href={ENDERECOS_OFICIAIS.ouvidoriaDaDistribuidora} rel="noopener">Ouvidoria da distribuidora</a>
+    </li>
+  </ul>
+
+  <h2>3. Se ainda não resolver, registre na ANEEL</h2>
+  <p>
+    A ANEEL recebe reclamações de consumidores que já procuraram a distribuidora e não tiveram o
+    problema resolvido. O atendimento é gratuito, pelo telefone 167 e pelos canais digitais da
+    agência.
+  </p>
+  <ul class="lista-de-links">
+    <li>
+      <a href={ENDERECOS_OFICIAIS.canaisDaAneel} rel="noopener">Canais de atendimento da ANEEL</a>
+    </li>
+  </ul>
+
+  <h2>Outros caminhos</h2>
+  <ul class="lista-de-links">
+    <li>
+      <a href={ENDERECOS_OFICIAIS.consumidorGovBr} rel="noopener">Consumidor.gov.br</a>, serviço
+      público para registrar reclamações contra empresas participantes.
+    </li>
+    <li>
+      <a href={ENDERECOS_OFICIAIS.proconDoParana} rel="noopener">Procon do Paraná</a>.
+    </li>
+  </ul>
+
+  <h2>O que as regras preveem</h2>
+  <ul>
+    <li>
+      <strong>Compensação na fatura.</strong> Cada unidade consumidora tem limites individuais de
+      duração e de frequência das interrupções. Quando esses limites são ultrapassados, a
+      distribuidora deve creditar uma compensação na fatura, sem que o consumidor precise pedir. Os
+      limites e os valores apurados da sua unidade aparecem na fatura.
+    </li>
+    <li>
+      <strong>Ressarcimento de danos elétricos.</strong> Quem teve equipamento danificado por
+      problema no fornecimento pode pedir ressarcimento à distribuidora. As condições e os prazos
+      estão nas regras da ANEEL e devem ser conferidos nos canais oficiais.
+    </li>
+  </ul>
+  <ul class="lista-de-links">
+    <li>
+      <a href={ENDERECOS_OFICIAIS.regrasDaAneel} rel="noopener">
+        Regras de qualidade do fornecimento (PRODIST) no site da ANEEL
+      </a>
+    </li>
+  </ul>
+  <p class="observacao">
+    Esta página é um resumo informativo e não substitui as regras oficiais nem orientação jurídica.
+  </p>
+</Pagina>

@@ -1,0 +1,187 @@
+---
+/** Página inicial: o que o site mostra, os municípios e os números gerais. */
+import FonteDosDados from "../components/FonteDosDados.astro";
+import GraficoDeColunas from "../components/GraficoDeColunas.astro";
+import TabelaDeDados from "../components/TabelaDeDados.astro";
+import { NOME_DA_DISTRIBUIDORA } from "../configuracao_do_site";
+import {
+  carregarDadosDaDistribuidora,
+  carregarMunicipios,
+  carregarRanking,
+} from "../dados/carregar";
+import { FONTES } from "../dados/fontes";
+import { enderecoDoMunicipio, montarEndereco } from "../enderecos";
+import {
+  formatarData,
+  formatarInteiro,
+  formatarNumeroCompacto,
+  formatarReais,
+} from "../formatacao";
+import Pagina from "../layouts/Pagina.astro";
+
+const MESES_DE_UM_ANO = 12;
+
+const municipios = carregarMunicipios();
+const distribuidora = carregarDadosDaDistribuidora();
+const ranking = carregarRanking();
+
+const colunasDeConjuntosAcimaDoLimite = distribuidora.conjuntos_acima_do_limite_por_ano.map(
+  (contagem) => ({
+    rotulo: String(contagem.ano),
+    valor: contagem.acima_do_limite_de_dec,
+    rotuloDoValor: formatarInteiro(contagem.acima_do_limite_de_dec),
+    periodoIncompleto: !contagem.ano_completo,
+    descricao:
+      `${contagem.ano}: ${contagem.acima_do_limite_de_dec} de ${contagem.conjuntos_com_limite} ` +
+      "conjuntos com DEC acima do limite",
+  }),
+);
+
+const colunasDeCompensacoes = distribuidora.compensacoes_por_ano.map((compensacoes) => ({
+  rotulo: String(compensacoes.ano),
+  valor: compensacoes.valor_pago_em_reais,
+  rotuloDoValor: formatarNumeroCompacto(compensacoes.valor_pago_em_reais),
+  periodoIncompleto: compensacoes.meses_com_dado < MESES_DE_UM_ANO,
+  descricao:
+    `${compensacoes.ano}: ${formatarReais(compensacoes.valor_pago_em_reais)} em ` +
+    `${formatarInteiro(compensacoes.quantidade_de_compensacoes)} compensações`,
+}));
+---
+
+<Pagina titulo="Interrupções de energia elétrica no Paraná, em números">
+  <h1>Interrupções de energia elétrica no Paraná, em números</h1>
+  <p class="resumo">
+    Este site mostra com que frequência e por quanto tempo falta energia nas regiões atendidas pela
+    {NOME_DA_DISTRIBUIDORA}, usando apenas dados públicos oficiais, e compara os números com os
+    limites definidos pela ANEEL.
+  </p>
+
+  <h2>Consulte por município</h2>
+  <ul class="lista-de-links">
+    {
+      municipios.map((dados) => (
+        <li>
+          <a href={enderecoDoMunicipio(dados.municipio.endereco_da_pagina)}>
+            {dados.municipio.nome} ({dados.municipio.sigla_da_unidade_federativa})
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="observacao">
+    Esta é a primeira versão, com um município. Os demais municípios do Paraná serão incluídos nas
+    próximas. O <a href={montarEndereco("/ranking/")}>ranking</a> já traz todos os conjuntos elétricos
+    da distribuidora.
+  </p>
+
+  <h2>Como ler os números</h2>
+  <p>
+    A ANEEL acompanha a continuidade do fornecimento por <strong>conjuntos elétricos</strong>, que são
+    agrupamentos de consumidores definidos pela rede, e não pelos limites dos municípios. Dois
+    indicadores resumem cada conjunto:
+  </p>
+  <ul>
+    <li>
+      <strong>DEC</strong>: quantas horas, em média, cada consumidor do conjunto ficou sem energia no
+      período.
+    </li>
+    <li>
+      <strong>FEC</strong>: quantas vezes, em média, cada consumidor do conjunto ficou sem energia no
+      período.
+    </li>
+  </ul>
+  <p>
+    Para cada conjunto e cada ano a ANEEL define um limite de DEC e um de FEC. Os detalhes estão na
+    <a href={montarEndereco("/metodologia/")}>metodologia</a>.
+  </p>
+
+  <h2>Conjuntos com DEC acima do limite, por ano</h2>
+  <p>
+    Número de conjuntos elétricos da distribuidora em que o DEC apurado no ano ficou acima do limite
+    daquele ano. Em {ranking.ano_de_referencia}, o último ano completo, a distribuidora tinha
+    {ranking.conjuntos.length} conjuntos.
+  </p>
+  <figure>
+    <GraficoDeColunas
+      descricao="Conjuntos elétricos com DEC acima do limite da ANEEL em cada ano"
+      colunas={colunasDeConjuntosAcimaDoLimite}
+      nomeDaSerie="conjuntos acima do limite de DEC"
+      textoDoPeriodoIncompleto="ano incompleto: o DEC ainda está acumulando"
+    />
+    <TabelaDeDados
+      cabecalhos={["Ano", "Conjuntos com limite", "Acima do limite de DEC", "Acima do limite de FEC"]}
+      linhas={distribuidora.conjuntos_acima_do_limite_por_ano.map((contagem) => [
+        contagem.ano_completo ? String(contagem.ano) : `${contagem.ano} (incompleto)`,
+        formatarInteiro(contagem.conjuntos_com_limite),
+        formatarInteiro(contagem.acima_do_limite_de_dec),
+        formatarInteiro(contagem.acima_do_limite_de_fec),
+      ])}
+    />
+    <FonteDosDados fontes={[FONTES.indicadores]} />
+  </figure>
+
+  <h2>Compensações pagas aos consumidores, por ano</h2>
+  <p>
+    Quando a duração ou a frequência das interrupções de uma unidade consumidora passa dos limites
+    individuais, a distribuidora deve compensar o consumidor com crédito na fatura. O gráfico soma os
+    valores informados pela distribuidora à ANEEL, em reais, em toda a área de concessão.
+  </p>
+  <figure>
+    <GraficoDeColunas
+      descricao="Valor das compensações pagas aos consumidores em cada ano, em reais"
+      colunas={colunasDeCompensacoes}
+      nomeDaSerie="valor pago em compensações (R$)"
+      textoDoPeriodoIncompleto="ano incompleto"
+    />
+    <TabelaDeDados
+      cabecalhos={["Ano", "Meses com dado", "Valor pago", "Quantidade de compensações"]}
+      linhas={distribuidora.compensacoes_por_ano.map((compensacoes) => [
+        String(compensacoes.ano),
+        String(compensacoes.meses_com_dado),
+        formatarReais(compensacoes.valor_pago_em_reais),
+        formatarInteiro(compensacoes.quantidade_de_compensacoes),
+      ])}
+    />
+    <FonteDosDados fontes={[FONTES.indicadores]} />
+  </figure>
+
+  <h2>Autos de infração</h2>
+  <p>
+    Autos de infração registrados para a distribuidora no conjunto de dados da ANEEL, com data a
+    partir de 2020. O valor após recursos aparece como "não informado" enquanto o processo não tem decisão final
+    publicada.
+  </p>
+  <div class="rolagem-horizontal">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Auto</th>
+          <th scope="col">Data</th>
+          <th scope="col">Fiscalização</th>
+          <th scope="col">Penalidade</th>
+          <th scope="col">Valor</th>
+          <th scope="col">Valor após recursos</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          distribuidora.autos_de_infracao.map((auto) => (
+            <tr>
+              <td>{auto.numero_do_auto}</td>
+              <td>{formatarData(auto.data_da_lavratura)}</td>
+              <td>{auto.natureza_da_fiscalizacao}</td>
+              <td>{auto.tipo_de_penalidade}</td>
+              <td>{auto.valor_em_reais === null ? "não informado" : formatarReais(auto.valor_em_reais)}</td>
+              <td>
+                {auto.valor_apos_recursos_em_reais === null
+                  ? "não informado"
+                  : formatarReais(auto.valor_apos_recursos_em_reais)}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <FonteDosDados fontes={[FONTES.autosDeInfracao]} />
+</Pagina>
