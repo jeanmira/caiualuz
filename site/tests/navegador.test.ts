@@ -7,65 +7,26 @@
  * JANELA_VISIVEL=1 abre a janela em vez de rodar sem interface.
  */
 import assert from "node:assert/strict";
-import { createReadStream, existsSync, statSync } from "node:fs";
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import path from "node:path";
+import type { Server } from "node:http";
 import { after, before, test } from "node:test";
 
 import { type Browser, type BrowserContextOptions, chromium, firefox, type Page } from "playwright";
 
-const PASTA_DO_SITE = path.resolve("dist");
+import { criarServidorDeArquivos, iniciarServidor } from "./servidor_do_site.ts";
+
 const CODIGO_DE_TOLEDO = "4127700";
 const TELA_DE_COMPUTADOR = { width: 1280, height: 800 };
 const TELA_DE_CELULAR = { width: 375, height: 700 };
 // Folga sobre os 300 ms das transições, para conferir o estado final.
 const ESPERA_PELAS_TRANSICOES_EM_MILISSEGUNDOS = 450;
-const TIPO_DE_CADA_EXTENSAO: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".woff2": "font/woff2",
-};
 
 let servidor: Server;
 let navegador: Browser;
 let enderecoDoSite: string;
 
-/** Serve os arquivos da pasta dist, como uma hospedagem de site estático. */
-function criarServidorDeArquivos(): Server {
-  return createServer((pedido, resposta) => {
-    let arquivo: string;
-    try {
-      const caminhoPedido = decodeURIComponent(new URL(pedido.url ?? "/", "http://localhost").pathname);
-      arquivo = path.join(PASTA_DO_SITE, caminhoPedido);
-    } catch {
-      // Endereço com codificação inválida, como "%E0%A4%A".
-      resposta.writeHead(400).end();
-      return;
-    }
-    // Impede que um endereço com ".." leia arquivos de fora da pasta do site.
-    if (arquivo !== PASTA_DO_SITE && !arquivo.startsWith(PASTA_DO_SITE + path.sep)) {
-      resposta.writeHead(403).end();
-      return;
-    }
-    if (existsSync(arquivo) && statSync(arquivo).isDirectory()) arquivo = path.join(arquivo, "index.html");
-    if (!existsSync(arquivo)) {
-      resposta.writeHead(404).end();
-      return;
-    }
-    resposta.writeHead(200, {
-      "Content-Type": TIPO_DE_CADA_EXTENSAO[path.extname(arquivo)] ?? "application/octet-stream",
-    });
-    createReadStream(arquivo).pipe(resposta);
-  });
-}
-
 before(async () => {
   servidor = criarServidorDeArquivos();
-  await new Promise<void>((resolver) => servidor.listen(0, "127.0.0.1", resolver));
-  enderecoDoSite = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}/`;
+  enderecoDoSite = await iniciarServidor(servidor);
   // NAVEGADOR=firefox roda em Firefox; JANELA_VISIVEL=1 abre a janela de verdade.
   const tipoDeNavegador = process.env.NAVEGADOR === "firefox" ? firefox : chromium;
   navegador = await tipoDeNavegador.launch({ headless: process.env.JANELA_VISIVEL !== "1" });
