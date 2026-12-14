@@ -5,7 +5,7 @@
 - Criados CICLO.md, FILA.md, ESTADO.md e SUGESTOES.md (vazio, para o revisor).
 - Tarefas 2 e 10 já estavam feitas nesta noite (história presa à rolagem,
   escolha do município, demonstração regravada).
-- Envio pendente: três commits (b72074d, 1b8f6c4 e c257ba1) com os vídeos
+- Envio pendente: três commits (b72074d, 5c2ecfd e c257ba1) com os vídeos
   novos (cerca de 41 MB cada envio) não sobem; o GitHub fecha a conexão SSH
   depois de uns 2 MB. O resto já está em origin/main (3d68267). Tentar de
   novo a cada ciclo; não reescrever o histórico.
