@@ -7,6 +7,9 @@ emergência) continuam incluídas aqui: o consumidor ficou sem energia do mesmo
 jeito. É uma das razões pelas quais estes números não reproduzem o DEC e o FEC.
 """
 
+from collections.abc import Mapping
+from datetime import date
+
 import pandas as pd
 
 MINUTOS_EM_UMA_HORA = 60
@@ -18,6 +21,8 @@ FAIXAS_DE_DURACAO = (
     (24, "De 8 a 24 horas"),
     (float("inf"), "Mais de 24 horas"),
 )
+
+MESES_NO_ANO = 12
 
 
 def resumir_interrupcoes_por_ano(interrupcoes: pd.DataFrame) -> pd.DataFrame:
@@ -93,3 +98,38 @@ def _interrupcoes_consideradas(interrupcoes: pd.DataFrame) -> pd.DataFrame:
     """Filtra as interrupções de 3 minutos ou mais e acrescenta o ano de início."""
     consideradas = interrupcoes[interrupcoes["entra_na_contagem"]]
     return consideradas.assign(ano=consideradas["inicio"].dt.year)
+
+
+def listar_meses_sem_interrupcoes(
+    interrupcoes: pd.DataFrame, sigla_por_conjunto: Mapping[int, str], ultimo_dia: date
+) -> list[dict[str, int | str]]:
+    """Lista os meses em que uma distribuidora não tem nenhuma interrupção no arquivo.
+
+    Uma distribuidora com milhares de interrupções por mês não passa um mês
+    inteiro sem nenhuma: um mês vazio indica que ele falta no arquivo publicado
+    (junho de 2025 da Copel, por exemplo). A lista serve para declarar a lacuna
+    ao lado dos totais, que ficam abaixo do real nesses anos. Só entram os anos
+    em que a distribuidora aparece e os meses até o último dia com dados.
+    """
+    consideradas = interrupcoes[interrupcoes["entra_na_contagem"]]
+    meses_com_dados = (
+        consideradas.assign(
+            sigla_da_distribuidora=consideradas["codigo_do_conjunto"].map(sigla_por_conjunto),
+            ano=consideradas["inicio"].dt.year,
+            mes=consideradas["inicio"].dt.month,
+        )
+        .dropna(subset=["sigla_da_distribuidora"])
+        .groupby(["sigla_da_distribuidora", "ano"])["mes"]
+        .agg(set)
+    )
+    lacunas = []
+    for (sigla, ano), meses in meses_com_dados.items():
+        ultimo_mes = ultimo_dia.month if ano == ultimo_dia.year else MESES_NO_ANO
+        lacunas.extend(
+            {"sigla_da_distribuidora": sigla, "ano": int(ano), "mes": mes}
+            for mes in range(1, ultimo_mes + 1)
+            if mes not in meses
+        )
+    return sorted(
+        lacunas, key=lambda lacuna: (lacuna["ano"], lacuna["mes"], lacuna["sigla_da_distribuidora"])
+    )
