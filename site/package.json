@@ -9,6 +9,8 @@
     "verificar": "node scripts/verificar_site.mjs",
     "test": "node --test tests/regras_do_mapa.test.ts tests/dados_do_mapa.test.ts tests/acessibilidade_das_cores.test.ts tests/historia.test.ts tests/contador.test.ts tests/anos_parciais.test.ts",
     "test:site": "node --test tests/site_construido.test.ts tests/navegador.test.ts",
+    "test:firefox": "NAVEGADOR=firefox node --test tests/navegador.test.ts",
+    "test:janela": "JANELA_VISIVEL=1 node --test --test-concurrency=1 tests/navegador.test.ts",
     "cores": "node scripts/relatorio_de_cores.ts",
     "demonstracao": "node scripts/gravar-demonstracao/index.mjs"
   },

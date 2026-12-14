@@ -1,8 +1,10 @@
 /**
  * Testes do mapa em um navegador de verdade (Chromium, pelo Playwright).
  *
- * Execute "npm run build" antes: os testes servem a pasta dist em um endereço
- * local e conferem a página sem JavaScript e com a interação ligada.
+ * Execute "npm run build" antes: os testes servem a pasta dist (o build de
+ * produção) em um endereço local e conferem a página sem JavaScript, com
+ * movimento e com movimento reduzido. NAVEGADOR=firefox troca o navegador;
+ * JANELA_VISIVEL=1 abre a janela em vez de rodar sem interface.
  */
 import assert from "node:assert/strict";
 import { createReadStream, existsSync, statSync } from "node:fs";
@@ -11,7 +13,7 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { after, before, test } from "node:test";
 
-import { type Browser, type BrowserContextOptions, chromium, type Page } from "playwright";
+import { type Browser, type BrowserContextOptions, chromium, firefox, type Page } from "playwright";
 
 const PASTA_DO_SITE = path.resolve("dist");
 const CODIGO_DE_TOLEDO = "4127700";
@@ -23,6 +25,8 @@ const TIPO_DE_CADA_EXTENSAO: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
 };
 
 let servidor: Server;
@@ -62,7 +66,9 @@ before(async () => {
   servidor = criarServidorDeArquivos();
   await new Promise<void>((resolver) => servidor.listen(0, "127.0.0.1", resolver));
   enderecoDoSite = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}/`;
-  navegador = await chromium.launch();
+  // NAVEGADOR=firefox roda em Firefox; JANELA_VISIVEL=1 abre a janela de verdade.
+  const tipoDeNavegador = process.env.NAVEGADOR === "firefox" ? firefox : chromium;
+  navegador = await tipoDeNavegador.launch({ headless: process.env.JANELA_VISIVEL !== "1" });
 });
 
 after(async () => {
