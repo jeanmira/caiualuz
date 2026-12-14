@@ -200,6 +200,7 @@ test("a descrição longa dos mapas e gráficos da página inicial não vira dic
     assert.ok(svg, seletor);
     assert.doesNotMatch(svg, /<title\b/, seletor);
     const idDaDescricao = /aria-labelledby="([^"]+)"/.exec(svg)?.[1] ?? "";
+    assert.notEqual(idDaDescricao, "", `${seletor} sem aria-labelledby`);
     assert.match(svg, new RegExp(`<desc id="${idDaDescricao}"[^>]*>[^<]{20,}`), seletor);
   }
 });

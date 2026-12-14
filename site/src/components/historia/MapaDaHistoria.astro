@@ -79,11 +79,13 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
       data-largura={historia.largura}
       data-altura={historia.altura}
     >
-      <title id="descricao-do-mapa-da-historia">
+      {/* Descrição em desc, e não em title: o título de um SVG vira dica do navegador
+          ao passar o mouse; a descrição continua para o leitor de tela pelo aria-labelledby. */}
+      <desc id="descricao-do-mapa-da-historia">
         Mapa do Paraná pintado pelo número de interrupções por mil unidades consumidoras em{" "}
         {anoDeReferencia}, com os {historia.quantidadeAcimaDoLimite} conjuntos elétricos que ficaram
         acima do limite de DEC em {historia.anoDeReferencia} hachurados.
-      </title>
+      </desc>
       <defs>
         <!-- A hachura é o segundo sinal, além da cor, dos conjuntos acima do limite. -->
         <pattern
