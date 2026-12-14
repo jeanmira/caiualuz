@@ -32,8 +32,8 @@ test("na simulação em tons de cinza, os três canais ficam iguais", () => {
 });
 
 test("vermelho e verde de mesma luminosidade ficam parecidos para quem tem protanopia", () => {
-  const vermelho = "#c0392b";
-  const verde = "#4f8a2e";
+  const vermelho = "#ff4040";
+  const verde = "#8c8c00";
   const distanciaNormal = calcularDistanciaPerceptual(vermelho, verde);
   const distanciaComProtanopia = calcularDistanciaPerceptual(
     simularVisaoDeCores(vermelho, "protanopia"),

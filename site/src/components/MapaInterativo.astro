@@ -55,14 +55,14 @@ function dividirEmLevas(formas: FormaDesenhada[]): FormaDesenhada[][] {
   );
 }
 
-// As cores saem do d3-scale-chromatic e viram variáveis de CSS, uma por faixa e por tema.
+// As cores saem da escala Inferno e viram variáveis de CSS, uma por faixa. O mapa fica
+// sempre sobre o fundo escuro da página inicial, por isso há uma lista só.
 const cores = montarCoresDasFaixas(QUANTIDADE_DE_FAIXAS);
 const declararCores = (lista: string[]) =>
   lista.map((cor, posicao) => `--faixa-${posicao}:${cor}`).join(";");
 const cssDasCores =
-  `.mapa-interativo{${declararCores(cores.claro)}}` +
-  `@media (prefers-color-scheme:dark){.mapa-interativo{${declararCores(cores.escuro)}}}` +
-  cores.claro.map((_, posicao) => `.faixa-${posicao}{--cor:var(--faixa-${posicao})}`).join("") +
+  `.mapa-interativo{${declararCores(cores)}}` +
+  cores.map((_, posicao) => `.faixa-${posicao}{--cor:var(--faixa-${posicao})}`).join("") +
   Array.from(
     { length: QUANTIDADE_DE_LEVAS },
     (_, posicao) => `.leva:nth-child(${posicao + 1}){animation-delay:${posicao * 25}ms}`,
