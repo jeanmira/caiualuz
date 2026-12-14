@@ -4,9 +4,10 @@ Atualizado em 13/12/2026.
 
 ## Resumo
 
-O site agora cobre o Paraná inteiro: 399 municípios, cinco distribuidoras e um
-mapa interativo na página inicial. Tudo roda localmente. Nada foi publicado, não
-há repositório remoto e não houve `git push` nem reescrita de histórico.
+O site cobre o Paraná inteiro (399 municípios, cinco distribuidoras) e a página
+inicial conta a história em rolagem, de todo o estado até Toledo. O repositório
+está no GitHub (`jeanmira/caiualuz`); a rodada mais recente (abaixo) está só
+em commits locais. O site não foi publicado.
 
 - Testes do pipeline: 199 passando, cobertura de 97%.
 - Testes do site: 22 de regras do mapa e 23 do site construído e do navegador
@@ -20,6 +21,162 @@ Para ver o site:
 export PATH=$HOME/.nvm/versions/node/v22.24.0/bin:$PATH   # veja "Node 22" abaixo
 cd site && npm ci && npm run build && npm run preview     # http://localhost:4321
 ```
+
+## Terceira rodada: portfólio, novo visual com GSAP e demonstração (13/12/2026)
+
+**Ponto de partida conferido:** o push anterior estava feito (`05fb030` era
+igual a `origin/main`), com "35 dos 167", sem autos de outros estados e com a
+licença ODbL dos dados. Esta rodada ficou **só em commits locais, sem push**.
+
+### Parte 1: portfólio com licença comercial
+
+- Rascunhos de venda de relatórios movidos para `docs/juridico/arquivo/`;
+  nada sobre relatórios pagos no README nem no roteiro.
+- Código segue sob PolyForm Noncommercial 1.0.0; dados derivados da ANEEL sob
+  ODbL 1.0 (`LICENSE-DATA.md`).
+- README com a seção "Licença comercial" e `docs/juridico/modelo-licenca-comercial.md`
+  (rascunho de contrato, para revisar com advogado; cobre só o código).
+- `LEGAL_REVIEW.md` atualizado com a decisão e com o novo visual (fontes
+  próprias, armazenamento do tema, licença do GSAP).
+
+### Parte 2: front-end com GSAP
+
+- **Página inicial em rolagem**, com Toledo como fio condutor: abertura que
+  acende letra por letra (SplitText), contador de 3.458.029 interrupções
+  registradas no estado (dado novo do pipeline, que conta cada conjunto uma
+  vez), mapa preso na tela com quatro passos (estado em onda, 35 dos 167
+  conjuntos acima do limite com hachura, zoom em Toledo com DEC e FEC, linha do
+  tempo ano a ano), clima severo x tempo bom em Toledo com barras desenhadas
+  pela rolagem (DrawSVG), o mapa livre com entrada em levas e, abaixo, todas as
+  análises que já existiam (nada foi removido).
+- Cada passo é uma função (`mostrarEstado`, `destacarConjuntosAcimaDoLimite`,
+  `aproximarMunicipio`, `animarLinhaDoTempo`) chamada nos dois sentidos da
+  rolagem. O D3 continua desenhando tudo na construção.
+- **Decisão minha:** o mapa fica preso com `position: sticky` em vez do `pin`
+  do ScrollTrigger. O efeito é o mesmo, sem mexer na rolagem, e funciona sem
+  JavaScript e com movimento reduzido (`docs/adr/0004`).
+- **Tema:** página inicial sempre escura; páginas de leitura claras por
+  padrão, com tema escuro que segue o sistema e botão que troca sem recarregar
+  (a escolha fica no navegador; a política de privacidade diz isso).
+- **Escala Inferno** em todo o site, inclusive nas séries dos gráficos;
+  acento único no extremo claro, sempre com hachura, contorno ou rótulo junto.
+- **Tipografia** Fraunces (títulos e números) e Public Sans (texto), servidas
+  pelo próprio site; corpo de 17 a 18 px, coluna de 41 rem.
+- **Movimento leve** nas páginas de município e de ranking: título com
+  SplitText, números que contam, colunas que crescem, linhas de limite
+  desenhadas e medidores do ranking. O GSAP carrega só nessas páginas e na
+  inicial; as de leitura não carregam JavaScript além do botão de tema.
+- **Movimento reduzido:** nada se move; o mapa da história troca de passo sem
+  transição; números e títulos já aparecem prontos (testado).
+- **Sem JavaScript:** a página inicial é lida inteira, com o mapa estático no
+  resumo e todos os números nos passos (testado).
+- Nova página **Sobre o projeto**; o nome do site passou a ser "Caiu a Luz".
+- Metodologia e passo da linha do tempo avisam que em 2026 a ANEEL mudou o
+  formato do arquivo de interrupções. **Observação para você:** os 9 meses de
+  2026 já somam mais interrupções que 2025 inteiro (526 mil x 524 mil). Conferi
+  que não é contagem dupla (só 10 interrupções aparecem em dois municípios);
+  pode ser efeito do formato novo. O site mostra os números como publicados.
+
+### Números de qualidade
+
+| Item | Resultado |
+|---|---|
+| JavaScript da página inicial (gzip) | **77 kB** (mapa e D3 26 kB, GSAP e plugins 49 kB, coreografia 2 kB); limite de 90 kB verificado por teste |
+| JavaScript das páginas de município e ranking | 50 kB |
+| Páginas de leitura | nenhum módulo; só `tema.js` (1 kB) |
+| Lighthouse, inicial, celular simulado | desempenho 96, acessibilidade 100, boas práticas 100, SEO 100 (LCP 2,4 s, CLS 0,001) |
+| Lighthouse, inicial, computador | 100 / 100 / 100 / 100 |
+| Lighthouse, Toledo, celular | 99 / 100 / 100 / 100 |
+| Lighthouse, metodologia, celular | 100 de desempenho e de acessibilidade |
+| Testes | pytest 209 (cobertura 97%); site 40 de regras e 37 no site construído e no navegador; verificador com 408 páginas sem problemas |
+| Larguras testadas | 375, 768 e 1440 px, sem rolagem lateral |
+
+### Contraste e daltonismo
+
+Relatório completo em `docs/acessibilidade-das-cores.md` (gerado por
+`npm run cores`, com as contas testadas em `site/src/cores/`).
+
+- **Texto, WCAG AA (4,5:1):** passa em todos os pares dos três fundos. Menor
+  valor: texto secundário no tema claro, 7,1:1. Links: 9,7:1 (claro) e 12,2:1
+  (escuro). Títulos em "luz" sobre a noite: 18,9:1.
+- **Séries dos gráficos (3:1):** 9,7 e 3,6 no tema claro; 12,2 e 3,9 no escuro.
+- **Mapa, seis faixas da Inferno** simuladas em visão normal, protanopia,
+  deuteranopia, tritanopia e tons de cinza: a ordem das faixas se mantém em
+  todas; a menor distância perceptual entre vizinhas é 8,9 (protanopia; 14,5
+  em visão normal e 11,4 em cinza).
+- **Limite conhecido:** a faixa mais escura fica a 1,6:1 do fundo. Por isso há
+  contorno em cada município e todo valor está também em texto (dica, rótulo e
+  tabela).
+
+### Parte 3: portfólio
+
+- README reescrito como estudo de caso: GIF no topo, problema, solução,
+  arquitetura (diagrama), decisões, desafios, números de qualidade, e as seções
+  de fontes, metodologia, limitações, licença e aviso legal mantidas.
+- Sete registros de decisão em `docs/adr/`, incluindo cores e temas com as
+  referências.
+- Integração contínua em `.github/workflows/integracao-continua.yml` (pytest,
+  ruff, bandit, testes e verificação do site, Playwright) a cada push, com selo
+  no README. **Ainda não rodou**, porque não houve push.
+
+### Parte 4: demonstração
+
+Arquivos em `docs/capturas/`, gerados por `npm run demonstracao` (roteiro em
+`site/scripts/gravar-demonstracao/`):
+
+| Arquivo | Resultado |
+|---|---|
+| `demo-readme.gif` | 960 px, 29,5 s, 7,2 MB, **10 quadros por segundo** |
+| `demo-linkedin.mp4` | H.264, 1920 x 1080, 30 qps, sem áudio, 32,5 s (1 s de título + 29,5 s + 2 s com o link do repositório), 8,3 MB |
+| `demo-celular.mp4` | H.264, 390 x 844, 30 qps, 29,6 s, 2,5 MB |
+
+- Com 12 quadros por segundo o GIF passava de 8 MB; seguindo a regra pedida,
+  reduzi os quadros, sem mexer na largura.
+- O vídeo de celular saiu na resolução de CSS (390 x 844), não na densidade 2x:
+  o screencast do Chromium sem interface entrega os quadros assim.
+- O ffmpeg do sistema não existe nesta máquina; usei um ffmpeg com libx264
+  instalado num ambiente temporário (`pip install imageio-ffmpeg`). O comando
+  está em `docs/DESENVOLVIMENTO.md`.
+- Capturas estáticas novas: `historia-computador.png`, `historia-celular.png`,
+  `toledo-leitura-claro.png` e as do mapa livre (`computador-*`, `celular-*`).
+
+### Revisões do ECC
+
+TDD em cada parte (teste gravado antes do código), revisão de Python, de
+segurança e de TypeScript no fim.
+
+- **Segurança:** nada crítico nem alto. `npm audit` zerado; nenhuma
+  requisição a terceiros; o único armazenamento é a escolha de tema. Itens
+  baixos aplicados: leitura defensiva da caixa do zoom e tratamento de erro no
+  servidor da gravação. Sugestão para depois do push: exigir aprovação para a
+  integração contínua rodar em pull requests de quem contribui pela primeira
+  vez (configuração do GitHub).
+- **Python:** nada alto. Corrigidos três médios: a lista de órgãos
+  fiscalizadores é validada (texto solto ou lista vazia são recusados), as
+  siglas são comparadas sem espaços e sem diferença de caixa, e a falta da
+  coluna `SigAgenteFiscalizador` dá erro claro.
+- **TypeScript:** dois altos, corrigidos com teste: o mapa da história agora é
+  restaurado quando a preferência de movimento muda com a página aberta, e os
+  números que contam nas páginas de município têm cópia para leitor de tela
+  (antes seriam lidos como "0"). Também corrigidos: contador que não começava
+  se a página abrisse abaixo dele, troca só das classes de cor dos municípios,
+  faixas vazias, história como `<section>` com só o mapa como figura, botão de
+  tema que acompanha a mudança do sistema.
+
+### O que depende de você
+
+1. **Push** dos commits locais desta rodada (não fiz, como pedido). Depois do
+   push, conferir a primeira execução da integração contínua na aba Actions.
+2. **Publicar o site** (o workflow de publicação continua desligado) e então
+   pôr o link no topo do README.
+3. Rever o tom da página inicial e as decisões de design marcadas como minhas
+   (sticky no lugar de pin; GIF a 10 qps; GSAP também nas páginas de município
+   e ranking).
+4. Pendências jurídicas de antes: termos de uso do IBGE, lista "levar a um
+   advogado humano" do `LEGAL_REVIEW.md` (agora com o modelo de licença
+   comercial), e-mail de contato opcional.
+5. A observação sobre o volume de 2026 (acima), se quiser investigar com a
+   ANEEL.
 
 ## Segunda rodada da revisão jurídica e publicação (13/12/2026)
 
