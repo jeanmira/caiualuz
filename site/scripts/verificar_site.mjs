@@ -43,21 +43,24 @@ function listarPaginas(pasta) {
 function verificarScripts(conteudo) {
   const problemas = [];
   for (const [marcacao] of conteudo.matchAll(/<script\b[^>]*>/gi)) {
-    const endereco = /\bsrc="([^"]*)"/.exec(marcacao)?.[1];
-    if (!endereco) problemas.push("contém JavaScript embutido");
-    else if (endereco === `${CAMINHO_BASE}/tema.js`) {
-      // O tema precisa rodar antes da primeira pintura, fora do pacote do Astro.
-      if (!existsSync(path.join(PASTA_DO_SITE, "tema.js"))) problemas.push("script ausente: tema.js");
-    } else if (!endereco.startsWith(`${CAMINHO_BASE}/_astro/`)) {
-      problemas.push(`script de fora do site: ${endereco}`);
-    } else if (!existsSync(path.join(PASTA_DO_SITE, endereco.slice(CAMINHO_BASE.length)))) {
-      problemas.push(`script ausente: ${endereco}`);
-    }
+    const problema = conferirScript(/\bsrc="([^"]*)"/.exec(marcacao)?.[1]);
+    if (problema) problemas.push(problema);
   }
   if (/\son[a-z]+="/i.test(conteudo.replace(/<svg[\s\S]*?<\/svg>/g, ""))) {
     problemas.push("contém JavaScript em atributo");
   }
   return problemas;
+}
+
+/** Problema de um script pelo endereço dele (sem endereço, é script embutido), ou null. */
+function conferirScript(endereco) {
+  if (!endereco) return "contém JavaScript embutido";
+  if (endereco === `${CAMINHO_BASE}/tema.js`) {
+    // O tema precisa rodar antes da primeira pintura, fora do pacote do Astro.
+    return existsSync(path.join(PASTA_DO_SITE, "tema.js")) ? null : "script ausente: tema.js";
+  }
+  if (!endereco.startsWith(`${CAMINHO_BASE}/_astro/`)) return `script de fora do site: ${endereco}`;
+  return existsSync(path.join(PASTA_DO_SITE, endereco.slice(CAMINHO_BASE.length))) ? null : `script ausente: ${endereco}`;
 }
 
 /**
@@ -83,21 +86,28 @@ function verificarPagina(caminho) {
 
 /** Problemas de uma página a partir do HTML dela. */
 export function verificarConteudoDaPagina(conteudo) {
-  const problemas = [];
-  if (!conteudo.includes(TRECHO_DO_AVISO)) problemas.push("sem o aviso de independência");
-  if (!conteudo.includes(AVISO_DA_LICENCA_DA_ANEEL)) problemas.push("sem o aviso da licença ODbL");
-  problemas.push(...verificarScripts(conteudo));
-  problemas.push(...verificarPalavrasGrudadasEmLinks(conteudo));
-  if (!/<meta name="description" content="[^"]+"/.test(conteudo)) problemas.push("sem descrição");
+  return [
+    ...verificarAvisos(conteudo),
+    ...verificarScripts(conteudo),
+    ...verificarPalavrasGrudadasEmLinks(conteudo),
+    ...(/<meta name="description" content="[^"]+"/.test(conteudo) ? [] : ["sem descrição"]),
+    ...verificarFiguras(conteudo),
+    ...verificarLinksDaPagina(conteudo),
+  ];
+}
 
+function verificarAvisos(conteudo) {
+  return [
+    ...(conteudo.includes(TRECHO_DO_AVISO) ? [] : ["sem o aviso de independência"]),
+    ...(conteudo.includes(AVISO_DA_LICENCA_DA_ANEEL) ? [] : ["sem o aviso da licença ODbL"]),
+  ];
+}
+
+/** Toda figura precisa de fonte com data e, se usa dados da ANEEL, do aviso da ODbL. */
+function verificarFiguras(conteudo) {
+  const problemas = [];
   for (const figuraNoHtml of conteudo.match(/<figure[\s\S]*?<\/figure>/g) ?? []) {
-    // Uma figura pode indicar a fonte em outro ponto da página (data-fonte-em),
-    // como o mapa preso da história, cuja fonte fica depois dos passos.
-    const idDaFonte = /data-fonte-em="([^"]+)"/.exec(figuraNoHtml)?.[1];
-    const fonteExterna = idDaFonte
-      ? (new RegExp(`<p class="fonte"[^>]*id="${idDaFonte}"[\\s\\S]*?</p>`).exec(conteudo)?.[0] ?? "")
-      : "";
-    const figura = figuraNoHtml + fonteExterna;
+    const figura = figuraNoHtml + buscarFonteExterna(conteudo, figuraNoHtml);
     if (!/class="fonte[\s\S]*?dados de \d{2}\/\d{2}\/\d{4}/.test(figura)) {
       problemas.push("figura sem fonte ou sem data de atualização");
     }
@@ -105,17 +115,29 @@ export function verificarConteudoDaPagina(conteudo) {
       problemas.push("figura com dados da ANEEL sem o aviso da licença ODbL");
     }
   }
+  return problemas;
+}
+
+/**
+ * Uma figura pode indicar a fonte em outro ponto da página (data-fonte-em),
+ * como o mapa preso da história, cuja fonte fica depois dos passos.
+ */
+function buscarFonteExterna(conteudo, figuraNoHtml) {
+  const idDaFonte = /data-fonte-em="([^"]+)"/.exec(figuraNoHtml)?.[1];
+  if (!idDaFonte) return "";
+  return new RegExp(`<p class="fonte"[^>]*id="${idDaFonte}"[\\s\\S]*?</p>`).exec(conteudo)?.[0] ?? "";
+}
+
+/** Links internos dentro do caminho base e apontando para páginas que existem. */
+function verificarLinksDaPagina(conteudo) {
+  const problemas = [];
   for (const [, endereco] of conteudo.matchAll(/href="(\/[^"#]*)(?:#[^"]*)?"/g)) {
     if (!endereco.startsWith(`${CAMINHO_BASE}/`)) {
       problemas.push(`link interno fora do caminho base: ${endereco}`);
       continue;
     }
     const caminhoNoSite = endereco.slice(CAMINHO_BASE.length);
-    const destino = path.join(
-      PASTA_DO_SITE,
-      decodeURIComponent(caminhoNoSite),
-      caminhoNoSite.endsWith("/") ? "index.html" : "",
-    );
+    const destino = path.join(PASTA_DO_SITE, decodeURIComponent(caminhoNoSite), caminhoNoSite.endsWith("/") ? "index.html" : "");
     if (!existsSync(destino)) problemas.push(`link interno quebrado: ${endereco}`);
   }
   return problemas;

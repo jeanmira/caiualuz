@@ -43,55 +43,67 @@ const FRACAO_MAXIMA_DO_LIMITE = 2;
 
 export function montarHistoriaDoMunicipio(municipio: DadosDoMunicipio, enderecoDaPagina: string): HistoriaDoMunicipio {
   const anoDeReferencia = carregarRanking().ano_de_referencia;
-  const resumo = new Map(municipio.clima.resumo.map((linha) => [linha.tipo_de_dia, linha]));
-  const severo = resumo.get("clima_severo");
-  const tempoBom = resumo.get("tempo_bom");
-  const semDado = resumo.get("sem_dado_meteorologico");
   return {
     chave: municipio.municipio.codigo_ibge,
     nome: municipio.municipio.nome,
     endereco: enderecoDaPagina,
     anoDeReferencia,
-    conjuntos: municipio.conjuntos.flatMap((conjunto) => {
-      const doAno = conjunto.indicadores_por_ano.find((linha) => linha.ano === anoDeReferencia);
-      if (!doAno?.dec || !doAno.limite_de_dec || !doAno.limite_de_fec) return [];
-      return [
-        {
-          nome: conjunto.nome_do_conjunto,
-          parcela: formatarPercentual(conjunto.parcela_das_interrupcoes),
-          dec: `${formatarNumero(doAno.dec)} h`,
-          limiteDeDec: `${formatarNumero(doAno.limite_de_dec)} h`,
-          fracaoDoLimiteDeDec: Math.min(FRACAO_MAXIMA_DO_LIMITE, doAno.dec / doAno.limite_de_dec) / FRACAO_MAXIMA_DO_LIMITE,
-          fec: formatarNumero(doAno.fec),
-          limiteDeFec: formatarNumero(doAno.limite_de_fec),
-          fracaoDoLimiteDeFec:
-            Math.min(FRACAO_MAXIMA_DO_LIMITE, (doAno.fec ?? 0) / doAno.limite_de_fec) / FRACAO_MAXIMA_DO_LIMITE,
-        },
-      ];
-    }),
+    conjuntos: municipio.conjuntos.flatMap((conjunto) => montarConjuntoDaHistoria(conjunto, anoDeReferencia)),
     anos: municipio.indicadores_do_mapa.map((linha) => ({
       ano: escreverAnoDasInterrupcoes(linha.ano),
       valor: formatarValorDoIndicador("inteiro", linha.interrupcoes_por_mil_unidades_consumidoras),
       formatoNovo: ehAnoDoFormatoNovo(linha.ano),
     })),
-    clima: {
-      periodo: `${formatarData(municipio.clima.periodo.inicio)} a ${formatarData(municipio.clima.periodo.fim)}`,
-      severo: {
-        dias: formatarInteiro(severo?.dias ?? 0),
-        porDia: formatarNumero(severo?.interrupcoes_por_dia ?? null, 1),
-        valor: severo?.interrupcoes_por_dia ?? 0,
-      },
-      tempoBom: {
-        dias: formatarInteiro(tempoBom?.dias ?? 0),
-        porDia: formatarNumero(tempoBom?.interrupcoes_por_dia ?? null, 1),
-        valor: tempoBom?.interrupcoes_por_dia ?? 0,
-      },
-      percentualEmTempoBom: formatarParcelaOuSemDado(calcularParcelaEmTempoBom(municipio.clima.resumo)),
-      diasSemDado: formatarInteiro(semDado?.dias ?? 0),
-      estacoes: municipio.estacoes_meteorologicas
-        .map((estacao) => `${estacao.nome} (${estacao.codigo_inmet}, a ${estacao.distancia_em_quilometros} km)`)
-        .join("; "),
+    clima: montarClimaDaHistoria(municipio),
+  };
+}
+
+type ConjuntoDoMunicipio = DadosDoMunicipio["conjuntos"][number];
+
+/** DEC e FEC do ano de referência comparados aos limites; sem indicadores do ano, o conjunto fica de fora. */
+function montarConjuntoDaHistoria(conjunto: ConjuntoDoMunicipio, anoDeReferencia: number) {
+  const doAno = conjunto.indicadores_por_ano.find((linha) => linha.ano === anoDeReferencia);
+  if (!doAno?.dec || !doAno.limite_de_dec || !doAno.limite_de_fec) return [];
+  return [
+    {
+      nome: conjunto.nome_do_conjunto,
+      parcela: formatarPercentual(conjunto.parcela_das_interrupcoes),
+      dec: `${formatarNumero(doAno.dec)} h`,
+      limiteDeDec: `${formatarNumero(doAno.limite_de_dec)} h`,
+      fracaoDoLimiteDeDec: calcularFracaoDoLimite(doAno.dec, doAno.limite_de_dec),
+      fec: formatarNumero(doAno.fec),
+      limiteDeFec: formatarNumero(doAno.limite_de_fec),
+      fracaoDoLimiteDeFec: calcularFracaoDoLimite(doAno.fec ?? 0, doAno.limite_de_fec),
     },
+  ];
+}
+
+/** Fração do trilho ocupada pela barra: o dobro do limite enche o trilho. */
+function calcularFracaoDoLimite(valor: number, limite: number): number {
+  return Math.min(FRACAO_MAXIMA_DO_LIMITE, valor / limite) / FRACAO_MAXIMA_DO_LIMITE;
+}
+
+type ResumoDoTipoDeDia = DadosDoMunicipio["clima"]["resumo"][number];
+
+function montarTipoDeDia(linha: ResumoDoTipoDeDia | undefined) {
+  return {
+    dias: formatarInteiro(linha?.dias ?? 0),
+    porDia: formatarNumero(linha?.interrupcoes_por_dia ?? null, 1),
+    valor: linha?.interrupcoes_por_dia ?? 0,
+  };
+}
+
+function montarClimaDaHistoria(municipio: DadosDoMunicipio) {
+  const resumo = new Map(municipio.clima.resumo.map((linha) => [linha.tipo_de_dia, linha]));
+  return {
+    periodo: `${formatarData(municipio.clima.periodo.inicio)} a ${formatarData(municipio.clima.periodo.fim)}`,
+    severo: montarTipoDeDia(resumo.get("clima_severo")),
+    tempoBom: montarTipoDeDia(resumo.get("tempo_bom")),
+    percentualEmTempoBom: formatarParcelaOuSemDado(calcularParcelaEmTempoBom(municipio.clima.resumo)),
+    diasSemDado: formatarInteiro(resumo.get("sem_dado_meteorologico")?.dias ?? 0),
+    estacoes: municipio.estacoes_meteorologicas
+      .map((estacao) => `${estacao.nome} (${estacao.codigo_inmet}, a ${estacao.distancia_em_quilometros} km)`)
+      .join("; "),
   };
 }
 
