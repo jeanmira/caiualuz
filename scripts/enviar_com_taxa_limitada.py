@@ -19,6 +19,7 @@ ESPERA_PELA_RESPOSTA_FINAL_EM_SEGUNDOS = 5
 
 
 def repassar_respostas(conexao: socket.socket) -> None:
+    """Copia para a saída padrão tudo o que o GitHub responde."""
     while dados := conexao.recv(65536):
         sys.stdout.buffer.write(dados)
         sys.stdout.buffer.flush()
@@ -26,6 +27,7 @@ def repassar_respostas(conexao: socket.socket) -> None:
 
 
 def enviar_com_taxa_limitada(conexao: socket.socket, bytes_por_segundo: int) -> None:
+    """Envia a entrada padrão em blocos, pausando para não passar da taxa pedida."""
     while dados := sys.stdin.buffer.read1(TAMANHO_DO_BLOCO):
         conexao.sendall(dados)
         time.sleep(len(dados) / bytes_por_segundo)
@@ -33,6 +35,7 @@ def enviar_com_taxa_limitada(conexao: socket.socket, bytes_por_segundo: int) -> 
 
 
 def main() -> None:
+    """Abre a conexão e liga as duas direções: respostas livres, envio limitado."""
     host, porta, bytes_por_segundo = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
     conexao = socket.create_connection((host, porta))
     threading.Thread(target=repassar_respostas, args=(conexao,), daemon=True).start()
