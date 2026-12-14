@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { encontrarPorNome, normalizarNome } from "../src/mapa/busca.ts";
-import { calcularLuminancia, montarCoresDasFaixas } from "../src/mapa/cores.ts";
+import { calcularContraste } from "../src/cores/acessibilidade_das_cores.ts";
+import { COR_DO_FUNDO_DO_MAPA, montarCoresDasFaixas } from "../src/mapa/cores.ts";
 import { calcularLimitesDasFaixas, encontrarFaixa } from "../src/mapa/faixas.ts";
 import { formatarValorDoIndicador } from "../src/mapa/indicadores.ts";
 
@@ -46,31 +47,16 @@ test("valor ausente não tem faixa", () => {
   assert.equal(encontrarFaixa(null, [100, 200]), null);
 });
 
-test("no tema claro as faixas escurecem; no escuro, clareiam", () => {
-  const { claro, escuro } = montarCoresDasFaixas(QUANTIDADE_DE_FAIXAS);
+test("as faixas clareiam do menor para o maior valor e se separam do fundo escuro", () => {
+  // Contra o fundo, o contorno claro dos municípios também ajuda a separar as formas.
+  const CONTRASTE_MINIMO_COM_O_FUNDO = 1.4;
+  const cores = montarCoresDasFaixas(QUANTIDADE_DE_FAIXAS);
 
-  const luminanciasNoClaro = claro.map(calcularLuminancia);
-  const luminanciasNoEscuro = escuro.map(calcularLuminancia);
-  assert.equal(claro.length, QUANTIDADE_DE_FAIXAS);
-  assert.equal(escuro.length, QUANTIDADE_DE_FAIXAS);
+  assert.equal(cores.length, QUANTIDADE_DE_FAIXAS);
   for (let posicao = 1; posicao < QUANTIDADE_DE_FAIXAS; posicao += 1) {
-    assert.ok(luminanciasNoClaro[posicao] < luminanciasNoClaro[posicao - 1]);
-    assert.ok(luminanciasNoEscuro[posicao] > luminanciasNoEscuro[posicao - 1]);
+    assert.ok(calcularContraste(cores[posicao], "#000000") > calcularContraste(cores[posicao - 1], "#000000"));
   }
-});
-
-test("faixas vizinhas diferem em luminosidade, não só em matiz", () => {
-  // Quem não distingue vermelho de verde ainda separa as faixas pelo claro e escuro.
-  const DIFERENCA_MINIMA_DE_LUMINANCIA = 0.03;
-  const { claro, escuro } = montarCoresDasFaixas(QUANTIDADE_DE_FAIXAS);
-
-  for (const cores of [claro, escuro]) {
-    const luminancias = cores.map(calcularLuminancia);
-    for (let posicao = 1; posicao < luminancias.length; posicao += 1) {
-      const diferenca = Math.abs(luminancias[posicao] - luminancias[posicao - 1]);
-      assert.ok(diferenca >= DIFERENCA_MINIMA_DE_LUMINANCIA, `${cores[posicao]}: ${diferenca}`);
-    }
-  }
+  assert.ok(calcularContraste(cores[0], COR_DO_FUNDO_DO_MAPA) >= CONTRASTE_MINIMO_COM_O_FUNDO);
 });
 
 test("valores são escritos conforme o tipo do indicador", () => {

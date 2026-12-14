@@ -1,39 +1,45 @@
 /**
- * Cores das faixas do mapa, tiradas das escalas sequenciais do d3-scale-chromatic.
+ * Cores do site tiradas da escala Inferno, do d3-scale-chromatic.
  *
- * No tema claro, valores maiores ficam mais escuros (escala YlOrRd, do amarelo
- * ao vermelho). No tema escuro é o contrário: valores maiores ficam mais
- * claros (escala Inferno), para se destacarem do fundo. Nas duas a luminosidade
- * muda de forma contínua, o que mantém as faixas distinguíveis para quem tem
- * daltonismo.
+ * A Inferno vai do quase preto ao amarelo claro com luminosidade sempre
+ * crescendo e foi desenhada para ser perceptualmente uniforme e legível com
+ * daltonismo (Smith e van der Walt, 2015, a família da viridis). Ela também
+ * conta a ideia do site: do escuro à luz. Nenhuma cor é escrita à mão: todas
+ * saem de uma posição da escala.
  */
-import { interpolateInferno, interpolateYlOrRd } from "d3-scale-chromatic";
+import { interpolateInferno } from "d3-scale-chromatic";
 
-// Trechos das escalas usados em cada tema. O começo do YlOrRd é quase branco e
-// o começo do Inferno é quase preto: sumiriam contra o fundo da página.
-const TRECHO_NO_TEMA_CLARO = { inicio: 0.12, fim: 1 };
-const TRECHO_NO_TEMA_ESCURO = { inicio: 0.22, fim: 0.98 };
+// O mapa fica sempre sobre o fundo escuro da página inicial. O começo da
+// Inferno é quase preto e sumiria contra esse fundo; o fim é quase branco.
+const TRECHO_DO_MAPA = { inicio: 0.24, fim: 0.98 };
 
-export interface CoresDasFaixas {
-  claro: string[];
-  escuro: string[];
-}
+/** Fundo da página inicial, onde o mapa aparece: o tom mais escuro da escala. */
+export const COR_DO_FUNDO_DO_MAPA = converterParaHexadecimal(interpolateInferno(0.02));
 
-export function montarCoresDasFaixas(quantidadeDeFaixas: number): CoresDasFaixas {
-  return {
-    claro: amostrarEscala(interpolateYlOrRd, TRECHO_NO_TEMA_CLARO, quantidadeDeFaixas),
-    escuro: amostrarEscala(interpolateInferno, TRECHO_NO_TEMA_ESCURO, quantidadeDeFaixas),
-  };
-}
+/**
+ * Acento único do site: o extremo claro da escala, a "luz". Sempre vem junto de
+ * outro sinal (contorno, hachura ou rótulo), nunca sozinho.
+ */
+export const COR_DA_LUZ = converterParaHexadecimal(interpolateInferno(0.985));
 
-function amostrarEscala(
-  escala: (posicao: number) => string,
-  trecho: { inicio: number; fim: number },
-  quantidade: number,
-): string[] {
-  return Array.from({ length: quantidade }, (_, posicao) => {
-    const fracao = posicao / (quantidade - 1);
-    return converterParaHexadecimal(escala(trecho.inicio + fracao * (trecho.fim - trecho.inicio)));
+/**
+ * Cores das séries dos gráficos de leitura. No fundo claro, a série principal
+ * usa um tom escuro da escala; no fundo escuro, um tom claro. A série
+ * secundária fica no meio da escala, com luminosidade bem diferente da
+ * principal, para que as duas se distingam também em tons de cinza.
+ */
+export const CORES_DAS_SERIES = {
+  principalNoFundoClaro: converterParaHexadecimal(interpolateInferno(0.3)),
+  secundariaNoFundoClaro: converterParaHexadecimal(interpolateInferno(0.68)),
+  principalNoFundoEscuro: converterParaHexadecimal(interpolateInferno(0.88)),
+  secundariaNoFundoEscuro: converterParaHexadecimal(interpolateInferno(0.55)),
+};
+
+export function montarCoresDasFaixas(quantidadeDeFaixas: number): string[] {
+  return Array.from({ length: quantidadeDeFaixas }, (_, posicao) => {
+    const fracao = posicao / (quantidadeDeFaixas - 1);
+    const posicaoNaEscala = TRECHO_DO_MAPA.inicio + fracao * (TRECHO_DO_MAPA.fim - TRECHO_DO_MAPA.inicio);
+    return converterParaHexadecimal(interpolateInferno(posicaoNaEscala));
   });
 }
 
@@ -42,13 +48,4 @@ function converterParaHexadecimal(cor: string): string {
   if (cor.startsWith("#")) return cor;
   const componentes = cor.match(/\d+/g) ?? [];
   return `#${componentes.map((componente) => Number(componente).toString(16).padStart(2, "0")).join("")}`;
-}
-
-/** Luminância relativa de uma cor "#rrggbb", de 0 (preto) a 1 (branco), como definida na WCAG. */
-export function calcularLuminancia(corHexadecimal: string): number {
-  const [vermelho, verde, azul] = [1, 3, 5].map((inicio) => {
-    const componente = Number.parseInt(corHexadecimal.slice(inicio, inicio + 2), 16) / 255;
-    return componente <= 0.03928 ? componente / 12.92 : ((componente + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * vermelho + 0.7152 * verde + 0.0722 * azul;
 }

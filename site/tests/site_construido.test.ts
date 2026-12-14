@@ -93,17 +93,11 @@ test("municípios com valor maior nunca ficam em faixa mais clara", () => {
   assert.equal(new Set(pares.map((par) => par.faixa)).size, QUANTIDADE_DE_FAIXAS);
 });
 
-test("as cores declaradas no HTML são as da escala, nos temas claro e escuro", () => {
+test("as cores declaradas no HTML são as da escala do mapa", () => {
   const cores = montarCoresDasFaixas(QUANTIDADE_DE_FAIXAS);
-  const declarar = (lista: string[]) =>
-    lista.map((cor, posicao) => `--faixa-${posicao}:${cor}`).join(";");
+  const declaracao = cores.map((cor, posicao) => `--faixa-${posicao}:${cor}`).join(";");
 
-  assert.ok(paginaInicial.includes(`.mapa-interativo{${declarar(cores.claro)}}`));
-  assert.ok(
-    paginaInicial.includes(
-      `@media (prefers-color-scheme:dark){.mapa-interativo{${declarar(cores.escuro)}}}`,
-    ),
-  );
+  assert.ok(paginaInicial.includes(`.mapa-interativo{${declaracao}}`));
 });
 
 test("cada município do mapa é um link para uma página que existe", () => {
