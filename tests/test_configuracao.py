@@ -192,14 +192,19 @@ def test_recusa_valores_invalidos_com_mensagem_que_cita_o_campo(
     ids=["texto em vez de lista", "lista vazia", "sigla em branco"],
 )
 def test_lista_de_orgaos_fiscalizadores_invalida_e_recusada(tmp_path: Path, valor: str) -> None:
-    conteudo = CONFIGURACAO_VALIDA + f"\n[autos_de_infracao]\nagentes_fiscalizadores_aceitos = {valor}\n"
+    conteudo = (
+        CONFIGURACAO_VALIDA + f"\n[autos_de_infracao]\nagentes_fiscalizadores_aceitos = {valor}\n"
+    )
 
     with pytest.raises(ValueError, match="agentes_fiscalizadores_aceitos"):
         carregar_configuracao(gravar_configuracao(tmp_path, conteudo))
 
 
 def test_siglas_dos_orgaos_fiscalizadores_sao_padronizadas(tmp_path: Path) -> None:
-    conteudo = CONFIGURACAO_VALIDA + '\n[autos_de_infracao]\nagentes_fiscalizadores_aceitos = [" aneel "]\n'
+    conteudo = (
+        CONFIGURACAO_VALIDA
+        + '\n[autos_de_infracao]\nagentes_fiscalizadores_aceitos = [" aneel "]\n'
+    )
 
     configuracao = carregar_configuracao(gravar_configuracao(tmp_path, conteudo))
 
