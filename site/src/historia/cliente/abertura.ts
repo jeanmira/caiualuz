@@ -19,8 +19,9 @@ export function acenderAbertura(raiz: HTMLElement): void {
   // O SplitText põe o texto inteiro em aria-label e esconde as letras soltas
   // do leitor de tela, que continua lendo a palavra normalmente.
   const divisao = SplitText.create(titulo, { type: "chars", aria: "auto" });
+  // As letras apagam na hora; a timeline com atraso só cuida de acendê-las.
+  gsap.set(divisao.chars, { opacity: 0.06 });
   const linhaDoTempo = gsap.timeline({ delay: 0.25 });
-  linhaDoTempo.set(divisao.chars, { opacity: 0.06 });
   divisao.chars.forEach((letra, posicao) => {
     let momento = posicao * INTERVALO_ENTRE_LETRAS;
     for (const piscada of PISCADAS_DE_CADA_LETRA) {

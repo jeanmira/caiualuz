@@ -24,6 +24,10 @@
     if (!botao) return;
     botao.hidden = false;
     mostrarEstado(botao);
+    // Sem escolha guardada, o tema segue o sistema: o botão acompanha a mudança.
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+      mostrarEstado(botao);
+    });
     botao.addEventListener("click", function trocarTema() {
       var proximoTema = temaEmUso() === "escuro" ? "claro" : "escuro";
       raiz.dataset.tema = proximoTema;

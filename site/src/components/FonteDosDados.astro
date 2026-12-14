@@ -10,9 +10,11 @@ import { formatarData } from "../formatacao";
 
 interface Props {
   fontes: Fonte[];
+  /** Usado quando a figura aponta para a fonte com aria-describedby. */
+  id?: string;
 }
 
-const { fontes } = Astro.props;
+const { fontes, id } = Astro.props;
 const metadados = carregarMetadados();
 // A ODbL pede o aviso em toda obra produzida com a base de dados da ANEEL.
 const usaDadosDaAneel = fontes.some((fonte) => fonte.nome.startsWith("ANEEL"));
@@ -24,7 +26,7 @@ function descreverAtualizacao(fonte: Fonte): string {
 }
 ---
 
-<p class="fonte">
+<p class="fonte" id={id}>
   {fontes.length > 1 ? "Fontes: " : "Fonte: "}
   {
     fontes.map((fonte, posicao) => (

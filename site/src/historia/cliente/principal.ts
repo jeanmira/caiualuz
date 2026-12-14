@@ -27,8 +27,8 @@ gsap.matchMedia().add(CONDICOES_DE_MOVIMENTO, (contexto) => {
   const ritmo = criarRitmo(movimentoPermitido);
 
   const historia = encontrar<HTMLElement>("[data-historia]");
-  if (historia) ligarMapaDaHistoria(historia, ritmo);
-  if (!movimentoPermitido) return undefined;
+  const desfazerMapaDaHistoria = historia ? ligarMapaDaHistoria(historia, ritmo) : () => {};
+  if (!movimentoPermitido) return desfazerMapaDaHistoria;
 
   const abertura = encontrar<HTMLElement>("[data-abertura]");
   if (abertura) acenderAbertura(abertura);
@@ -38,5 +38,8 @@ gsap.matchMedia().add(CONDICOES_DE_MOVIMENTO, (contexto) => {
   revelarTitulos(document.querySelectorAll<HTMLElement>(".clima-da-historia h2, .explore h2, .numeros-do-estado h2"));
   const explore = encontrar<HTMLElement>("[data-explore]");
   if (explore) revelarMapaLivre(explore);
-  return restaurarContadores;
+  return () => {
+    restaurarContadores();
+    desfazerMapaDaHistoria();
+  };
 });

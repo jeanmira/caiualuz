@@ -178,7 +178,7 @@ test("as páginas de leitura não carregam o GSAP nem o mapa", () => {
 });
 
 test("o mapa da história tem todos os municípios, os conjuntos acima do limite e Toledo", () => {
-  const historia = /<figure class="historia"[\s\S]*?<\/figure>/.exec(paginaInicial)?.[0] ?? "";
+  const historia = /<section class="historia"[\s\S]*?<\/section>/.exec(paginaInicial)?.[0] ?? "";
   const ranking = JSON.parse(
     readFileSync(path.join(PASTA_DOS_DADOS, "ranking_de_conjuntos.json"), "utf-8"),
   ) as { conjuntos: { razao_de_dec: number }[] };

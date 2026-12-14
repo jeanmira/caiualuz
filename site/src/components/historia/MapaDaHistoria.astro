@@ -42,12 +42,14 @@ const fontes = [FONTES.indicadores, FONTES.interrupcoes, FONTES.baseGeografica, 
 ---
 
 <style set:html={cssDasCores}></style>
-<figure class="historia" aria-labelledby="titulo-da-historia" data-historia>
+<section class="historia" aria-labelledby="titulo-da-historia" data-historia>
   <h2 id="titulo-da-historia" class="visualmente-oculto">
     Do estado inteiro a {municipio.nome}
   </h2>
 
-  <div class="palco-da-historia" data-palco-da-historia>
+  <!-- Só o mapa é figura. A fonte fica depois dos passos, para não cobrir o
+       desenho no celular, e é ligada a ele por aria-describedby. -->
+  <figure class="palco-da-historia" data-palco-da-historia aria-describedby="fontes-da-historia" data-fonte-em="fontes-da-historia">
     <svg
       class="desenho-da-historia"
       viewBox={`0 0 ${historia.largura} ${historia.altura}`}
@@ -100,7 +102,7 @@ const fontes = [FONTES.indicadores, FONTES.interrupcoes, FONTES.baseGeografica, 
         ))
       }
     </ol>
-  </div>
+  </figure>
 
   <div class="passos-da-historia">
     <article class="passo" data-passo="estado">
@@ -190,14 +192,10 @@ const fontes = [FONTES.indicadores, FONTES.interrupcoes, FONTES.baseGeografica, 
       <p><a href={municipio.endereco}>Ver a página completa de {municipio.nome}</a></p>
     </article>
   </div>
-  <!-- A fonte fica depois dos passos, fora do mapa preso, para não cobrir o desenho no celular. -->
-  <figcaption class="legenda-das-fontes-da-historia">
-    <span class="visualmente-oculto">
-      Mapa que acompanha os passos. Os mesmos números estão escritos em cada passo.
-    </span>
-    <FonteDosDados fontes={fontes} />
-  </figcaption>
-</figure>
+  <div class="legenda-das-fontes-da-historia">
+    <FonteDosDados fontes={fontes} id="fontes-da-historia" />
+  </div>
+</section>
 
 <style>
   .historia {
@@ -216,6 +214,7 @@ const fontes = [FONTES.indicadores, FONTES.interrupcoes, FONTES.baseGeografica, 
   }
   /* No celular o mapa fica na metade de cima da tela; o texto passa por baixo dele. */
   .palco-da-historia {
+    margin: 0;
     position: sticky;
     top: 0;
     display: grid;

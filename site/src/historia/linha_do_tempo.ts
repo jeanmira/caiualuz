@@ -10,6 +10,7 @@ const MARCA_DE_SEM_DADO = "-";
  * ScrollTrigger, de 0 (início do passo) a 1 (fim).
  */
 export function escolherPosicaoDoAno(progresso: number, quantidadeDeAnos: number): number {
+  if (quantidadeDeAnos <= 0) return 0;
   const posicao = Math.floor(progresso * quantidadeDeAnos);
   return Math.min(quantidadeDeAnos - 1, Math.max(0, posicao));
 }
@@ -23,5 +24,6 @@ export function escreverFaixasDeCadaAno(faixas: (number | null)[]): string {
 }
 
 export function lerFaixasDeCadaAno(texto: string): (number | null)[] {
+  if (texto.trim() === "") return [];
   return texto.split(" ").map((parte) => (parte === MARCA_DE_SEM_DADO ? null : Number(parte)));
 }

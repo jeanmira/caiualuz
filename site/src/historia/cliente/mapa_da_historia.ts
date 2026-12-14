@@ -11,7 +11,15 @@ import { type Caixa, calcularEnquadramento, type Enquadramento } from "../geomet
 import { escolherPosicaoDoAno, lerFaixasDeCadaAno } from "../linha_do_tempo";
 import { DURACAO_DE_TRANSICAO, type Ritmo } from "../../movimento/ritmo";
 
-type NomeDoPasso = "estado" | "acima-do-limite" | "municipio" | "linha-do-tempo";
+const NOMES_DOS_PASSOS = ["estado", "acima-do-limite", "municipio", "linha-do-tempo"] as const;
+type NomeDoPasso = (typeof NOMES_DOS_PASSOS)[number];
+const ESTADO_SEM_SCRIPT = "resumo";
+// Classes que o script troca nos municípios; as demais ficam intactas.
+const CLASSE_DE_COR = /^(faixa-\d+|sem-dado)$/;
+
+function ehNomeDoPasso(nome: string | undefined): nome is NomeDoPasso {
+  return NOMES_DOS_PASSOS.includes(nome as NomeDoPasso);
+}
 
 // Enquadramentos do zoom: perto do município, e um pouco mais aberto na linha
 // do tempo, para os vizinhos aparecerem pintados.
@@ -33,21 +41,38 @@ interface ElementosDoMapa {
   valoresDeCadaAno: HTMLElement[];
 }
 
-export function ligarMapaDaHistoria(raiz: HTMLElement, ritmo: Ritmo): void {
+/**
+ * Liga a coreografia e devolve a função que desfaz tudo o que não é tween:
+ * o estado do mapa, as cores dos municípios e o ano mostrado. Ela roda quando
+ * a preferência de movimento muda com a página aberta, antes de ligar de novo.
+ */
+export function ligarMapaDaHistoria(raiz: HTMLElement, ritmo: Ritmo): () => void {
   const elementos = buscarElementos(raiz);
-  if (!elementos) return;
+  if (!elementos) return () => {};
   const anos = elementos.valoresDeCadaAno.map((item) => item.dataset.anoDaLista ?? "");
   const faixasDeCadaMunicipio = new Map(
     elementos.municipios.map((forma) => [forma, lerFaixasDeCadaAno(forma.dataset.faixas ?? "")]),
   );
-  const caixaDoMunicipio = JSON.parse(elementos.desenho.dataset.caixaDoMunicipio ?? "null") as Caixa | null;
+  const caixaDoMunicipio = lerCaixaDoMunicipio(elementos.desenho.dataset.caixaDoMunicipio);
   const tela = {
     largura: Number(elementos.desenho.dataset.largura),
     altura: Number(elementos.desenho.dataset.altura),
   };
+  const enquadramentoPossivel = caixaDoMunicipio !== null && tela.largura > 0 && tela.altura > 0;
+  const classesOriginais = new Map(elementos.municipios.map((forma) => [forma, forma.getAttribute("class")]));
+  const anoOriginal = elementos.anoEmDestaque.textContent;
   // A onda de entrada só faz sentido se a pessoa ainda não passou pelo mapa.
+  // Os municípios começam apagados e acendem no primeiro passo; se a pessoa
+  // pular direto para outro passo, eles aparecem de uma vez.
   let ondaPendente = raiz.getBoundingClientRect().top > 0 && ritmo.movimentoPermitido;
+  if (ondaPendente) gsap.set(elementos.municipios, { opacity: 0 });
   let posicaoDoAnoMostrado = -1;
+
+  function acenderMunicipiosSemOnda(): void {
+    if (!ondaPendente) return;
+    ondaPendente = false;
+    gsap.set(elementos.municipios, { opacity: 1 });
+  }
 
   function mudarEstado(nome: NomeDoPasso): void {
     elementos.desenho.dataset.estado = nome;
@@ -70,7 +95,9 @@ export function ligarMapaDaHistoria(raiz: HTMLElement, ritmo: Ritmo): void {
   }
 
   function enquadrarMunicipio(opcoes: { margem: number; escalaMaxima: number }): Enquadramento {
-    return caixaDoMunicipio ? calcularEnquadramento(caixaDoMunicipio, tela, opcoes) : SEM_ZOOM;
+    return enquadramentoPossivel && caixaDoMunicipio
+      ? calcularEnquadramento(caixaDoMunicipio, tela, opcoes)
+      : SEM_ZOOM;
   }
 
   /** Passo 1: o estado inteiro, com os municípios acendendo em onda a partir do município da história. */
@@ -96,6 +123,7 @@ export function ligarMapaDaHistoria(raiz: HTMLElement, ritmo: Ritmo): void {
 
   /** Passo 2: os conjuntos com DEC acima do limite acendem, com hachura e contorno. */
   function destacarConjuntosAcimaDoLimite(): void {
+    acenderMunicipiosSemOnda();
     mudarEstado("acima-do-limite");
     moverCamera(SEM_ZOOM);
     mostrarCamada(elementos.grupoDosMunicipios, OPACIDADE_DOS_MUNICIPIOS_AO_FUNDO);
@@ -105,6 +133,7 @@ export function ligarMapaDaHistoria(raiz: HTMLElement, ritmo: Ritmo): void {
 
   /** Passo 3: o mapa aproxima até o município da história e destaca o contorno dele. */
   function aproximarMunicipio(): void {
+    acenderMunicipiosSemOnda();
     mudarEstado("municipio");
     moverCamera(enquadrarMunicipio(ZOOM_NO_MUNICIPIO));
     mostrarCamada(elementos.grupoDosMunicipios, 1);
@@ -114,6 +143,8 @@ export function ligarMapaDaHistoria(raiz: HTMLElement, ritmo: Ritmo): void {
 
   /** Passo 4: a rolagem passa pelos anos; o mapa pinta cada ano e o ano aparece grande. */
   function animarLinhaDoTempo(progresso: number): void {
+    if (anos.length === 0) return;
+    acenderMunicipiosSemOnda();
     const posicaoDoAno = escolherPosicaoDoAno(progresso, anos.length);
     if (elementos.desenho.dataset.estado !== "linha-do-tempo") {
       mudarEstado("linha-do-tempo");
@@ -131,7 +162,7 @@ export function ligarMapaDaHistoria(raiz: HTMLElement, ritmo: Ritmo): void {
   function pintarAno(posicaoDoAno: number): void {
     for (const [forma, faixas] of faixasDeCadaMunicipio) {
       const faixa = faixas[posicaoDoAno];
-      forma.setAttribute("class", `municipio-da-historia ${faixa === null ? "sem-dado" : `faixa-${faixa}`}`);
+      trocarClasseDeCor(forma, faixa === null || faixa === undefined ? "sem-dado" : `faixa-${faixa}`);
     }
     elementos.anoEmDestaque.textContent = anos[posicaoDoAno];
     gsap.fromTo(
@@ -152,9 +183,9 @@ export function ligarMapaDaHistoria(raiz: HTMLElement, ritmo: Ritmo): void {
   };
 
   for (const passo of raiz.querySelectorAll<HTMLElement>("[data-passo]")) {
-    const nome = passo.dataset.passo as NomeDoPasso;
+    const nome = passo.dataset.passo;
+    if (!ehNomeDoPasso(nome)) continue;
     const entrarNoPasso = acaoDeCadaPasso[nome];
-    if (!entrarNoPasso) continue;
     if (nome === "linha-do-tempo") {
       // A rolagem escolhe o ano. Ao sair por baixo fica o último ano, mesmo que
       // a rolagem tenha sido rápida demais para passar por todos.
@@ -176,6 +207,37 @@ export function ligarMapaDaHistoria(raiz: HTMLElement, ritmo: Ritmo): void {
       onEnter: entrarNoPasso,
       onEnterBack: entrarNoPasso,
     });
+  }
+
+  return () => {
+    elementos.desenho.dataset.estado = ESTADO_SEM_SCRIPT;
+    for (const [forma, classe] of classesOriginais) {
+      if (classe !== null) forma.setAttribute("class", classe);
+    }
+    elementos.anoEmDestaque.textContent = anoOriginal;
+    for (const item of elementos.valoresDeCadaAno) item.classList.remove("ano-atual");
+  };
+}
+
+function trocarClasseDeCor(forma: SVGPathElement, novaClasse: string): void {
+  for (const classe of [...forma.classList]) {
+    if (CLASSE_DE_COR.test(classe)) forma.classList.remove(classe);
+  }
+  forma.classList.add(novaClasse);
+}
+
+/** Lê a caixa gravada no HTML; se ela vier quebrada, o mapa segue sem o zoom. */
+function lerCaixaDoMunicipio(texto: string | undefined): Caixa | null {
+  try {
+    const caixa: unknown = JSON.parse(texto ?? "null");
+    const campos = ["x", "y", "largura", "altura"] as const;
+    const valida =
+      typeof caixa === "object" &&
+      caixa !== null &&
+      campos.every((campo) => Number.isFinite((caixa as Record<string, unknown>)[campo]));
+    return valida ? (caixa as Caixa) : null;
+  } catch {
+    return null;
   }
 }
 

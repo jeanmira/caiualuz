@@ -77,7 +77,14 @@ function verificarPagina(caminho) {
   problemas.push(...verificarScripts(conteudo));
   if (!/<meta name="description" content="[^"]+"/.test(conteudo)) problemas.push("sem descrição");
 
-  for (const figura of conteudo.match(/<figure[\s\S]*?<\/figure>/g) ?? []) {
+  for (const figuraNoHtml of conteudo.match(/<figure[\s\S]*?<\/figure>/g) ?? []) {
+    // Uma figura pode indicar a fonte em outro ponto da página (data-fonte-em),
+    // como o mapa preso da história, cuja fonte fica depois dos passos.
+    const idDaFonte = /data-fonte-em="([^"]+)"/.exec(figuraNoHtml)?.[1];
+    const fonteExterna = idDaFonte
+      ? (new RegExp(`<p class="fonte"[^>]*id="${idDaFonte}"[\\s\\S]*?</p>`).exec(conteudo)?.[0] ?? "")
+      : "";
+    const figura = figuraNoHtml + fonteExterna;
     if (!/class="fonte[\s\S]*?dados de \d{2}\/\d{2}\/\d{4}/.test(figura)) {
       problemas.push("figura sem fonte ou sem data de atualização");
     }
