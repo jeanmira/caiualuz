@@ -297,3 +297,19 @@ test("a página de um município com conjunto criado depois de 2020 avisa a queb
   assert.match(paginaDeCampoBonito, /O conjunto Pinheiros \(desde 2022\) só aparece[^<]*não o incluem/);
   assert.doesNotMatch(paginaDeToledo, /só aparecem? nos dados da ANEEL a partir/);
 });
+
+test("a metodologia declara o recorte de distribuidoras e os limites conhecidos da análise", () => {
+  const metodologia = readFileSync(path.join(PASTA_DO_SITE, "metodologia", "index.html"), "utf-8");
+
+  assert.doesNotMatch(metodologia, /todas as distribuidoras com concessão/);
+  assert.doesNotMatch(paginaInicial, /todas as distribuidoras com concessão/);
+  for (const trecho of [
+    "CELESC, CERAL-DIS e CASTRO-DIS",
+    "municípios homônimos de Santa Catarina",
+    "não tem junho da\\s+Copel",
+    "sem clima severo registrado",
+    "não varia o mínimo\\s+de horas medidas",
+  ]) {
+    assert.match(metodologia, new RegExp(trecho), trecho);
+  }
+});
