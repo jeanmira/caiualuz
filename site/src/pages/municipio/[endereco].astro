@@ -260,6 +260,7 @@ import {
               textoDoPeriodoIncompleto="ano parcial: o FEC ainda está acumulando"
             />
             <TabelaDeDados
+              rotulo={`DEC, FEC e limites de cada ano no conjunto ${conjunto.nome_do_conjunto}`}
               cabecalhos={["Ano", "Meses", "DEC", "Limite de DEC", "FEC", "Limite de FEC", "Consumidores"]}
               linhas={conjunto.indicadores_por_ano.map((indicadores) => [
                 indicadores.ano_completo ? String(indicadores.ano) : `${indicadores.ano} (${AVISO_DO_ANO_PARCIAL})`,
@@ -328,6 +329,7 @@ import {
       {avisoDosMesesSemDados && <p class="nota-do-grafico">{avisoDosMesesSemDados}</p>}
       {avisoDosConjuntosNovos && <p class="nota-do-grafico">{avisoDosConjuntosNovos}</p>}
       <TabelaDeDados
+        rotulo={`Interrupções por ano nos conjuntos de ${municipio.nome}`}
         cabecalhos={[
           "Ano",
           "Interrupções",

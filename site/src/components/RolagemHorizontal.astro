@@ -2,9 +2,10 @@
 /**
  * Caixa com rolagem horizontal para tabelas largas no celular.
  *
- * A caixa recebe foco pelo teclado (tabindex="0") e tem nome de região: sem
- * isso, quem não usa mouse nem tela de toque não consegue rolar até as colunas
- * escondidas (regra scrollable-region-focusable das WCAG).
+ * A caixa recebe foco pelo teclado (tabindex="0") e tem nome: sem isso, quem
+ * não usa mouse nem tela de toque não consegue rolar até as colunas escondidas
+ * (regra scrollable-region-focusable das WCAG). O papel é "group", e não
+ * "region", para não criar um ponto de referência a mais para cada tabela.
  */
 interface Props {
   /** Nome curto da tabela, lido pelo leitor de tela ao entrar na região. */
@@ -14,6 +15,6 @@ interface Props {
 const { rotulo } = Astro.props;
 ---
 
-<div class="rolagem-horizontal" tabindex="0" role="region" aria-label={rotulo}>
+<div class="rolagem-horizontal" tabindex="0" role="group" aria-label={rotulo}>
   <slot />
 </div>
