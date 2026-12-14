@@ -138,9 +138,9 @@ function animarTextoDoPasso(passo: HTMLElement): void {
   if (!conteudo) return;
   gsap
     .timeline({ scrollTrigger: { trigger: passo, start: "top bottom", end: "bottom top", scrub: SUAVIZACAO_DA_ROLAGEM } })
-    .fromTo(conteudo, { opacity: 0.15, y: 60 }, { opacity: 1, y: 0, ease: "power1.out", duration: 1 })
+    .fromTo(conteudo, { opacity: 0, y: 60 }, { opacity: 1, y: 0, ease: "power1.out", duration: 1 })
     .to(conteudo, { opacity: 1, duration: 1 })
-    .to(conteudo, { opacity: 0.15, y: -60, ease: "power1.in", duration: 1 });
+    .to(conteudo, { opacity: 0, y: -60, ease: "power1.in", duration: 1 });
 }
 
 /** A hachura dos conjuntos acima do limite cresce conjunto a conjunto e some ao sair do passo. */

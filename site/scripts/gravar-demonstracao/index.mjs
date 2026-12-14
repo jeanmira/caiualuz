@@ -1,14 +1,18 @@
 /**
- * Grava a demonstração do site e gera os três arquivos de docs/capturas:
+ * Grava a demonstração do site (a partir do build de produção, em dist) e gera
+ * os três arquivos de docs/capturas:
  *
- * - demo-readme.gif: 960 px, 12 quadros por segundo, paleta otimizada, até 8 MB;
- * - demo-linkedin.mp4: H.264, 1920 x 1080, 30 quadros por segundo, sem áudio,
- *   com 1 s de título no começo e 2 s de encerramento com o link do repositório;
- * - demo-celular.mp4: o mesmo roteiro em tela de celular.
+ * - demo-readme.gif: os melhores momentos, sem títulos; 960 px, de 10 a 15
+ *   quadros por segundo, paleta otimizada, até 8 MB;
+ * - demo-completa.mp4: o site inteiro em capítulos; H.264, 1920 x 1080, 30
+ *   quadros por segundo, sem áudio, com 2 s de título no começo e 3 s de
+ *   encerramento com o nome do projeto e o link do repositório;
+ * - demo-celular.mp4: a versão de celular, com toques.
  *
  * Uso, a partir da pasta site/, depois de "npm run build":
  *   FFMPEG=/caminho/do/ffmpeg npm run demonstracao
- * (sem a variável, usa o "ffmpeg" do sistema).
+ * (sem a variável, usa o "ffmpeg" do sistema). Para regravar só uma parte,
+ * passe os nomes depois de "--": npm run demonstracao -- gif celular
  *
  * A gravação usa o screencast do Chromium (quadros JPEG com o horário de cada
  * um), que tem qualidade melhor que o vídeo padrão do Playwright.
@@ -20,7 +24,8 @@ import path from "node:path";
 
 import { chromium } from "playwright";
 
-import { encenarRoteiro } from "./roteiro.mjs";
+import { SCRIPT_DO_CURSOR } from "./cursor.mjs";
+import { encenarCelular, encenarDemonstracaoCompleta, encenarGifDoReadme } from "./roteiro.mjs";
 import { iniciarServidor } from "./servidor.mjs";
 
 const PASTA_DO_SITE = path.resolve("dist");
@@ -37,8 +42,8 @@ function rodarFfmpeg(argumentos) {
   execFileSync(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", ...argumentos], { stdio: "inherit" });
 }
 
-/** Grava o roteiro em uma tela e devolve o arquivo de vídeo intermediário (sem perdas visíveis). */
-async function gravarTela(navegador, endereco, nomeDaTela, pastaTemporaria) {
+/** Grava um roteiro em uma tela e devolve o arquivo de vídeo intermediário (sem perdas visíveis). */
+async function gravarTela(navegador, endereco, nomeDaTela, pastaTemporaria, roteiro, nomeDaGravacao) {
   const tela = TELAS[nomeDaTela];
   const contexto = await navegador.newContext({
     viewport: { width: tela.width, height: tela.height },
@@ -46,9 +51,10 @@ async function gravarTela(navegador, endereco, nomeDaTela, pastaTemporaria) {
     isMobile: tela.celular,
     hasTouch: tela.celular,
   });
+  await contexto.addInitScript(SCRIPT_DO_CURSOR);
   const pagina = await contexto.newPage();
   const sessao = await contexto.newCDPSession(pagina);
-  const pastaDosQuadros = path.join(pastaTemporaria, nomeDaTela);
+  const pastaDosQuadros = path.join(pastaTemporaria, nomeDaGravacao);
   mkdirSync(pastaDosQuadros);
   const quadros = [];
   sessao.on("Page.screencastFrame", async ({ data, metadata, sessionId }) => {
@@ -66,10 +72,10 @@ async function gravarTela(navegador, endereco, nomeDaTela, pastaTemporaria) {
     maxWidth: tela.width * tela.escala,
     maxHeight: tela.height * tela.escala,
   });
-  await encenarRoteiro(pagina, endereco, { alturaDaTela: tela.height, celular: tela.celular });
+  await roteiro(pagina, endereco, tela);
   await sessao.send("Page.stopScreencast");
   await contexto.close();
-  return montarVideoDosQuadros(quadros, path.join(pastaTemporaria, `${nomeDaTela}.mp4`));
+  return montarVideoDosQuadros(quadros, path.join(pastaTemporaria, `${nomeDaGravacao}.mp4`));
 }
 
 /** Junta os quadros respeitando o tempo real entre eles e normaliza para 30 quadros por segundo. */
@@ -100,7 +106,7 @@ async function desenharCartoes(navegador, endereco, pastaTemporaria) {
   await pagina.evaluate(() => document.fonts.ready);
   const cartoes = {
     titulo: { texto: "Caiu a Luz", subtitulo: "As quedas de energia do Paraná em dados públicos" },
-    encerramento: { texto: "Caiu a Luz", subtitulo: "github.com/jeanmira/caiualuz" },
+    encerramento: { texto: "Caiu a Luz", subtitulo: ENDERECO_DO_REPOSITORIO },
   };
   const arquivos = {};
   for (const [nome, cartao] of Object.entries(cartoes)) {
@@ -126,28 +132,28 @@ async function desenharCartoes(navegador, endereco, pastaTemporaria) {
   return arquivos;
 }
 
-function gerarGif(videoDoComputador) {
+function gerarGif(videoDoGif) {
   const destino = path.join(PASTA_DAS_CAPTURAS, "demo-readme.gif");
   // Se passar de 8 MB, cai para menos quadros por segundo; a largura (e a
   // legibilidade do texto) não muda.
-  for (const quadrosPorSegundo of [12, 10]) {
+  for (const quadrosPorSegundo of [15, 12, 10]) {
     const filtro =
       `fps=${quadrosPorSegundo},scale=960:-1:flags=lanczos,split[original][copia];` +
       "[copia]palettegen=max_colors=96:stats_mode=diff[paleta];" +
       "[original][paleta]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle";
-    rodarFfmpeg(["-i", videoDoComputador, "-filter_complex", filtro, "-loop", "0", destino]);
+    rodarFfmpeg(["-i", videoDoGif, "-filter_complex", filtro, "-loop", "0", destino]);
     if (statSync(destino).size <= TAMANHO_MAXIMO_DO_GIF_EM_BYTES) return { destino, quadrosPorSegundo };
   }
   throw new Error("O GIF passou de 8 MB mesmo com 10 quadros por segundo: encurte o roteiro.");
 }
 
-function gerarVideoDoLinkedin(videoDoComputador, cartoes) {
-  const destino = path.join(PASTA_DAS_CAPTURAS, "demo-linkedin.mp4");
+function gerarDemonstracaoCompleta(videoDoComputador, cartoes) {
+  const destino = path.join(PASTA_DAS_CAPTURAS, "demo-completa.mp4");
   // 1440 x 900 cabe em 1080 de altura como 1728 x 1080; as laterais ficam com o fundo do site.
   rodarFfmpeg([
-    "-loop", "1", "-t", "1", "-framerate", "30", "-i", cartoes.titulo,
+    "-loop", "1", "-t", "2", "-framerate", "30", "-i", cartoes.titulo,
     "-i", videoDoComputador,
-    "-loop", "1", "-t", "2", "-framerate", "30", "-i", cartoes.encerramento,
+    "-loop", "1", "-t", "3", "-framerate", "30", "-i", cartoes.encerramento,
     "-filter_complex",
     "[0:v]scale=1920:1080,setsar=1,format=yuv420p[titulo];" +
       "[1:v]scale=-2:1080:flags=lanczos,pad=1920:1080:(ow-iw)/2:0:color=0x02020c,setsar=1,fps=30,format=yuv420p[gravacao];" +
@@ -174,15 +180,24 @@ async function principal() {
   const { servidor, endereco } = await iniciarServidor(PASTA_DO_SITE);
   const navegador = await chromium.launch();
   try {
-    const videoDoComputador = await gravarTela(navegador, endereco, "computador", pastaTemporaria);
-    const videoDoCelular = await gravarTela(navegador, endereco, "celular", pastaTemporaria);
-    const cartoes = await desenharCartoes(navegador, endereco, pastaTemporaria);
-    const gif = gerarGif(videoDoComputador);
-    const arquivos = [gif.destino, gerarVideoDoLinkedin(videoDoComputador, cartoes), gerarVideoDoCelular(videoDoCelular)];
+    const pedidos = process.argv.slice(2);
+    const gravar = (nome) => pedidos.length === 0 || pedidos.includes(nome);
+    const arquivos = [];
+    if (gravar("completa")) {
+      const video = await gravarTela(navegador, endereco, "computador", pastaTemporaria, encenarDemonstracaoCompleta, "completa");
+      arquivos.push(gerarDemonstracaoCompleta(video, await desenharCartoes(navegador, endereco, pastaTemporaria)));
+    }
+    if (gravar("gif")) {
+      const gif = gerarGif(await gravarTela(navegador, endereco, "computador", pastaTemporaria, encenarGifDoReadme, "gif"));
+      console.log(`GIF com ${gif.quadrosPorSegundo} quadros por segundo.`);
+      arquivos.push(gif.destino);
+    }
+    if (gravar("celular")) {
+      arquivos.push(gerarVideoDoCelular(await gravarTela(navegador, endereco, "celular", pastaTemporaria, encenarCelular, "celular")));
+    }
     for (const arquivo of arquivos) {
       console.log(`${path.relative(process.cwd(), arquivo)}: ${(statSync(arquivo).size / 1024 / 1024).toFixed(1)} MB`);
     }
-    console.log(`GIF com ${gif.quadrosPorSegundo} quadros por segundo.`);
   } finally {
     await navegador.close();
     servidor.close();

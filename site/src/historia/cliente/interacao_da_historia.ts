@@ -3,7 +3,13 @@
  * a dica com o nome e o valor do ano mostrado, com o contorno em destaque, e
  * clicar escolhe o município: a história passa a contar a história dele.
  */
+import { obterDadosDoMapa } from "../../mapa/dados_no_navegador";
 import { pedirEscolhaDeMunicipio } from "../../mapa/eventos";
+import { formatarValorDoIndicador } from "../../mapa/indicadores";
+import type { ItemDoMapa } from "../../mapa/tipos";
+
+// Indicador da história: o primeiro da camada de municípios (interrupções por mil unidades).
+const POSICAO_DO_INDICADOR_DA_HISTORIA = 0;
 
 const DISTANCIA_DA_DICA_AO_PONTEIRO = 14;
 
@@ -20,6 +26,13 @@ export function ligarInteracaoDaHistoria(raiz: HTMLElement, anos: string[]): () 
   if (!elementos) return () => {};
   elementos.convite.hidden = false;
   const numeroDoAno = raiz.querySelector<HTMLElement>("[data-numero-do-ano]");
+  // Nomes, endereços e valores vêm do arquivo de dados do mapa, baixado uma vez.
+  let itemPorChave = new Map<string, ItemDoMapa>();
+  obterDadosDoMapa()
+    .then((dados) => {
+      itemPorChave = new Map(dados.camadas.municipios.itens.map((item) => [item.chave, item]));
+    })
+    .catch((erro: unknown) => console.error("Sem dados para a dica do mapa da história.", erro));
 
   /** Posição do ano que o mapa mostra agora; o ano está escrito no destaque ao lado do mapa. */
   function lerAnoMostrado(): number {
@@ -28,9 +41,11 @@ export function ligarInteracaoDaHistoria(raiz: HTMLElement, anos: string[]): () 
 
   function destacar(forma: SVGPathElement, evento: PointerEvent): void {
     const posicaoDoAno = lerAnoMostrado();
-    const valor = (forma.dataset.valores ?? "").split("|")[posicaoDoAno] ?? "";
+    const item = itemPorChave.get(forma.dataset.chave ?? "");
     elementos.contorno.setAttribute("d", forma.getAttribute("d") ?? "");
-    escreverDica(elementos.dica, forma.dataset.nome ?? "", `${valor} em ${anos[posicaoDoAno] ?? ""}`);
+    if (!item) return;
+    const valor = formatarValorDoIndicador("inteiro", item.valores[POSICAO_DO_INDICADOR_DA_HISTORIA][posicaoDoAno] ?? null);
+    escreverDica(elementos.dica, item.nome, `${valor} em ${anos[posicaoDoAno] ?? ""}`);
     posicionarDica(elementos, evento);
   }
 
@@ -47,8 +62,8 @@ export function ligarInteracaoDaHistoria(raiz: HTMLElement, anos: string[]): () 
 
   function aoClicar(evento: MouseEvent): void {
     const forma = evento.target instanceof SVGPathElement ? evento.target : null;
-    const endereco = forma?.dataset.endereco;
-    if (endereco && forma?.closest("[data-municipios-da-historia]")) pedirEscolhaDeMunicipio(endereco);
+    const item = itemPorChave.get(forma?.dataset.chave ?? "");
+    if (item && forma?.closest("[data-municipios-da-historia]")) pedirEscolhaDeMunicipio(extrairNomeDoEndereco(item.endereco));
   }
 
   elementos.desenho.addEventListener("pointermove", aoMoverPonteiro);
@@ -63,6 +78,11 @@ export function ligarInteracaoDaHistoria(raiz: HTMLElement, anos: string[]): () 
     apagarDestaque();
     elementos.convite.hidden = true;
   };
+}
+
+/** "/municipio/toledo/" vira "toledo": é o que vai no endereço da página inicial. */
+export function extrairNomeDoEndereco(endereco: string): string {
+  return endereco.split("/").filter(Boolean).at(-1) ?? "";
 }
 
 function escreverDica(dica: HTMLElement, nome: string, valor: string): void {

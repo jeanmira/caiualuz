@@ -4,6 +4,7 @@
  * Sem este arquivo a página continua funcionando: o mapa aparece pintado e
  * cada município é um link para a sua página.
  */
+import { obterDadosDoMapa } from "../dados_no_navegador.ts";
 import type { DadosDoMapa } from "../tipos.ts";
 import { atualizar, mudarEstado, prepararBusca, voltarAoEstadoInteiro } from "./acoes_do_mapa.ts";
 import { criarAvisoDeZoom } from "./aviso_de_zoom.ts";
@@ -15,12 +16,6 @@ import { criarLinhaDoTempo } from "./linha_do_tempo.ts";
 import { criarPainel } from "./painel.ts";
 
 const DURACAO_DAS_TRANSICOES_EM_MILISSEGUNDOS = 300;
-
-async function baixarDados(endereco: string): Promise<DadosDoMapa> {
-  const resposta = await fetch(endereco);
-  if (!resposta.ok) throw new Error(`Falha ao baixar ${endereco}: ${resposta.status}`);
-  return (await resposta.json()) as DadosDoMapa;
-}
 
 /** Cria câmera, dica, painel e linha do tempo; as peças chamam de volta as ações pelo contexto. */
 function criarPecas(elementos: ElementosDoMapa, dados: DadosDoMapa, duracao: number, contexto: () => ContextoDoMapa): PecasDoMapa {
@@ -74,7 +69,7 @@ function ligarMapa(raiz: HTMLElement, dados: DadosDoMapa): void {
 
 const raizDoMapa = document.querySelector<HTMLElement>("[data-mapa]");
 if (raizDoMapa) {
-  baixarDados(raizDoMapa.dataset.enderecoDosDados ?? "")
+  obterDadosDoMapa()
     .then((dados) => ligarMapa(raizDoMapa, dados))
     .catch((erro: unknown) => {
       // O mapa continua utilizável como veio no HTML; o erro fica registrado para diagnóstico.

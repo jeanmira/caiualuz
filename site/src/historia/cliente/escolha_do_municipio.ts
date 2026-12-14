@@ -5,8 +5,10 @@
  * voltar e avançar do navegador.
  */
 import { encontrarPorNome } from "../../mapa/busca";
+import { obterDadosDoMapa } from "../../mapa/dados_no_navegador";
 import { EVENTO_DE_ESCOLHER_MUNICIPIO, type PedidoDeEscolha } from "../../mapa/eventos";
 import type { HistoriaDoMunicipio } from "../municipio_da_historia";
+import { extrairNomeDoEndereco } from "./interacao_da_historia";
 import { preencherPassosDoMunicipio } from "./passos_do_municipio";
 
 const PARAMETRO_DO_ENDERECO = "municipio";
@@ -22,12 +24,20 @@ interface OpcoesDaEscolha {
   aoMudar: (rolarAteOMunicipio: boolean) => void;
 }
 
-export function ligarEscolhaDoMunicipio(opcoes: OpcoesDaEscolha): EscolhaDoMunicipio {
+interface MunicipioParaEscolha {
+  chave: string;
+  nome: string;
+  endereco: string;
+}
+
+export async function ligarEscolhaDoMunicipio(opcoes: OpcoesDaEscolha): Promise<EscolhaDoMunicipio> {
   const { raizDaHistoria, formulario, aoMudar } = opcoes;
-  const formas = [...raizDaHistoria.querySelectorAll<SVGPathElement>("[data-municipios-da-historia] path")];
-  const municipios = formas
-    .filter((forma) => forma.dataset.nome)
-    .map((forma) => ({ chave: forma.dataset.chave ?? "", nome: forma.dataset.nome ?? "", endereco: forma.dataset.endereco ?? "" }));
+  const dados = await obterDadosDoMapa();
+  const municipios: MunicipioParaEscolha[] = dados.camadas.municipios.itens.map((item) => ({
+    chave: item.chave,
+    nome: item.nome,
+    endereco: extrairNomeDoEndereco(item.endereco),
+  }));
   let chave: string | null = null;
 
   async function escolher(endereco: string | null, { guardarNoEndereco, rolar }: { guardarNoEndereco: boolean; rolar: boolean }) {
@@ -65,12 +75,21 @@ export function ligarEscolhaDoMunicipio(opcoes: OpcoesDaEscolha): EscolhaDoMunic
 
 function ligarFormulario(
   formulario: HTMLFormElement | null,
-  municipios: { chave: string; nome: string; endereco: string }[],
+  municipios: MunicipioParaEscolha[],
   aoEscolher: (endereco: string) => void,
 ): void {
   if (!formulario) return;
-  formulario.hidden = false;
   const campo = formulario.querySelector<HTMLInputElement>("[data-campo-da-escolha]");
+  // As 399 sugestões só são criadas quando a pessoa chega ao campo, para não
+  // pesar na abertura da página.
+  const criarSugestoes = () =>
+    formulario.querySelector("[data-sugestoes-da-escolha]")?.replaceChildren(
+      ...municipios
+        .map((municipio) => municipio.nome)
+        .toSorted((primeiro, segundo) => primeiro.localeCompare(segundo, "pt-BR"))
+        .map((nome) => new Option(nome, nome)),
+    );
+  campo?.addEventListener("focus", criarSugestoes, { once: true });
   const aviso = formulario.querySelector<HTMLElement>("[data-aviso-da-escolha]");
   const buscar = () => {
     const encontrado = encontrarPorNome(campo?.value ?? "", municipios);
