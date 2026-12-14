@@ -4,6 +4,13 @@
 
 **As quedas de energia do Paraná em dados públicos.**
 
+[![Integração contínua](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml/badge.svg?branch=main)](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml)
+![Cobertura mínima](https://img.shields.io/badge/cobertura_m%C3%ADnima-90%25-informational)
+![Python](https://img.shields.io/badge/Python-3.12-informational)
+![Node](https://img.shields.io/badge/Node-22-informational)
+[![Licença do código](https://img.shields.io/badge/c%C3%B3digo-PolyForm_Noncommercial-lightgrey)](LICENSE.md)
+[![Licença dos dados](https://img.shields.io/badge/dados-ODbL-lightgrey)](LICENSE-DATA.md)
+
 <a href="docs/capturas/demo-completa.mp4"><img src="docs/capturas/demo-readme.gif" width="960" alt="Demonstração do site: o mapa do Paraná, colorido pelo número de interrupções por mil unidades consumidoras, acompanha a rolagem; os 35 conjuntos elétricos acima do limite de DEC aparecem hachurados e a linha do tempo pinta o estado ano a ano. A pessoa digita Toledo na busca, o mapa aproxima até a cidade e mostra o DEC e o FEC dos conjuntos comparados aos limites. No explorador, o cursor passa sobre municípios de várias regiões, abre o painel de Maringá e troca o indicador."></a>
 
 [![Integração contínua](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml/badge.svg)](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml)

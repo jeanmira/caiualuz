@@ -17,14 +17,17 @@ python -m venv .venv
 .venv/bin/python -m caiualuz processar   # grava os JSON em data/processed (cerca de 3 minutos)
 .venv/bin/python -m caiualuz conjuntos   # opcional: contorno dos conjuntos (baixa 2 GB; muda uma vez por ano)
 
-# 2. Testes e estilo
-.venv/bin/pytest
-.venv/bin/ruff check .
+# 2. Testes, estilo e segurança
+.venv/bin/pytest --cov=src     # falha abaixo de 90% de cobertura
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+.venv/bin/bandit -q -r src scripts
+.venv/bin/pip-audit --strict --require-hashes --disable-pip -r requirements.lock -r requirements-dev.lock
 
 # 3. Site
 cd site
 npm ci
 npm run dev        # http://localhost:4321
+npm run tipos      # verificação de tipos (astro check)
 npm test           # regras do mapa
 npm run build      # gera site/dist
 npm run verificar  # confere o site construído
@@ -84,9 +87,13 @@ site/tests/             testes do mapa (node --test e Playwright)
 
 ## Integração contínua e atualização dos dados
 
-- `.github/workflows/integracao-continua.yml` roda a cada push e pull request:
-  pytest, ruff, bandit, testes de regras do site, construção, verificação e
-  testes no navegador.
+- `.github/workflows/integracao-continua.yml` roda a cada push em main, a cada
+  pull request e toda madrugada (03:23 em Brasília): pytest com cobertura
+  mínima de 90%, ruff, bandit, pip-audit, npm audit, verificação de tipos,
+  testes de regras do site, construção, verificação e testes no navegador.
+  As ações são fixadas pelo hash do commit; `tests/test_integracao_continua.py`
+  confere isso.
+- `.github/dependabot.yml` abre pull requests semanais para pip, npm e as ações.
 - `.github/workflows/atualizar-dados.yml` roda toda segunda-feira: testa, baixa
   os arquivos novos das fontes, processa e registra `data/processed` no
   repositório.
