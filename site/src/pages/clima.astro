@@ -9,7 +9,14 @@ import { carregarClimaDoEstado, carregarMetadados } from "../dados/carregar";
 import { FONTES } from "../dados/fontes";
 import { buscarLinhaEmUso, resumirSensibilidade } from "../dados/sensibilidade";
 import { montarEndereco } from "../enderecos";
-import { formatarData, formatarInteiro, formatarNumero } from "../formatacao";
+import {
+  formatarData,
+  formatarInteiro,
+  formatarInterrupcoesPorDia,
+  formatarNumero,
+  formatarPercentualDeZeroACem,
+  formatarRazao,
+} from "../formatacao";
 import Pagina from "../layouts/Pagina.astro";
 
 const clima = carregarClimaDoEstado();
@@ -22,13 +29,13 @@ const barrasPorDia = [
   {
     rotulo: "Dias de clima severo",
     valor: emUso.interrupcoes_por_dia_em_clima_severo ?? 0,
-    rotuloDoValor: formatarNumero(emUso.interrupcoes_por_dia_em_clima_severo, 1),
+    rotuloDoValor: formatarInterrupcoesPorDia(emUso.interrupcoes_por_dia_em_clima_severo),
     cor: "serie-2" as const,
   },
   {
     rotulo: "Dias de tempo bom",
     valor: emUso.interrupcoes_por_dia_em_tempo_bom ?? 0,
-    rotuloDoValor: formatarNumero(emUso.interrupcoes_por_dia_em_tempo_bom, 1),
+    rotuloDoValor: formatarInterrupcoesPorDia(emUso.interrupcoes_por_dia_em_tempo_bom),
     cor: "serie-1" as const,
   },
 ];
@@ -83,21 +90,21 @@ const barrasDoTotal = [
   <ul class="indicadores-em-destaque">
     <li>
       <span class="rotulo">Em dias de clima severo</span>
-      <span class="valor">{formatarNumero(emUso.interrupcoes_por_dia_em_clima_severo, 1)}</span>
+      <span class="valor">{formatarInterrupcoesPorDia(emUso.interrupcoes_por_dia_em_clima_severo)}</span>
       <span class="complemento">
         interrupções iniciadas por dia em cada conjunto, em {formatarInteiro(emUso.dias_de_clima_severo)} dias
       </span>
     </li>
     <li>
       <span class="rotulo">Em dias de tempo bom</span>
-      <span class="valor">{formatarNumero(emUso.interrupcoes_por_dia_em_tempo_bom, 1)}</span>
+      <span class="valor">{formatarInterrupcoesPorDia(emUso.interrupcoes_por_dia_em_tempo_bom)}</span>
       <span class="complemento">
         interrupções iniciadas por dia em cada conjunto, em {formatarInteiro(emUso.dias_de_tempo_bom)} dias
       </span>
     </li>
     <li>
       <span class="rotulo">Começaram em tempo bom</span>
-      <span class="valor">{formatarNumero(emUso.percentual_em_tempo_bom, 0)}%</span>
+      <span class="valor">{formatarPercentualDeZeroACem(emUso.percentual_em_tempo_bom)}</span>
       <span class="complemento">das interrupções não programadas do período</span>
     </li>
     <li>
@@ -133,9 +140,9 @@ const barrasDoTotal = [
   <p>
     A separação foi refeita com chuva de 30, 40 e 50 mm e rajada de 50, 60 e 70 km/h. Nas{" "}
     {resumo.quantidadeDeCombinacoes} combinações, um dia de clima severo teve de{" "}
-    {formatarNumero(resumo.menorRazao, 1)} a {formatarNumero(resumo.maiorRazao, 1)} vezes as
-    interrupções de um dia de tempo bom, e de {formatarNumero(resumo.menorPercentualEmTempoBom, 0)}%
-    a {formatarNumero(resumo.maiorPercentualEmTempoBom, 0)}% das interrupções começaram em dias de
+    {formatarRazao(resumo.menorRazao)} a {formatarRazao(resumo.maiorRazao)} vezes as
+    interrupções de um dia de tempo bom, e de {formatarPercentualDeZeroACem(resumo.menorPercentualEmTempoBom)}
+    a {formatarPercentualDeZeroACem(resumo.maiorPercentualEmTempoBom)} das interrupções começaram em dias de
     tempo bom.
   </p>
   <TabelaDeSensibilidade linhas={clima.sensibilidade} />

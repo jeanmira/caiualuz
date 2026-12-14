@@ -35,10 +35,32 @@ function formatarNumeroSemZerosFinais(valor: number): string {
   return valor.toLocaleString(LOCALIDADE, { maximumFractionDigits: 1 });
 }
 
+/**
+ * Regra única de arredondamento das grandezas da comparação com o clima. Os
+ * dados guardam quatro casas; o arredondamento acontece só aqui, na exibição,
+ * para o mesmo valor nunca aparecer com casas diferentes em lugares diferentes.
+ */
+export const CASAS_DECIMAIS = { razao: 1, percentual: 0, interrupcoesPorDia: 1 } as const;
+
+/** Razão entre interrupções por dia em clima severo e em tempo bom: 3,7159 vira "3,7". */
+export function formatarRazao(valor: number | null): string {
+  return formatarNumero(valor, CASAS_DECIMAIS.razao);
+}
+
+/** Percentual já na escala de 0 a 100: 79,85 vira "80%". */
+export function formatarPercentualDeZeroACem(valor: number | null): string {
+  if (valor === null) return TEXTO_PARA_VALOR_AUSENTE;
+  return `${formatarNumero(valor, CASAS_DECIMAIS.percentual)}%`;
+}
+
+export function formatarInterrupcoesPorDia(valor: number | null): string {
+  return formatarNumero(valor, CASAS_DECIMAIS.interrupcoesPorDia);
+}
+
 /** Converte a razão apurado/limite em percentual: 0,75 vira "75%". */
 export function formatarPercentual(razao: number | null): string {
   if (razao === null) return TEXTO_PARA_VALOR_AUSENTE;
-  return `${formatarNumero(razao * 100, 0)}%`;
+  return formatarPercentualDeZeroACem(razao * 100);
 }
 
 /** Converte "2026-12-05" em "05/12/2026" sem passar por fuso horário. */

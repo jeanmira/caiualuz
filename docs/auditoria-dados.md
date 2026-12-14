@@ -124,8 +124,11 @@ dia do zero e comparou com o pipeline em Toledo (estações A820 e A825).
   estação registrou chuva e rajada; um registro severo de um sensor só continua
   valendo. Em Toledo (2020–2025), os dias sem dado foram de 30 para 274 (a A825
   quase nunca serve de reserva), os dias de clima severo ficaram em 123, a
-  razão entre clima severo e tempo bom foi de 3,61 para 3,74 e o percentual em
-  tempo bom de 82,1% para 79,6%. No estado, a razão foi de 3,41 para 3,46 e o
+  razão entre clima severo e tempo bom foi de 3,61 para 3,73 (3,7287; este
+  parágrafo dizia 3,74 até a verificação de 14/12/2026, que achou a diferença)
+  e o percentual em tempo bom de 82,1% para 79,6%. Correções posteriores da
+  verificação mudaram esses números de novo (veja
+  `docs/verificacao/relatorio-verificacao.md`). No estado, a razão foi de 3,41 para 3,46 e o
   percentual em tempo bom da sensibilidade passou de 78%–93% para 77%–92%. Municípios com mais de 500 dias sem dado: de 48
   para 80. Teste: `tests/test_limpeza_clima.py`.
 - **Problema corrigido.** A página do município dividia as interrupções em tempo

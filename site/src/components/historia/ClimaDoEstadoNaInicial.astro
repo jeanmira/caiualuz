@@ -9,7 +9,13 @@ import FonteDosDados from "../FonteDosDados.astro";
 import { carregarClimaDoEstado, carregarMetadados } from "../../dados/carregar";
 import { FONTES } from "../../dados/fontes";
 import { montarEndereco } from "../../enderecos";
-import { formatarData, formatarInteiro, formatarNumero } from "../../formatacao";
+import {
+  formatarData,
+  formatarInteiro,
+  formatarInterrupcoesPorDia,
+  formatarNumero,
+  formatarPercentualDeZeroACem,
+} from "../../formatacao";
 import { CORES_DAS_SERIES } from "../../mapa/cores";
 
 const LARGURA_DO_GRAFICO = 640;
@@ -68,7 +74,7 @@ const cssDaBarraDeTempoBom = `.clima-do-estado-na-inicial{--cor-do-tempo-bom:${C
     >
       {/* Descrição em desc, e não em title: o título viraria uma dica longa ao passar o mouse. */}
       <desc id="descricao-do-grafico-do-clima">
-        {barras.map((barra) => `${barra.rotulo}: ${formatarNumero(barra.porDia, 1)} interrupções por dia`).join(". ")}.
+        {barras.map((barra) => `${barra.rotulo}: ${formatarInterrupcoesPorDia(barra.porDia)} interrupções por dia`).join(". ")}.
       </desc>
       {
         barras.map((barra, posicao) => {
@@ -81,7 +87,7 @@ const cssDaBarraDeTempoBom = `.clima-do-estado-na-inicial{--cor-do-tempo-bom:${C
               </text>
               <line x1="0" x2={fim} y1={centro} y2={centro} class="barra-desenhada" data-barra-desenhada />
               <text x={fim + 12} y={centro + 10} class="numero-da-barra" data-numero-da-barra>
-                {formatarNumero(barra.porDia, 1)}
+                {formatarInterrupcoesPorDia(barra.porDia)}
               </text>
             </g>
           );
@@ -93,10 +99,10 @@ const cssDaBarraDeTempoBom = `.clima-do-estado-na-inicial{--cor-do-tempo-bom:${C
 
   <div class="tempo-bom-em-destaque">
     <p class="numero-gigante" data-contador aria-hidden="true">
-      {percentualEmTempoBom === null ? "sem dado" : `${formatarNumero(percentualEmTempoBom, 0)}%`}
+      {percentualEmTempoBom === null ? "sem dado" : formatarPercentualDeZeroACem(percentualEmTempoBom)}
     </p>
     <p class="visualmente-oculto">
-      {percentualEmTempoBom === null ? "sem dado" : `${formatarNumero(percentualEmTempoBom, 0)}%`}
+      {percentualEmTempoBom === null ? "sem dado" : formatarPercentualDeZeroACem(percentualEmTempoBom)}
     </p>
     <p>
       das interrupções não programadas em dias com medição começaram em dias de tempo bom. Os dias de

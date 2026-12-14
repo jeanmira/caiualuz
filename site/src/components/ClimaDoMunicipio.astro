@@ -10,6 +10,7 @@ import {
   formatarData,
   formatarDuracao,
   formatarInteiro,
+  formatarInterrupcoesPorDia,
   formatarNumero,
   formatarPercentual,
 } from "../formatacao";
@@ -85,14 +86,14 @@ import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom";
   <ul class="indicadores-em-destaque">
     <li>
       <span class="rotulo">Em dias de clima severo</span>
-      <span class="valor">{formatarNumero(severo.interrupcoes_por_dia, 1)}</span>
+      <span class="valor">{formatarInterrupcoesPorDia(severo.interrupcoes_por_dia)}</span>
       <span class="complemento">
         interrupções iniciadas por dia, em {formatarInteiro(severo.dias)} dias
       </span>
     </li>
     <li>
       <span class="rotulo">Em dias de tempo bom</span>
-      <span class="valor">{formatarNumero(tempoBom.interrupcoes_por_dia, 1)}</span>
+      <span class="valor">{formatarInterrupcoesPorDia(tempoBom.interrupcoes_por_dia)}</span>
       <span class="complemento">
         interrupções iniciadas por dia, em {formatarInteiro(tempoBom.dias)} dias
       </span>
@@ -140,7 +141,7 @@ import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom";
       descricao="Média de interrupções não programadas iniciadas por dia, por tipo de dia"
       barras={montarBarras(
         (resumo) => resumo.interrupcoes_por_dia ?? 0,
-        (resumo) => formatarNumero(resumo.interrupcoes_por_dia, 1),
+        (resumo) => formatarInterrupcoesPorDia(resumo.interrupcoes_por_dia),
       )}
     />
     <FonteDosDados fontes={fontes} />
@@ -184,7 +185,7 @@ import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom";
         NOME_DO_TIPO_DE_DIA[resumo.tipo_de_dia],
         formatarInteiro(resumo.dias),
         formatarInteiro(resumo.interrupcoes),
-        resumo.dias > 0 ? formatarNumero(resumo.interrupcoes_por_dia, 1) : "",
+        resumo.dias > 0 ? formatarInterrupcoesPorDia(resumo.interrupcoes_por_dia) : "",
         resumo.dias > 0
           ? formatarInteiro(Math.round(resumo.unidades_consumidoras_atingidas_por_dia ?? 0))
           : "",

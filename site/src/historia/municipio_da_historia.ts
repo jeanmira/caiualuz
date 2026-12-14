@@ -7,7 +7,13 @@ import { escreverAnoDasInterrupcoes, ehAnoDoFormatoNovo } from "../dados/anos_pa
 import { carregarRanking } from "../dados/carregar.ts";
 import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom.ts";
 import type { DadosDoMunicipio } from "../dados/tipos.ts";
-import { formatarData, formatarInteiro, formatarNumero, formatarPercentual } from "../formatacao.ts";
+import {
+  formatarData,
+  formatarInteiro,
+  formatarInterrupcoesPorDia,
+  formatarNumero,
+  formatarPercentual,
+} from "../formatacao.ts";
 import { formatarValorDoIndicador } from "../mapa/indicadores.ts";
 
 export interface ConjuntoDaHistoria {
@@ -88,7 +94,7 @@ type ResumoDoTipoDeDia = DadosDoMunicipio["clima"]["resumo"][number];
 function montarTipoDeDia(linha: ResumoDoTipoDeDia | undefined): HistoriaDoMunicipio["clima"]["severo"] {
   return {
     dias: formatarInteiro(linha?.dias ?? 0),
-    porDia: formatarNumero(linha?.interrupcoes_por_dia ?? null, 1),
+    porDia: formatarInterrupcoesPorDia(linha?.interrupcoes_por_dia ?? null),
     valor: linha?.interrupcoes_por_dia ?? 0,
   };
 }
@@ -111,5 +117,5 @@ function montarClimaDaHistoria(municipio: DadosDoMunicipio): HistoriaDoMunicipio
 }
 
 function formatarParcelaOuSemDado(parcela: number | null): string {
-  return parcela === null ? "sem dado" : `${formatarNumero(parcela * 100, 0)}%`;
+  return parcela === null ? "sem dado" : formatarPercentual(parcela);
 }
