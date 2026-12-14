@@ -7,6 +7,7 @@
  * script no fim deste arquivo liga por cima a troca de indicador, a linha do
  * tempo, o zoom, a busca e o painel.
  */
+import RolagemHorizontal from "./RolagemHorizontal.astro";
 import { FONTES } from "../dados/fontes";
 import { montarEndereco } from "../enderecos";
 import { formatarData } from "../formatacao";
@@ -252,7 +253,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
 
   <details>
     <summary>Ver os dados do mapa em tabela</summary>
-    <div class="rolagem-horizontal">
+    <RolagemHorizontal rotulo="Dados do mapa">
       <table data-tabela>
         <caption>Valores de {rotuloDoAno}</caption>
         <thead>
@@ -276,7 +277,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
           }
         </tbody>
       </table>
-    </div>
+    </RolagemHorizontal>
   </details>
   <FonteDosDados fontes={fontes} />
 </figure>

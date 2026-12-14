@@ -1,5 +1,6 @@
 ---
 /** Página de um município: indicadores dos conjuntos, interrupções e compensações. */
+import RolagemHorizontal from "../../components/RolagemHorizontal.astro";
 import ClimaDoMunicipio from "../../components/ClimaDoMunicipio.astro";
 import FonteDosDados from "../../components/FonteDosDados.astro";
 import GraficoDeBarras from "../../components/GraficoDeBarras.astro";
@@ -275,7 +276,7 @@ import {
           </figure>
 
           <h3>Compensações pagas aos consumidores do conjunto</h3>
-          <div class="rolagem-horizontal">
+          <RolagemHorizontal rotulo="Compensações pagas aos consumidores do conjunto">
             <table>
               <thead>
                 <tr>
@@ -300,7 +301,7 @@ import {
                 ))}
               </tbody>
             </table>
-          </div>
+          </RolagemHorizontal>
           <FonteDosDados fontes={[FONTES.indicadores]} />
         </section>
       );

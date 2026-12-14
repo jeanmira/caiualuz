@@ -1,4 +1,5 @@
 ---
+import RolagemHorizontal from "./RolagemHorizontal.astro";
 /**
  * Tabela recolhida com os mesmos números do gráfico acima dela. Garante que
  * nenhum valor dependa só da leitura visual ou das cores.
@@ -14,7 +15,7 @@ const { cabecalhos, linhas, resumo = "Ver os dados em tabela" } = Astro.props;
 
 <details>
   <summary>{resumo}</summary>
-  <div class="rolagem-horizontal">
+  <RolagemHorizontal rotulo={resumo}>
     <table>
       <thead>
         <tr>{cabecalhos.map((cabecalho) => <th scope="col">{cabecalho}</th>)}</tr>
@@ -23,5 +24,5 @@ const { cabecalhos, linhas, resumo = "Ver os dados em tabela" } = Astro.props;
         {linhas.map((linha) => <tr>{linha.map((celula) => <td>{celula}</td>)}</tr>)}
       </tbody>
     </table>
-  </div>
+  </RolagemHorizontal>
 </details>

@@ -3,6 +3,7 @@
  * Tabela da análise de sensibilidade: a mesma separação entre clima severo e
  * tempo bom, refeita com outros limiares de chuva e de rajada de vento.
  */
+import RolagemHorizontal from "./RolagemHorizontal.astro";
 import type { LinhaDeSensibilidade } from "../dados/tipos";
 import { formatarInteiro, formatarNumero } from "../formatacao";
 
@@ -13,7 +14,7 @@ interface Props {
 const { linhas } = Astro.props;
 ---
 
-<div class="rolagem-horizontal">
+<RolagemHorizontal rotulo="Análise de sensibilidade">
   <table data-tabela-de-sensibilidade>
     <thead>
       <tr>
@@ -53,7 +54,7 @@ const { linhas } = Astro.props;
       }
     </tbody>
   </table>
-</div>
+</RolagemHorizontal>
 
 <style>
   .em-uso td {

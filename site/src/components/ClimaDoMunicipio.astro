@@ -1,5 +1,6 @@
 ---
 /** Seção da página do município: interrupções em dias de clima severo e de tempo bom. */
+import RolagemHorizontal from "./RolagemHorizontal.astro";
 import { carregarMetadados } from "../dados/carregar";
 import { FONTES } from "../dados/fontes";
 import type { DadosDoMunicipio, ResumoDeUmTipoDeDia, TipoDeDia } from "../dados/tipos";
@@ -193,7 +194,7 @@ import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom";
   </figure>
 
   <h3>Os dias com mais interrupções iniciadas</h3>
-  <div class="rolagem-horizontal">
+  <RolagemHorizontal rotulo="Dias com mais interrupções iniciadas">
     <table>
       <thead>
         <tr>
@@ -220,7 +221,7 @@ import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom";
         }
       </tbody>
     </table>
-  </div>
+  </RolagemHorizontal>
   <FonteDosDados fontes={fontes} />
 
   <h3>E com outros limiares?</h3>

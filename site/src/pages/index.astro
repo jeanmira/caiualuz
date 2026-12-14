@@ -9,6 +9,7 @@
  * Tudo está no HTML: sem JavaScript a página é lida de cima a baixo, com o
  * mapa estático e todos os números. O script de movimento só coreografa.
  */
+import RolagemHorizontal from "../components/RolagemHorizontal.astro";
 import FonteDosDados from "../components/FonteDosDados.astro";
 import GraficoDeColunas from "../components/GraficoDeColunas.astro";
 import MapaInterativo from "../components/MapaInterativo.astro";
@@ -216,7 +217,7 @@ import { AVISO_DO_ANO_PARCIAL, ehAnoDoFormatoNovo } from "../dados/anos_parciais
     por si só, uma decisão final. O valor após recursos aparece como "não informado" enquanto o
     processo não tem decisão final publicada.
   </p>
-  <div class="rolagem-horizontal">
+  <RolagemHorizontal rotulo="Autos de infração">
     <table>
       <thead>
         <tr>
@@ -249,7 +250,7 @@ import { AVISO_DO_ANO_PARCIAL, ehAnoDoFormatoNovo } from "../dados/anos_parciais
         }
       </tbody>
     </table>
-  </div>
+  </RolagemHorizontal>
   <FonteDosDados fontes={[FONTES.autosDeInfracao]} />
   </section>
 </Pagina>
