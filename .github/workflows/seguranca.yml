@@ -1,0 +1,63 @@
+# Análise de segurança: CodeQL (Python e JavaScript/TypeScript) e busca de
+# segredos no histórico com o gitleaks. Roda a cada push em main, em pull
+# requests e toda semana, para pegar regras novas em código que não mudou.
+# O repositório é público: o CodeQL e o gitleaks em conta pessoal não têm custo.
+name: Segurança
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Domingos às 07:41 UTC (04:41 em Brasília), fora da hora cheia.
+    - cron: "41 7 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seguranca-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.linguagem }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # Necessária para publicar os alertas na aba Security do repositório.
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        linguagem: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ matrix.linguagem }}
+          # Código interpretado: não precisa compilar.
+          build-mode: none
+          queries: security-extended
+
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:${{ matrix.linguagem }}
+
+  segredos:
+    name: Segredos no histórico (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # Todo o histórico: um segredo apagado num commit novo continua nos antigos.
+          fetch-depth: 0
+
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          # O token só permite ler o repositório e comentar no próprio pull request.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

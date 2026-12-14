@@ -101,6 +101,12 @@ site/tests/             testes do mapa (node --test e Playwright)
   também os links externos.
   As ações são fixadas pelo hash do commit; `tests/test_integracao_continua.py`
   confere isso.
+- `.github/workflows/seguranca.yml` roda o CodeQL (Python e JavaScript/TypeScript)
+  e o gitleaks sobre todo o histórico, a cada push em main, em pull requests e
+  aos domingos.
+- O pipeline só baixa dos domínios das quatro fontes
+  (`DOMINIOS_PERMITIDOS` em `src/caiualuz/download/cliente_http.py`), conferidos
+  também depois de cada redirecionamento. Uma fonte nova precisa entrar nessa lista.
 - `.github/dependabot.yml` abre pull requests semanais para pip, npm e as ações.
   Os locks do Python (`requirements.lock` e `requirements-dev.lock`, com hashes)
   não são atualizados por ele; para regenerá-los:

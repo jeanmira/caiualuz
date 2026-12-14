@@ -5,6 +5,7 @@
 **As quedas de energia do Paraná em dados públicos.**
 
 [![Integração contínua](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml/badge.svg?branch=main)](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml)
+[![Segurança](https://github.com/jeanmira/caiualuz/actions/workflows/seguranca.yml/badge.svg?branch=main)](https://github.com/jeanmira/caiualuz/actions/workflows/seguranca.yml)
 ![Cobertura mínima](https://img.shields.io/badge/cobertura_m%C3%ADnima-90%25-informational)
 ![Python](https://img.shields.io/badge/Python-3.12-informational)
 ![Node](https://img.shields.io/badge/Node-22-informational)

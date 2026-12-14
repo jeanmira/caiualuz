@@ -95,3 +95,18 @@ def test_dependabot_cobre_pip_npm_e_as_acoes() -> None:
         "npm",
         "github-actions",
     }
+
+
+def test_seguranca_roda_codeql_nas_duas_linguagens_e_gitleaks_em_todo_o_historico() -> None:
+    workflow = ler_yaml(WORKFLOWS / "seguranca.yml")
+    acoes = [passo.get("uses", "") for job in workflow["jobs"].values() for passo in job["steps"]]
+    checkout_do_gitleaks = workflow["jobs"]["segredos"]["steps"][0]
+
+    assert workflow["jobs"]["codeql"]["strategy"]["matrix"]["linguagem"] == [
+        "python",
+        "javascript-typescript",
+    ]
+    assert any(acao.startswith("github/codeql-action/analyze@") for acao in acoes)
+    assert any(acao.startswith("gitleaks/gitleaks-action@") for acao in acoes)
+    assert checkout_do_gitleaks["with"]["fetch-depth"] == 0
+    assert workflow["permissions"] == {"contents": "read"}
