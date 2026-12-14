@@ -27,6 +27,7 @@
 - Palavra grudada em link: já coberto desde a tarefa 1 (verificar_site.mjs).
 - Revisão: nada alto; aplicados caminho base, scripts embutidos ignorados,
   codificação inválida relatada, fila contínua e cache salvo sempre.
+- Enviado em 6d0652c; CI: sucesso. Próximo: tarefa 6 (segurança).
 
 ## 14/12/2026 02h50 — ciclo 6, tarefa 4 (regressão)
 
