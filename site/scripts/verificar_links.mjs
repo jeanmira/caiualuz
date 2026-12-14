@@ -16,6 +16,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const PASTA_DO_SITE = path.resolve("dist");
+// Mesmo caminho base usado na construção (por padrão, "/"), sem a barra final.
+const CAMINHO_BASE = (process.env.CAMINHO_BASE ?? "/").replace(/\/$/, "");
 const ARQUIVO_DE_CACHE = path.resolve(".cache", "links-externos.json");
 const CLIENTE = "verificador-de-links-do-site";
 const TEMPO_LIMITE_EM_MILISSEGUNDOS = 20_000;
@@ -32,22 +34,34 @@ export function listarPaginas(pastaDoSite) {
     .filter((arquivo) => arquivo.endsWith(".html"));
 }
 
-/** Extrai os endereços de href e src de uma página, sem os de script e estilo embutidos. */
+/**
+ * Extrai os endereços de href e src de uma página. O conteúdo de script e de
+ * estilo embutidos sai antes, porque pode trazer texto parecido com um link.
+ * O build do Astro sempre escreve os atributos entre aspas duplas.
+ */
 export function extrairEnderecos(html) {
-  return [...html.matchAll(/\s(?:href|src)="([^"]+)"/g)].map((encontrado) => encontrado[1].replaceAll("&amp;", "&"));
+  const semBlocosEmbutidos = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/g, "");
+  return [...semBlocosEmbutidos.matchAll(/\s(?:href|src)="([^"]+)"/g)].map((encontrado) =>
+    encontrado[1].replaceAll("&amp;", "&"),
+  );
 }
 
-/** Converte um endereço interno no arquivo de dist e na âncora, ou null para externos e esquemas como mailto. */
-export function resolverEnderecoInterno(endereco, paginaDeOrigem) {
+/**
+ * Converte um endereço interno no arquivo de dist e na âncora, ou null para
+ * externos e esquemas como mailto. Lança URIError se a codificação for inválida.
+ */
+export function resolverEnderecoInterno(endereco, paginaDeOrigem, caminhoBase = "") {
   if (/^[a-z][a-z0-9+.-]*:/i.test(endereco) || endereco.startsWith("//")) return null;
-  const url = new URL(endereco, `https://site.local/${paginaDeOrigem}`);
-  let caminho = decodeURIComponent(url.pathname).replace(/^\//, "");
+  const url = new URL(endereco, `https://site.local${caminhoBase}/${paginaDeOrigem}`);
+  let caminho = decodeURIComponent(url.pathname);
+  if (caminhoBase && caminho.startsWith(`${caminhoBase}/`)) caminho = caminho.slice(caminhoBase.length);
+  caminho = caminho.replace(/^\//, "");
   if (caminho === "" || caminho.endsWith("/")) caminho += "index.html";
   return { arquivo: caminho, ancora: url.hash ? decodeURIComponent(url.hash.slice(1)) : null };
 }
 
 /** Confere os links internos de todas as páginas e devolve a lista de problemas. */
-export function verificarLinksInternos(pastaDoSite) {
+export function verificarLinksInternos(pastaDoSite, caminhoBase = "") {
   const problemas = [];
   const idsPorArquivo = new Map();
   const lerIds = (arquivo) => {
@@ -60,7 +74,13 @@ export function verificarLinksInternos(pastaDoSite) {
   for (const pagina of listarPaginas(pastaDoSite)) {
     const html = readFileSync(path.join(pastaDoSite, pagina), "utf-8");
     for (const endereco of new Set(extrairEnderecos(html))) {
-      const destino = resolverEnderecoInterno(endereco, pagina);
+      let destino;
+      try {
+        destino = resolverEnderecoInterno(endereco, pagina, caminhoBase);
+      } catch {
+        problemas.push(`${pagina}: link para ${endereco}, com codificação inválida`);
+        continue;
+      }
       if (!destino) continue;
       let arquivo = destino.arquivo;
       const caminhoCompleto = path.join(pastaDoSite, arquivo);
@@ -129,13 +149,14 @@ async function verificarLinksExternos(pastaDoSite) {
   const cache = lerCache();
   const agora = Date.now();
   const pendentes = [...enderecos].filter((endereco) => !cache[endereco] || !aindaValido(cache[endereco], agora));
-  for (let inicio = 0; inicio < pendentes.length; inicio += PEDIDOS_SIMULTANEOS) {
-    const lote = pendentes.slice(inicio, inicio + PEDIDOS_SIMULTANEOS);
-    const codigos = await Promise.all(lote.map(consultarEndereco));
-    lote.forEach((endereco, posicao) => {
-      cache[endereco] = { codigo: codigos[posicao], classificacao: classificarResposta(codigos[posicao]), verificadoEm: agora };
-    });
-  }
+  // Fila contínua com até 4 pedidos ao mesmo tempo: um site lento não segura os outros.
+  const consultarProximo = async () => {
+    for (let endereco = pendentes.shift(); endereco; endereco = pendentes.shift()) {
+      const codigo = await consultarEndereco(endereco);
+      cache[endereco] = { codigo, classificacao: classificarResposta(codigo), verificadoEm: agora };
+    }
+  };
+  await Promise.all(Array.from({ length: PEDIDOS_SIMULTANEOS }, consultarProximo));
   mkdirSync(path.dirname(ARQUIVO_DE_CACHE), { recursive: true });
   writeFileSync(ARQUIVO_DE_CACHE, JSON.stringify(cache, null, 2));
   const resultados = [...enderecos].map((endereco) => ({ endereco, ...cache[endereco] }));
@@ -147,7 +168,7 @@ async function verificarLinksExternos(pastaDoSite) {
 }
 
 async function principal() {
-  const problemas = verificarLinksInternos(PASTA_DO_SITE);
+  const problemas = verificarLinksInternos(PASTA_DO_SITE, CAMINHO_BASE);
   for (const problema of problemas) console.error(problema);
   let errosExternos = [];
   if (process.argv.includes("--externos")) {
@@ -161,4 +182,4 @@ async function principal() {
   console.log(`Links internos conferidos em ${listarPaginas(PASTA_DO_SITE).length} páginas, sem problemas.`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) await principal();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await principal();
