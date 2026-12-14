@@ -1,12 +1,21 @@
-# Integração contínua: a cada push e pull request, testa o pipeline de dados
-# (pytest, ruff e bandit) e o site (testes de regras, construção, verificação
-# e testes no navegador). Não baixa dados novos nem publica nada: usa os
-# arquivos de data/processed que já estão no repositório.
+# Integração contínua: a cada push em main, a cada pull request e toda
+# madrugada, testa o pipeline de dados (pytest com cobertura mínima de 90%,
+# ruff, bandit e pip-audit) e o site (npm audit, tipos, testes de regras,
+# construção, verificação e testes no navegador). Não baixa dados novos nem
+# publica nada: usa os arquivos de data/processed que já estão no repositório.
+#
+# A execução agendada pega vulnerabilidades novas em dependências que não
+# mudaram e quebras de ferramentas externas, como o navegador do Playwright.
 name: Integração contínua
 
 on:
   push:
+    branches: [main]
   pull_request:
+  schedule:
+    # Todo dia às 06:23 UTC (03:23 em Brasília), fora da hora cheia.
+    - cron: "23 6 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,8 +47,11 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
-          pytest
-          bandit -q -r src
+          pytest --cov=src --cov-fail-under=90
+          bandit -q -r src scripts
+
+      - name: Vulnerabilidades conhecidas nas dependências travadas
+        run: pip-audit --strict --require-hashes --disable-pip -r requirements.lock -r requirements-dev.lock
 
   site:
     name: Site
@@ -59,6 +71,7 @@ jobs:
         run: |
           npm ci
           npm audit --audit-level=high
+          npm run tipos
           npm test
           npm run build
           npm run verificar
