@@ -12,6 +12,25 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
+## 14/12/2026 00h40 — tarefa 0b (clima sem 2026)
+
+**Números que mudaram (em destaque)**: as análises de clima que juntam anos
+passaram a cobrir 01/01/2020 a 31/12/2025 (antes iam até 30/09/2026).
+
+| Número | Antes | Depois | Motivo |
+|---|---|---|---|
+| Toledo, dias de clima severo / tempo bom | 141 / 2.294 | 123 / 2.039 | 2026 fora (formato novo do arquivo) |
+| Toledo, razão clima severo ÷ tempo bom | 3,53 | 3,61 | idem |
+| Toledo, percentual em tempo bom | 82,2% | 82,1% | idem |
+| Estado, razão com os limiares em uso | 3,35 | 3,41 | idem |
+| Faixa da sensibilidade (razão) | 2,6 a 3,6 | 2,6 a 3,7 | idem; ADR 0007 atualizado |
+| Toledo, três dias com mais interrupções | 14/10/2021, 10/09/2026, 29/09/2026 | 14/10/2021, 21/03/2024, 23/10/2021 | idem |
+
+Sem mudança: 213 dias sem dado só com a A820, 30 com as reservas, 78% a 93%.
+Regressão achada pelos testes e corrigida: a legenda do ano parcial dos
+gráficos do município lia o fim do período do clima e passou a dizer "dados
+até 31/12/2025" para 2026; agora lê o último dia do mapa.
+
 ## 14/12/2026 00h25 — ciclo 1
 
 **Números que mudaram (em destaque)**
