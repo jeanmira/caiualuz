@@ -111,6 +111,32 @@ const titulo = `Ranking dos conjuntos elétricos do Paraná por DEC em ${ranking
     background: var(--serie-1);
     border-radius: 0.25rem;
   }
+  /* Cada medidor enche da esquerda enquanto a linha sobe do pé da tela até
+     um terço dela, e se desfaz rolando para cima. Fica no CSS, e não no
+     script: com 167 linhas, um gatilho de rolagem por medidor travava a
+     abertura da página por quase meio segundo num celular. Sem suporte a
+     animação presa à rolagem, ou com movimento reduzido, o medidor aparece
+     cheio. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .preenchimento {
+        transform-origin: 0% 50%;
+        /* Propriedades separadas, e não o atalho "animation": o minificador
+           juntaria a linha do tempo dentro do atalho, forma que o Chrome
+           descarta inteira. */
+        animation-name: encher-o-medidor;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: cover 5vh cover 35vh;
+      }
+    }
+  }
+  @keyframes encher-o-medidor {
+    from {
+      transform: scaleX(0);
+    }
+  }
   .marca-do-limite {
     position: absolute;
     top: -0.2rem;

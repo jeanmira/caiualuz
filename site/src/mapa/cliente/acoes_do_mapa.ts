@@ -64,13 +64,24 @@ export function buscarForma(contexto: ContextoDoMapa, chave: string): SVGElement
 
 /** Repinta tudo o que depende do estado. */
 export function atualizar(contexto: ContextoDoMapa): void {
-  const { elementos, estado, pecas } = contexto;
+  const { elementos, estado } = contexto;
   const recorte = montarRecorte(contexto);
-  const indicador = recorte.camada.indicadores[recorte.posicaoDoIndicador];
   pintarFormas(elementos.grupoDeCadaCamada[estado.camada], recorte);
+  preencherTabela(elementos.tabela, recorte, NOME_DA_COLUNA_DE_CADA_CAMADA[estado.camada]);
+  atualizarControles(contexto, recorte);
+}
+
+/**
+ * Atualiza legenda, botões, linha do tempo e painel, sem tocar nas formas nem
+ * na tabela. É o que basta ao ligar o mapa: as 399 formas e as 399 linhas da
+ * tabela já vêm do HTML no estado inicial, e refazê-las travava a abertura da
+ * página por centenas de milissegundos num celular.
+ */
+export function atualizarControles(contexto: ContextoDoMapa, recorte = montarRecorte(contexto)): void {
+  const { elementos, estado, pecas } = contexto;
+  const indicador = recorte.camada.indicadores[recorte.posicaoDoIndicador];
   atualizarBotoesDosIndicadores(elementos.grupoDosIndicadores, recorte.camada.indicadores, recorte.posicaoDoIndicador);
   atualizarLegenda(elementos.legenda, indicador, recorte.rotuloDoAno);
-  preencherTabela(elementos.tabela, recorte, NOME_DA_COLUNA_DE_CADA_CAMADA[estado.camada]);
   pecas.linhaDoTempo.mostrar(estado.posicaoDoAno, recorte.rotuloDoAno);
   for (const botao of elementos.raiz.querySelectorAll<HTMLButtonElement>("[data-camada]")) {
     botao.setAttribute("aria-pressed", String(botao.dataset.camada === estado.camada));
@@ -131,18 +142,29 @@ export function destacar(contexto: ContextoDoMapa, forma: SVGElement | null, pos
   // O ponteiro dispara dezenas de eventos por segundo sobre a mesma forma.
   if (forma === null && contexto.formaEmDestaque === null) return;
   contexto.formaEmDestaque = forma;
-  const { contornoEmDestaque } = contexto.elementos;
-  const contorno = forma?.querySelector<SVGPathElement>("path");
-  const item = contexto.itemPorChaveDeCadaCamada[contexto.estado.camada].get(forma?.dataset.chave ?? "");
-  contornoEmDestaque.setAttribute("d", contorno?.getAttribute("d") ?? "");
-  // A cópia em destaque leva a mesma classe de cor da forma, para "subir" pintada igual.
-  const classesDeCor = [...(forma?.classList ?? [])].filter((classe) => classe !== "forma");
-  contornoEmDestaque.setAttribute("class", ["contorno-em-destaque", ...(contorno ? ["visivel", ...classesDeCor] : [])].join(" "));
+  copiarParaODestaque(contexto.elementos.contornoEmDestaque, forma);
+  const item = forma ? contexto.itemPorChaveDeCadaCamada[contexto.estado.camada].get(forma.dataset.chave ?? "") : undefined;
   if (!forma || !item) {
     contexto.pecas.dica.esconder();
     return;
   }
   mostrarDica(contexto, forma, item, posicaoNaTela);
+}
+
+/**
+ * Desenha a cópia em destaque sobre a forma, ou a esconde quando não há forma.
+ * A cópia leva a mesma classe de cor da forma, para "subir" pintada igual.
+ */
+function copiarParaODestaque(contornoEmDestaque: SVGPathElement, forma: SVGElement | null): void {
+  const contorno = forma?.querySelector<SVGPathElement>("path");
+  if (!forma || !contorno) {
+    contornoEmDestaque.setAttribute("d", "");
+    contornoEmDestaque.setAttribute("class", "contorno-em-destaque");
+    return;
+  }
+  const classesDeCor = [...forma.classList].filter((classe) => classe !== "forma");
+  contornoEmDestaque.setAttribute("d", contorno.getAttribute("d") ?? "");
+  contornoEmDestaque.setAttribute("class", ["contorno-em-destaque", "visivel", ...classesDeCor].join(" "));
 }
 
 function mostrarDica(contexto: ContextoDoMapa, forma: SVGElement, item: ItemDoMapa, posicaoNaTela?: { x: number; y: number }): void {
@@ -210,6 +232,14 @@ export function prepararBusca(contexto: ContextoDoMapa): void {
   campoDeBusca.placeholder = TEXTO_DA_BUSCA_DE_CADA_CAMADA[contexto.estado.camada];
   campoDeBusca.value = "";
   avisoDaBusca.textContent = "";
+  // As sugestões da camada só são criadas quando a pessoa chega ao campo
+  // (preencherSugestoes): são centenas de opções que pesariam na abertura da página.
+  sugestoesDaBusca.replaceChildren();
+}
+
+export function preencherSugestoes(contexto: ContextoDoMapa): void {
+  const { sugestoesDaBusca } = contexto.elementos;
+  if (sugestoesDaBusca.options.length > 0) return;
   sugestoesDaBusca.replaceChildren(...listarItensDesenhados(contexto).map((item) => new Option(item.nome, item.nome)));
 }
 
