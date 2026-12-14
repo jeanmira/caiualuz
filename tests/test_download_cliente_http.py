@@ -206,6 +206,23 @@ def test_dominio_parecido_com_o_de_uma_fonte_nao_e_aceito() -> None:
 
 
 @responses.activate
+def test_salto_intermediario_para_fora_dos_dominios_nao_chega_a_ser_pedido(tmp_path: Path) -> None:
+    """Uma cadeia que passa por fora e volta a uma fonte é recusada no primeiro salto."""
+    responses.get(ENDERECO, status=302, headers={"Location": "https://fora.exemplo.org/x"})
+    responses.get(
+        "https://fora.exemplo.org/x", status=302, headers={"Location": "https://exemplo.test/final"}
+    )
+    responses.get("https://exemplo.test/final", body=b"x")
+
+    with pytest.raises(
+        ErroDeDownload, match=re.escape("fora.exemplo.org não está entre os domínios")
+    ):
+        baixar_arquivo(criar_sessao(), ENDERECO, tmp_path / "a.parquet", esperar=nao_esperar)
+
+    assert [chamada.request.url for chamada in responses.calls] == [ENDERECO]
+
+
+@responses.activate
 def test_redirecionamento_para_fora_dos_dominios_e_recusado(tmp_path: Path) -> None:
     responses.get(
         ENDERECO, status=302, headers={"Location": "https://outro.exemplo.org/arquivo.parquet"}
