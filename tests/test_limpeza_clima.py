@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 import amostras
+from caiualuz.leitura import ler_clima_de_todas_as_estacoes
 from caiualuz.limpeza.clima import (
     ler_medicoes_horarias_do_inmet,
     resumir_clima_por_dia,
@@ -123,3 +124,21 @@ def test_hora_repetida_entre_dois_arquivos_conta_uma_vez() -> None:
 
     assert clima_diario["chuva_em_milimetros"] == pytest.approx(10.0)
     assert clima_diario["horas_medidas"] == 1
+
+
+def test_dia_com_rajada_forte_e_pluviometro_parado_continua_na_leitura_da_estacao(
+    tmp_path: Path,
+) -> None:
+    """O dia tem zero horas completas, mas a rajada medida aconteceu: não pode sumir.
+
+    Sem ele, a classificação nunca veria o registro severo (que vale mesmo com
+    poucas horas medidas).
+    """
+    rajada_de_20_metros_por_segundo = "2024/06/15;1600 UTC;;970,9;130;20,0;8,0;"
+    amostras.gravar_arquivo_do_inmet(tmp_path / "A820_2024.csv", [rajada_de_20_metros_por_segundo])
+
+    clima_diario = ler_clima_de_todas_as_estacoes(tmp_path)["A820"].clima_diario
+
+    assert len(clima_diario) == 1
+    assert clima_diario.iloc[0]["horas_medidas"] == 0
+    assert clima_diario.iloc[0]["rajada_maxima_em_quilometros_por_hora"] == pytest.approx(72.0)
