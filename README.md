@@ -71,7 +71,7 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 
 ## Desafios e como foram resolvidos
 
-- **Dias sem medição do INMET.** A estação mais próxima de Toledo ficou 277 dias sem medir chuva e rajada. Esses dias saem da comparação e, neles, vale a próxima estação com as duas medições (até 3, a até 100 km). Em Toledo a reserva quase não ajuda, porque a segunda estação raramente mede rajada: os dias sem dado passam de 277 para 274 ([ADR 0007](docs/adr/0007-clima-com-estacoes-de-reserva.md)).
+- **Dias sem medição do INMET.** A estação mais próxima de Toledo ficou 276 dias sem medir chuva e rajada. Esses dias saem da comparação e, neles, vale a próxima estação com as duas medições (até 3, a até 100 km). Em Toledo a reserva quase não ajuda, porque a segunda estação raramente mede rajada: os dias sem dado passam de 276 para 273 ([ADR 0007](docs/adr/0007-clima-com-estacoes-de-reserva.md)).
 - **O limiar de "clima severo" é uma escolha.** A comparação foi refeita com nove combinações de chuva e rajada; a conclusão se mantém em todas.
 - **Município não é conjunto.** Cada página de município usa os conjuntos com mais interrupções registradas nele (os arquivos informam o município desde 2026) até somarem 80%.
 - **Cinco distribuidoras, dois formatos de arquivo, conjuntos de divisa.** Cada conjunto é identificado pelo CNPJ da distribuidora; conjuntos de divisa entram pelo município paranaense.

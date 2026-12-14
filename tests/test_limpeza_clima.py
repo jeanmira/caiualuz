@@ -63,6 +63,21 @@ def test_medicao_das_duas_da_manha_em_utc_pertence_ao_dia_anterior_em_brasilia()
     assert clima_diario["data"].tolist() == [date(2024, 3, 9)]
 
 
+def test_medicao_das_03h_utc_vale_para_a_hora_que_termina_a_meia_noite_local() -> None:
+    """A linha das 03h UTC acumula de 02h a 03h UTC: 23h à meia-noite em Brasília.
+
+    É a convenção de hora anterior (docs/verificacao e metodologia). A chuva das
+    03h UTC do dia 10 caiu no fim do dia 9 no horário local; a das 04h UTC, entre
+    meia-noite e 1h do dia 10.
+    """
+    medicoes = medicoes_horarias([("2024-03-10 03:00", 12.0, 5.0), ("2024-03-10 04:00", 1.0, 2.0)])
+
+    clima_diario = resumir_clima_por_dia(medicoes).set_index("data")
+
+    assert clima_diario.loc[date(2024, 3, 9), "chuva_em_milimetros"] == 12.0
+    assert clima_diario.loc[date(2024, 3, 10), "chuva_em_milimetros"] == 1.0
+
+
 def test_chuva_e_somada_e_rajada_e_a_maxima_do_dia_em_quilometros_por_hora() -> None:
     medicoes = medicoes_horarias(
         [

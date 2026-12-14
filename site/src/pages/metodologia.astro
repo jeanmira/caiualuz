@@ -270,6 +270,25 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
       horário universal (UTC) para o horário de Brasília antes de serem agrupadas por dia.
     </li>
     <li>
+      <strong>Suposição declarada sobre a hora de cada medição.</strong> O INMET informa que os
+      horários estão em UTC e que as medidas das estações automáticas são integralizadas no
+      período de uma hora, mas não diz, para a chuva e a rajada, se a linha das 12h UTC se refere à
+      hora que começa ou à que termina nesse horário. Este site adota a hora anterior: a linha das
+      12h UTC vale de 11h a 12h UTC, a mesma convenção que o INMET usa para as máximas e mínimas de
+      temperatura. Os próprios dados apoiam a escolha: na hora em que a chuva começa, a temperatura
+      cai em média 3,5 °C em relação à linha anterior, e quase nada na linha seguinte. Com isso, a
+      chuva das 23h à meia-noite no horário de Brasília conta no dia em que caiu, e não no dia
+      seguinte. Fontes:{" "}
+      <a href="https://portal.inmet.gov.br/noticias/saiba-como-acessar-os-dados-meteorol%C3%B3gicos-dispon%C3%ADveis-no-site-do-inmet">
+        INMET, acesso aos dados meteorológicos
+      </a>{" "}
+      e{" "}
+      <a href="https://www.cemtec.ms.gov.br/wp-content/uploads/2019/02/Nota_Tecnica-Rede_estacoes_INMET.pdf">
+        nota técnica do INMET sobre a rede de estações
+      </a>
+      .
+    </li>
+    <li>
       Para cada município, as estações são ordenadas pela distância em linha reta até o centro do
       município. Em cada dia vale a primeira estação da ordem com ao menos
       {limiares.minimo_de_horas_medidas_por_dia} horas medidas; uma hora só conta quando a estação

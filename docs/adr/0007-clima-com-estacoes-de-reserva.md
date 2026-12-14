@@ -18,11 +18,11 @@ comparação entre clima severo e tempo bom.
 - Análise de sensibilidade com nove combinações de limiares (chuva de 30, 40
   e 50 mm; rajada de 50, 60 e 70 km/h).
 
-**Consequências.** Em Toledo os dias sem dado passam de 277 para 274: a segunda
+**Consequências.** Em Toledo os dias sem dado passam de 276 para 273: a segunda
 estação (A825) raramente mede rajada, e por isso quase nunca serve de reserva.
 Antes da revisão da regra, contando horas com só uma das medições, os dias sem
 dado caíam de 213 para 30. Nas nove
-combinações, um dia de clima severo tem de 2,6 a 3,7 vezes as interrupções de
-um dia de tempo bom, e de 76% a 92% das interrupções começam em dias de tempo
+combinações, um dia de clima severo tem de 2,5 a 3,7 vezes as interrupções de
+um dia de tempo bom, e de 77% a 93% das interrupções começam em dias de tempo
 bom: a conclusão não depende do limiar escolhido. Os números cobrem 2020 a
 2025; 2026 fica fora por causa do formato novo do arquivo de interrupções.

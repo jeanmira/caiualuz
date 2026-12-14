@@ -16,6 +16,7 @@ LINHAS_DE_IDENTIFICACAO_DA_ESTACAO = 8
 # As interrupções da ANEEL estão em horário local. O Paraná segue o horário de
 # Brasília, então o dia do clima é contado nesse fuso.
 FUSO_HORARIO_LOCAL = "America/Sao_Paulo"
+DURACAO_DE_UMA_MEDICAO = pd.Timedelta(hours=1)
 METROS_POR_SEGUNDO_PARA_QUILOMETROS_POR_HORA = 3.6
 # O INMET já usou -9999 para marcar medição ausente; nos arquivos recentes o
 # campo fica vazio. Nenhuma medição real de chuva ou vento é negativa.
@@ -63,7 +64,13 @@ def resumir_clima_por_dia(medicoes_horarias: pd.DataFrame) -> pd.DataFrame:
     """
     # Ao juntar arquivos de anos seguidos, a mesma hora pode aparecer duas vezes.
     medicoes_horarias = medicoes_horarias.drop_duplicates("instante_em_utc")
-    instante_local = medicoes_horarias["instante_em_utc"].dt.tz_convert(FUSO_HORARIO_LOCAL)
+    # Convenção de hora anterior: a linha das H UTC acumula a chuva e guarda a
+    # rajada máxima da hora que termina em H. O dia de cada medição é o do
+    # início dessa hora; sem isso, a hora das 23h à meia-noite local cairia no
+    # dia seguinte. O INMET não documenta de forma explícita o intervalo da
+    # chuva e da rajada; a escolha e as evidências estão na metodologia.
+    inicio_da_hora_medida = medicoes_horarias["instante_em_utc"] - DURACAO_DE_UMA_MEDICAO
+    instante_local = inicio_da_hora_medida.dt.tz_convert(FUSO_HORARIO_LOCAL)
     # Só conta a hora em que os dois sensores mediram: com um deles parado, um dia
     # de chuva forte ou de vento forte poderia passar por tempo bom.
     houve_medicao = (
