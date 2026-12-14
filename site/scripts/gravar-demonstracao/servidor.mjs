@@ -35,7 +35,9 @@ export async function iniciarServidor(pastaDoSite) {
       return;
     }
     resposta.writeHead(200, { "Content-Type": TIPO_DE_CADA_EXTENSAO[path.extname(arquivo)] ?? "application/octet-stream" });
-    createReadStream(arquivo).pipe(resposta);
+    createReadStream(arquivo)
+      .on("error", () => resposta.destroy())
+      .pipe(resposta);
   });
   await new Promise((resolver) => servidor.listen(0, "127.0.0.1", resolver));
   return { servidor, endereco: `http://127.0.0.1:${servidor.address().port}/` };
