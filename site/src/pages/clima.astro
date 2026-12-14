@@ -1,5 +1,6 @@
 ---
 /** Interrupções em dias de clima severo e de tempo bom, somando o estado inteiro. */
+import RolagemHorizontal from "../components/RolagemHorizontal.astro";
 import { AVISO_DO_PERIODO_DO_CLIMA } from "../dados/anos_parciais";
 import FonteDosDados from "../components/FonteDosDados.astro";
 import GraficoDeBarras from "../components/GraficoDeBarras.astro";
@@ -158,7 +159,7 @@ const barrasDoTotal = [
   </p>
 
   <h2>Estações do INMET usadas</h2>
-  <div class="rolagem-horizontal">
+  <RolagemHorizontal rotulo="Estações do INMET usadas">
     <table>
       <thead>
         <tr>
@@ -179,6 +180,6 @@ const barrasDoTotal = [
         }
       </tbody>
     </table>
-  </div>
+  </RolagemHorizontal>
   <FonteDosDados fontes={[FONTES.clima]} />
 </Pagina>
