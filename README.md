@@ -27,7 +27,7 @@ O site roda localmente ([como rodar](#como-rodar)).
 
 ## Em 30 segundos
 
-Um site que mostra, para cada um dos 399 municípios do Paraná, quantas vezes e por quanto tempo falta energia, com dados oficiais da ANEEL, do INMET e do IBGE. A página inicial conta o Paraná em três passos que acompanham a rolagem; a pessoa escolhe o próprio município (na busca, num clique no mapa ou pelo endereço, como `?municipio=toledo`) e a rolagem passa a contar a história dele. Depois, o mapa fica livre para explorar. Tudo é gerado a partir de arquivos públicos, sem servidor, e funciona sem JavaScript.
+Um site que mostra, para cada um dos 399 municípios do Paraná, quantas vezes e por quanto tempo falta energia, com dados oficiais da ANEEL, do INMET e do IBGE. A página inicial conta o Paraná em três passos que acompanham a rolagem; a pessoa escolhe o próprio município, na busca ou com um clique no mapa, e a rolagem passa a contar a história dele. A escolha fica no endereço da página, então o link compartilhado já abre no mesmo município. Depois, o mapa fica livre para explorar. Tudo é gerado a partir de arquivos públicos, sem servidor, e funciona sem JavaScript.
 
 ## O problema
 
