@@ -7,10 +7,10 @@ import {
   AVISO_DA_LICENCA_DA_ANEEL,
   AVISO_DE_INDEPENDENCIA,
   ENDERECO_DA_LICENCA_ODBL,
+  ENDERECO_DO_REPOSITORIO,
   DESCRICAO_DO_SITE,
   NOME_DO_SITE,
   PAGINAS_DO_MENU,
-  PAGINAS_DO_RODAPE,
 } from "../configuracao_do_site";
 import { carregarMetadados } from "../dados/carregar";
 import { montarEndereco } from "../enderecos";
@@ -57,9 +57,8 @@ const tituloCompleto = `${titulo} | ${NOME_DO_SITE}`;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Repete a política de site/public/_headers para hospedagens que ignoram
-         aquele arquivo, como o GitHub Pages. Só rodam scripts servidos pelo
-         próprio site (o mapa da página inicial), nunca scripts embutidos. -->
+    <!-- Política de segurança: só rodam scripts, estilos e fontes servidos pelo
+         próprio site, nunca scripts embutidos. -->
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
@@ -115,17 +114,9 @@ const tituloCompleto = `${titulo} | ${NOME_DO_SITE}`;
         <a href={montarEndereco("/metodologia/")}>metodologia e as fontes</a>.
         <a href={ENDERECO_DA_LICENCA_ODBL} rel="noopener license">{AVISO_DA_LICENCA_DA_ANEEL}</a>
       </p>
-      <nav aria-label="Informações legais">
-        <ul class="links-do-rodape">
-          {
-            PAGINAS_DO_RODAPE.map((pagina) => (
-              <li>
-                <a href={montarEndereco(pagina.caminho)}>{pagina.titulo}</a>
-              </li>
-            ))
-          }
-        </ul>
-      </nav>
+      <p>
+        Código em <a href={ENDERECO_DO_REPOSITORIO} rel="noopener">github.com/jeanmira/caiualuz</a>.
+      </p>
     </footer>
     {comMovimento && <script>import "../movimento/paginas.ts";</script>}
   </body>

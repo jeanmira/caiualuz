@@ -6,7 +6,7 @@ Os dados mudam uma vez por semana. Não há conta de usuário nem nada a guardar
 **Decisão.** Astro em modo estático: cada página é HTML pronto, gerado na
 construção. JavaScript só onde há interação ou movimento (página inicial,
 páginas de município e ranking), carregado como módulo do próprio site. As
-páginas de leitura (metodologia, direitos, textos legais) não carregam
+páginas de leitura (metodologia, direitos, sobre) não carregam
 JavaScript nenhum, a não ser um script de 1 kB para o botão de tema.
 
 **Alternativas descartadas.** Observable Framework e Evidence desenham os

@@ -14,7 +14,7 @@
 [![D3](https://img.shields.io/badge/D3-mapas%20e%20gr%C3%A1ficos-F9A03C?logo=d3dotjs&logoColor=white)](https://d3js.org/)
 [![GSAP](https://img.shields.io/badge/GSAP-coreografia-0AE448)](https://gsap.com/)
 
-O site ainda não está publicado. Vídeos: [computador, 1920 x 1080](docs/capturas/demo-linkedin.mp4) · [celular](docs/capturas/demo-celular.mp4).
+O site roda localmente ([como rodar](#como-rodar)). Vídeos: [computador, 1920 x 1080](docs/capturas/demo-linkedin.mp4) · [celular](docs/capturas/demo-celular.mp4).
 
 </div>
 
@@ -72,6 +72,7 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 - **Cinco distribuidoras, dois formatos de arquivo, conjuntos de divisa.** Cada conjunto é identificado pelo CNPJ da distribuidora; conjuntos de divisa entram pelo município paranaense.
 - **Desempenho no 4G.** Mapa desenhado na construção, camada de conjuntos sob demanda, um orçamento de 90 kB de JavaScript verificado por teste.
 - **Acessibilidade.** Cada município alcançável pelo teclado, com rótulo para leitor de tela; tabela com os mesmos dados do mapa; contraste AA conferido por código; nenhuma informação só por cor ou só por animação.
+- **Linguagem.** Todo texto é descritivo: mostra o que os dados registram, com fonte e data, sem atribuir causa ou culpa.
 
 ## Números de qualidade
 
@@ -104,7 +105,7 @@ Os dados da ANEEL são publicados sob a licença Open Database License (ODbL). O
 projeto não usa mapas de falta de energia em tempo real nem faz coleta contínua:
 só baixa os arquivos consolidados, uma vez por semana.
 
-Os nomes dos arquivos e das colunas usados estão em [PLAN.md](PLAN.md).
+Os nomes dos arquivos e das colunas usados estão nos módulos de leitura e limpeza, em [src/caiualuz/limpeza](src/caiualuz/limpeza).
 
 ## Metodologia
 
@@ -160,15 +161,25 @@ Para rodar o pipeline e conferir os números na sua máquina, veja o [guia de de
 - Os dados do ano corrente são parciais e podem ser revisados.
 - Alguns registros de interrupção têm duração de semanas ou meses e são
   mantidos como publicados.
-- A licença de uso dos dados históricos do INMET não está explícita no portal e
-  precisa ser confirmada antes da publicação.
+- O INMET não declara uma licença para os dados históricos e informa que o uso e
+  a aplicação dos dados são de responsabilidade de quem os usa.
 - Os números são calculados por um programa a partir dos arquivos publicados e podem conter erros. Em caso de divergência, vale a fonte original.
 
-## Desenvolvimento
+## Como rodar
 
-Instalação, testes e atualização dos dados: [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md).
+O site não é publicado: ele roda na sua máquina, a partir dos dados que já
+estão no repositório. Requisitos: Node.js 22 (versão em `.nvmrc`).
 
-Para regravar a demonstração (GIF e vídeos de `docs/capturas`) com um único comando, a partir de `site/`, depois de construir o site:
+```bash
+cd site
+npm ci
+npm run build      # gera as 405 páginas em site/dist
+npm run preview    # abre em http://localhost:4321
+```
+
+Para refazer os dados, rodar os testes do pipeline e regravar a demonstração,
+veja o [guia de desenvolvimento](docs/DESENVOLVIMENTO.md). A demonstração é
+regravada com um único comando, a partir de `site/`:
 
 ```bash
 npm run build && FFMPEG=/caminho/do/ffmpeg npm run demonstracao
@@ -176,32 +187,10 @@ npm run build && FFMPEG=/caminho/do/ffmpeg npm run demonstracao
 
 ## Licença
 
-O código está sob a **[PolyForm Noncommercial License 1.0.0](LICENSE.md)**.
+- **Código:** livre para uso não comercial, sob a [PolyForm Noncommercial 1.0.0](LICENSE.md). Para uso comercial, fale com o autor pelo [GitHub](https://github.com/jeanmira).
+- **Dados derivados da ANEEL** (`data/processed/` e os arquivos de dados do site): [ODbL 1.0](LICENSE-DATA.md), com crédito à ANEEL. Cada gráfico traz o aviso "Contém dados da ANEEL, disponibilizados sob a licença ODbL 1.0".
 
-**Código e dados têm licenças diferentes:**
-
-| O quê | Licença |
-|---|---|
-| Código deste repositório | [PolyForm Noncommercial 1.0.0](LICENSE.md): uso não comercial livre; uso comercial do código exige licença paga |
-| Dados derivados da ANEEL (`data/processed/` e os arquivos de dados servidos pelo site) | [ODbL 1.0](LICENSE-DATA.md): uso livre, **inclusive comercial**, com crédito à fonte e mantendo a mesma licença em bases derivadas |
-
-Páginas, mapas e gráficos são obras produzidas com esses dados e trazem o aviso: "Contém dados da ANEEL, disponibilizados sob a licença ODbL 1.0."
-
-Os conjuntos de dados da ANEEL usados estão sob a ODbL no portal da agência. A BDGD da ANEEL, o INMET e o IBGE não declaram licença e são usados com crédito à fonte, pela regra geral de livre utilização dos dados do Poder Executivo federal (Decreto nº 8.777/2016, arts. 3º, IV, e 4º). O INMET informa que "o uso e aplicação desses dados é de responsabilidade do usuário" ([fonte](https://portal.inmet.gov.br/noticias/saiba-como-acessar-os-dados-meteorol%C3%B3gicos-dispon%C3%ADveis-no-site-do-inmet)). Detalhes em [LICENSE-DATA.md](LICENSE-DATA.md).
-
-## Licença comercial
-
-O código é **livre** para uso pessoal, estudo, pesquisa, ensino, imprensa e organizações sem fins lucrativos, nos termos da [PolyForm Noncommercial 1.0.0](LICENSE.md).
-
-Para **uso comercial** do código (por exemplo, em produto ou serviço de uma empresa), a licença é negociada diretamente com o autor. Contato: abra uma [issue](https://github.com/jeanmira/caiualuz/issues) com o título "Licença comercial" ou fale pelo [perfil no GitHub](https://github.com/jeanmira). A licença comercial cobre só o código; os dados derivados da ANEEL continuam sob a [ODbL 1.0](LICENSE-DATA.md), que já permite uso comercial.
-
-## Aviso legal
-
-- **Independente e não oficial.** Projeto de uma pessoa física, sem vínculo com a ANEEL, o INMET, o IBGE nem com qualquer distribuidora de energia ou empresa do seu grupo.
-- **Uso nominativo das marcas.** Os nomes das distribuidoras aparecem só para identificar a quem os dados oficiais se referem, sem logotipos, cores ou qualquer conotação comercial. Cada distribuidora é identificada pelo CNPJ que consta nos arquivos da ANEEL.
-- **Conteúdo descritivo.** O site mostra o que os dados públicos registram. Não afirma a causa de nenhuma interrupção nem a responsabilidade de ninguém, e não é laudo técnico, perícia, parecer jurídico nem documento oficial.
-- **Erros e correções.** Os números são calculados por um programa e podem conter erros; em caso de divergência, vale a fonte original. Pedidos de correção e manifestações de empresas e órgãos citados vão por [issue](https://github.com/jeanmira/caiualuz/issues), com primeira resposta em até 10 dias úteis; as correções ficam registradas com data na página "Correções e manifestações" do site.
-- **Privacidade.** O site não coleta dados pessoais: não há cadastro, cookies, rastreadores nem recursos de terceiros.
+Projeto independente, sem vínculo com a ANEEL, o INMET, o IBGE ou qualquer distribuidora de energia.
 
 ## Autor
 

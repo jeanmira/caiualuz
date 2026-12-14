@@ -1,10 +1,10 @@
 ---
 /** Sobre o projeto: o que é, como funciona por dentro e onde está o código. */
+import { ENDERECO_DO_REPOSITORIO } from "../configuracao_do_site";
 import { carregarMetadados } from "../dados/carregar";
 import { montarEndereco } from "../enderecos";
 import Pagina from "../layouts/Pagina.astro";
 
-const ENDERECO_DO_REPOSITORIO = "https://github.com/jeanmira/caiualuz";
 const ENDERECO_DO_AUTOR = "https://github.com/jeanmira";
 const metadados = carregarMetadados();
 ---
@@ -77,7 +77,8 @@ const metadados = carregarMetadados();
     da ANEEL estão sob a licença ODbL 1.0, que permite inclusive uso comercial.
   </p>
   <p>
-    Encontrou um erro? Veja a <a href={montarEndereco("/correcoes/")}>política de correções</a>.
+    Encontrou um erro? Abra uma <a href={`${ENDERECO_DO_REPOSITORIO}/issues`} rel="noopener">issue no
+    repositório</a>.
   </p>
 </Pagina>
 

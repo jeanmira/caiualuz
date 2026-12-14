@@ -1,8 +1,7 @@
 # Guia de desenvolvimento
 
 Como rodar o pipeline e o site na sua máquina. As fontes, a metodologia e as
-limitações estão no [README](../README.md). O pacote Python e as pastas ainda
-usam o nome `caiualuz` (veja [Como renomear](#como-renomear)).
+limitações estão no [README](../README.md).
 
 ## Como reproduzir
 
@@ -73,22 +72,17 @@ site/src/movimento/     movimento leve das páginas de município e ranking
 site/src/cores/         contas de contraste e de daltonismo
 docs/adr/               registros de decisão de arquitetura
 site/tests/             testes do mapa (node --test e Playwright)
-.github/workflows/      atualização semanal e publicação (desligada)
+.github/workflows/      integração contínua e atualização semanal dos dados
 ```
 
-## Atualização e publicação
+## Integração contínua e atualização dos dados
 
-- `.github/workflows/atualizar-dados.yml` roda toda segunda-feira: testa, baixa,
-  processa, constrói o site e registra `data/processed` no repositório. Não
-  publica nada.
-- `.github/workflows/publicar-site.yml` publica no GitHub Pages. Está desligado:
-  só roda manualmente e exige a variável `PUBLICACAO_HABILITADA` com o valor
-  `true`.
-- Para o Cloudflare Pages: diretório raiz `site`, comando `npm run build`,
-  saída `dist`. O arquivo `site/public/_headers` já define os cabeçalhos de
-  segurança.
-- O endereço público é informado pelas variáveis de ambiente `ENDERECO_DO_SITE`
-  e `CAMINHO_BASE` na hora da construção.
+- `.github/workflows/integracao-continua.yml` roda a cada push e pull request:
+  pytest, ruff, bandit, testes de regras do site, construção, verificação e
+  testes no navegador.
+- `.github/workflows/atualizar-dados.yml` roda toda segunda-feira: testa, baixa
+  os arquivos novos das fontes, processa e registra `data/processed` no
+  repositório.
 
 ## Como mudar a abrangência
 

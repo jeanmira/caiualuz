@@ -2,7 +2,7 @@
 
 **Contexto.** O visual anterior usava a fonte do sistema e parecia genérico.
 Fontes do Google Fonts enviariam o IP de cada visitante a terceiros (questão
-de LGPD) e exigiriam abrir a política de segurança de conteúdo.
+de privacidade) e exigiriam abrir a política de segurança de conteúdo.
 
 **Decisão.** Fraunces (títulos e números grandes, com eixo de tamanho óptico)
 e Public Sans (texto e interface), ambas sob a SIL Open Font License 1.1,
