@@ -1,4 +1,8 @@
-/** Gráfico pequeno do painel: a série anual do indicador escolhido, com o ano do mapa marcado. */
+/**
+ * Gráfico pequeno do painel: a série anual do indicador escolhido, com o ano
+ * do mapa marcado. Anos parciais ou de formato novo não entram na linha: viram
+ * pontos vazados e tracejados à parte, para não sugerir uma tendência.
+ */
 import { scaleLinear } from "d3-scale";
 import { select } from "d3-selection";
 
@@ -11,9 +15,12 @@ export function desenharSerieAnual(
   svg: SVGSVGElement,
   valores: ValorDoMapa[],
   anos: number[],
+  anosSeparados: number[],
   posicaoDoAno: number,
   descricao: string,
 ): void {
+  const ehSeparado = (posicao: number) => anosSeparados.includes(anos[posicao]);
+  const valoresDaLinha = valores.map((valor, posicao) => (ehSeparado(posicao) ? null : valor));
   const { width: largura, height: altura } = svg.viewBox.baseVal;
   const valoresPresentes = valores.filter((valor): valor is number => valor !== null);
   const posicaoHorizontal = scaleLinear()
@@ -29,7 +36,15 @@ export function desenharSerieAnual(
   desenho
     .append("path")
     .attr("class", "linha-da-serie")
-    .attr("d", montarLinha(valores, posicaoHorizontal, posicaoVertical));
+    .attr("d", montarLinha(valoresDaLinha, posicaoHorizontal, posicaoVertical));
+  desenho
+    .selectAll("circle.ponto-separado")
+    .data(valores.flatMap((valor, posicao) => (ehSeparado(posicao) && valor !== null ? [{ posicao, valor }] : [])))
+    .join("circle")
+    .attr("class", "ponto-separado")
+    .attr("r", RAIO_DO_PONTO)
+    .attr("cx", (ponto) => posicaoHorizontal(ponto.posicao))
+    .attr("cy", (ponto) => posicaoVertical(ponto.valor));
 
   const valorDoAno = valores[posicaoDoAno];
   if (valorDoAno !== null) {

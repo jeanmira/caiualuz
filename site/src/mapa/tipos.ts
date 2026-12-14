@@ -40,6 +40,8 @@ export interface DadosDoMapa {
   posicaoDoAnoInicial: number;
   /** Texto que acompanha um ano incompleto, por exemplo "dados até 30/09/2026". */
   avisoDeAnoIncompleto: string;
+  /** Aviso do ano parcial na camada de conjuntos, cujo DEC e FEC vêm de um arquivo sem mudança de formato. */
+  avisoDoAnoParcialDosConjuntos: string;
   camadas: Record<ChaveDaCamada, CamadaDoMapa>;
 }
 

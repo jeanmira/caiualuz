@@ -67,6 +67,7 @@ const semDado = buscarResumo("sem_dado_meteorologico");
 const totalDeInterrupcoes = clima.resumo.reduce((soma, resumo) => soma + resumo.interrupcoes, 0);
 const parcelaEmTempoBom = totalDeInterrupcoes > 0 ? tempoBom.interrupcoes / totalDeInterrupcoes : null;
 const estacoesUsadas = estacoes.filter((estacao) => estacao.dias_usados > 0);
+import { escreverAnoDasInterrupcoes } from "../dados/anos_parciais";
 ---
 
 <section>
@@ -176,7 +177,7 @@ const estacoesUsadas = estacoes.filter((estacao) => estacao.dias_usados > 0);
         "Mediana de restabelecimento",
       ]}
       linhas={clima.resumo_por_ano.map((resumo) => [
-        String(resumo.ano),
+        escreverAnoDasInterrupcoes(resumo.ano),
         NOME_DO_TIPO_DE_DIA[resumo.tipo_de_dia],
         formatarInteiro(resumo.dias),
         formatarInteiro(resumo.interrupcoes),

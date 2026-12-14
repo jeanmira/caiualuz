@@ -5,6 +5,7 @@
  * sempre calculada a partir do valor arredondado, para que o SVG pintado na
  * construção e o mapa repintado no navegador nunca discordem.
  */
+import { AVISO_DO_ANO_PARCIAL, AVISO_DO_FORMATO_NOVO } from "../dados/anos_parciais.ts";
 import type { ConjuntoDoMapa, IndicadoresDoMapaEmUmAno, Mapa } from "../dados/tipos.ts";
 import { formatarData } from "../formatacao.ts";
 import { calcularLimitesDasFaixas } from "./faixas.ts";
@@ -52,7 +53,10 @@ export function montarDadosDoMapa(mapa: Mapa, enderecos: Enderecos): DadosDoMapa
     anos: mapa.anos,
     anosIncompletos: mapa.anos_incompletos,
     posicaoDoAnoInicial: mapa.anos.indexOf(anosCompletos.at(-1) ?? mapa.anos[0]),
-    avisoDeAnoIncompleto: `dados até ${formatarData(mapa.ultimo_dia_com_interrupcoes)}`,
+    // Os indicadores da camada de municípios vêm do arquivo de interrupções,
+    // que mudou de formato em 2026; os da camada de conjuntos, não.
+    avisoDeAnoIncompleto: `${AVISO_DO_FORMATO_NOVO} (dados até ${formatarData(mapa.ultimo_dia_com_interrupcoes)})`,
+    avisoDoAnoParcialDosConjuntos: AVISO_DO_ANO_PARCIAL,
     camadas: {
       municipios: montarCamada("municipios", municipios, mapa.anos),
       conjuntos: montarCamada("conjuntos", conjuntos, mapa.anos),
