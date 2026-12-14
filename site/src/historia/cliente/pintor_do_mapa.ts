@@ -7,7 +7,7 @@
  */
 import { gsap } from "gsap";
 
-import { lerFaixasDeCadaAno } from "../linha_do_tempo";
+import { lerFaixasDeCadaAno, separarProgresso } from "../linha_do_tempo";
 
 interface CoresDoMapa {
   faixas: string[];
@@ -32,17 +32,9 @@ export interface ElementosDoPintor {
 const CLASSE_DE_COR_PELA_ROLAGEM = "cor-pela-rolagem";
 
 export function criarPintorDoMapa(elementos: ElementosDoPintor, anos: string[], duracaoDaTroca: number): PintorDoMapa {
-  const cores = JSON.parse(elementos.desenho.dataset.cores ?? '{"faixas":[],"semDado":"#3d3846"}') as CoresDoMapa;
   const anosDoFormatoNovo = (elementos.desenho.dataset.anosDoFormatoNovo ?? "").split(" ");
   const anoDeReferencia = elementos.numeroDoAno.textContent ?? "";
-  const coresDeCadaMunicipio = new Map(
-    elementos.municipios.map((forma) => [
-      forma,
-      lerFaixasDeCadaAno(forma.dataset.faixas ?? "").map((faixa) =>
-        faixa === null || faixa === undefined ? cores.semDado : (cores.faixas[faixa] ?? cores.semDado),
-      ),
-    ]),
-  );
+  const coresDeCadaMunicipio = lerCoresDeCadaMunicipio(elementos);
   let anoMostrado = anoDeReferencia;
 
   function mostrarAno(ano: string): void {
@@ -60,29 +52,36 @@ export function criarPintorDoMapa(elementos: ElementosDoPintor, anos: string[], 
 
   return {
     pintarProgresso(progresso) {
-      const ultimo = anos.length - 1;
-      const limitado = Math.min(ultimo, Math.max(0, progresso));
-      const anterior = Math.floor(limitado);
-      const fracao = limitado - anterior;
-      const seguinte = Math.min(ultimo, anterior + 1);
+      const { anterior, seguinte, fracao, maisProximo } = separarProgresso(progresso, anos.length);
       elementos.desenho.classList.add(CLASSE_DE_COR_PELA_ROLAGEM);
       for (const [forma, coresDosAnos] of coresDeCadaMunicipio) {
         forma.style.fill = gsap.utils.interpolate(coresDosAnos[anterior], coresDosAnos[seguinte], fracao);
       }
-      mostrarAno(anos[Math.round(limitado)]);
+      mostrarAno(anos[maisProximo]);
     },
     voltarAoAnoDeReferencia() {
       // Sem a classe, a transição do CSS leva cada cor de volta ao ano de referência.
-      elementos.desenho.classList.remove(CLASSE_DE_COR_PELA_ROLAGEM);
-      for (const forma of coresDeCadaMunicipio.keys()) forma.style.removeProperty("fill");
+      apagarCoresPelaRolagem(elementos.desenho, coresDeCadaMunicipio.keys());
       mostrarAno(anoDeReferencia);
     },
     limpar() {
-      elementos.desenho.classList.remove(CLASSE_DE_COR_PELA_ROLAGEM);
-      for (const forma of coresDeCadaMunicipio.keys()) forma.style.removeProperty("fill");
+      apagarCoresPelaRolagem(elementos.desenho, coresDeCadaMunicipio.keys());
       elementos.numeroDoAno.textContent = anoDeReferencia;
       elementos.avisoDoAno.hidden = true;
       anoMostrado = anoDeReferencia;
     },
   };
+}
+
+/** Cor de cada ano para cada município; ano sem dado recebe a cor de "sem dado". */
+function lerCoresDeCadaMunicipio({ desenho, municipios }: ElementosDoPintor): Map<SVGPathElement, string[]> {
+  const cores = JSON.parse(desenho.dataset.cores ?? '{"faixas":[],"semDado":"#3d3846"}') as CoresDoMapa;
+  const corDaFaixa = (faixa: number | null | undefined) =>
+    faixa === null || faixa === undefined ? cores.semDado : (cores.faixas[faixa] ?? cores.semDado);
+  return new Map(municipios.map((forma) => [forma, lerFaixasDeCadaAno(forma.dataset.faixas ?? "").map(corDaFaixa)]));
+}
+
+function apagarCoresPelaRolagem(desenho: SVGSVGElement, formas: Iterable<SVGPathElement>): void {
+  desenho.classList.remove(CLASSE_DE_COR_PELA_ROLAGEM);
+  for (const forma of formas) forma.style.removeProperty("fill");
 }

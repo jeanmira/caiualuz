@@ -15,23 +15,28 @@ const TIPO_DE_CADA_EXTENSAO = {
   ".woff2": "font/woff2",
 };
 
+/**
+ * Devolve o arquivo da pasta do site pedido pelo endereço, ou o código HTTP de
+ * erro: 400 para endereço malformado, 403 para quem tenta sair da pasta com
+ * "..", 404 para o que não existe.
+ */
+function localizarArquivo(pastaDoSite, enderecoPedido) {
+  let arquivo;
+  try {
+    arquivo = path.join(pastaDoSite, decodeURIComponent(new URL(enderecoPedido ?? "/", "http://localhost").pathname));
+  } catch {
+    return { erro: 400 };
+  }
+  if (arquivo !== pastaDoSite && !arquivo.startsWith(pastaDoSite + path.sep)) return { erro: 403 };
+  if (existsSync(arquivo) && statSync(arquivo).isDirectory()) arquivo = path.join(arquivo, "index.html");
+  return existsSync(arquivo) ? { arquivo } : { erro: 404 };
+}
+
 export async function iniciarServidor(pastaDoSite) {
   const servidor = createServer((pedido, resposta) => {
-    let arquivo;
-    try {
-      arquivo = path.join(pastaDoSite, decodeURIComponent(new URL(pedido.url ?? "/", "http://localhost").pathname));
-    } catch {
-      resposta.writeHead(400).end();
-      return;
-    }
-    // Nenhum endereço com ".." sai da pasta do site.
-    if (arquivo !== pastaDoSite && !arquivo.startsWith(pastaDoSite + path.sep)) {
-      resposta.writeHead(403).end();
-      return;
-    }
-    if (existsSync(arquivo) && statSync(arquivo).isDirectory()) arquivo = path.join(arquivo, "index.html");
-    if (!existsSync(arquivo)) {
-      resposta.writeHead(404).end();
+    const { arquivo, erro } = localizarArquivo(pastaDoSite, pedido.url);
+    if (erro) {
+      resposta.writeHead(erro).end();
       return;
     }
     resposta.writeHead(200, { "Content-Type": TIPO_DE_CADA_EXTENSAO[path.extname(arquivo)] ?? "application/octet-stream" });

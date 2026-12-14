@@ -51,36 +51,44 @@ export function ligarMapaDaHistoria(raiz: HTMLElement, movimentoPermitido: boole
   const elementos = buscarElementos(raiz);
   const anos = (elementos?.desenho.dataset.anos ?? "").split(" ").filter(Boolean);
   if (!elementos || anos.length === 0) return () => {};
-  const formaDoEscolhido = chaveDoEscolhido
-    ? elementos.municipios.find((forma) => forma.dataset.chave === chaveDoEscolhido)
-    : undefined;
-  elementos.contornoDoEscolhido.setAttribute("d", formaDoEscolhido?.getAttribute("d") ?? "");
-  const cena: Cena = {
-    elementos,
-    anos,
-    pintor: criarPintorDoMapa(
-      { ...elementos, itensDosAnos: [...raiz.querySelectorAll<HTMLElement>("[data-anos-do-escolhido] li")] },
-      anos,
-      movimentoPermitido ? 0.2 : 0,
-    ),
-    zoomNoEscolhido: formaDoEscolhido ? enquadrar(formaDoEscolhido, elementos.desenho) : SEM_ZOOM,
-  };
+  const cena = montarCena(raiz, { elementos, anos, chaveDoEscolhido, movimentoPermitido });
   // Com movimento, o estado "cena" deixa todo o destaque por conta das
   // animações; sem movimento, cada passo troca o estado (ver o CSS).
   elementos.desenho.dataset.estado = movimentoPermitido ? "cena" : "estado";
   if (movimentoPermitido) montarCenasPresasARolagem(raiz, cena);
   else montarEstadosInstantaneos(raiz, cena);
-  return () => {
-    cena.pintor.limpar();
-    // Os estados aplicados dentro de gatilhos da rolagem ficam fora do
-    // registro do gsap.context: são apagados aqui, um a um.
-    gsap.set([elementos.grupoDosMunicipios, elementos.conjuntosAcimaDoLimite, elementos.contornoDoEscolhido, elementos.anoEmDestaque], {
-      clearProps: "opacity",
-    });
-    gsap.set(elementos.camera, { clearProps: "transform" });
-    elementos.desenho.dataset.estado = ESTADO_SEM_SCRIPT;
-    elementos.contornoDoEscolhido.setAttribute("d", "");
+  return () => desfazerCena(cena);
+}
+
+interface PedidoDeCena {
+  elementos: ElementosDoMapa;
+  anos: string[];
+  chaveDoEscolhido: string | null;
+  movimentoPermitido: boolean;
+}
+
+function montarCena(raiz: HTMLElement, { elementos, anos, chaveDoEscolhido, movimentoPermitido }: PedidoDeCena): Cena {
+  const formaDoEscolhido = elementos.municipios.find((forma) => forma.dataset.chave === chaveDoEscolhido);
+  elementos.contornoDoEscolhido.setAttribute("d", formaDoEscolhido?.getAttribute("d") ?? "");
+  const itensDosAnos = [...raiz.querySelectorAll<HTMLElement>("[data-anos-do-escolhido] li")];
+  return {
+    elementos,
+    anos,
+    pintor: criarPintorDoMapa({ ...elementos, itensDosAnos }, anos, movimentoPermitido ? 0.2 : 0),
+    zoomNoEscolhido: formaDoEscolhido ? enquadrar(formaDoEscolhido, elementos.desenho) : SEM_ZOOM,
   };
+}
+
+function desfazerCena({ elementos, pintor }: Cena): void {
+  pintor.limpar();
+  // Os estados aplicados dentro de gatilhos da rolagem ficam fora do
+  // registro do gsap.context: são apagados aqui, um a um.
+  gsap.set([elementos.grupoDosMunicipios, elementos.conjuntosAcimaDoLimite, elementos.contornoDoEscolhido, elementos.anoEmDestaque], {
+    clearProps: "opacity",
+  });
+  gsap.set(elementos.camera, { clearProps: "transform" });
+  elementos.desenho.dataset.estado = ESTADO_SEM_SCRIPT;
+  elementos.contornoDoEscolhido.setAttribute("d", "");
 }
 
 function enquadrar(forma: SVGPathElement, desenho: SVGSVGElement): Enquadramento {
@@ -257,41 +265,27 @@ function ligarSnapDosPassos(raiz: HTMLElement): void {
 
 /* ---------- Com movimento reduzido: estados finais, sem transição ---------- */
 
+/**
+ * Estado final de cada passo sem movimento: se a câmera fica no Paraná inteiro
+ * ou no município escolhido, e o que acontece com as cores (voltam ao ano de
+ * referência, acompanham a rolagem ano a ano ou ficam como estão).
+ */
+const ESTADOS_SEM_MOVIMENTO: Record<string, { zoom: "estado" | "escolhido"; cores: "referencia" | "ano-a-ano" | "manter" }> = {
+  estado: { zoom: "estado", cores: "referencia" },
+  "acima-do-limite": { zoom: "estado", cores: "referencia" },
+  "linha-do-tempo": { zoom: "estado", cores: "ano-a-ano" },
+  "municipio-zoom": { zoom: "escolhido", cores: "referencia" },
+  "municipio-conjuntos": { zoom: "escolhido", cores: "manter" },
+  "municipio-linha-do-tempo": { zoom: "escolhido", cores: "ano-a-ano" },
+  "municipio-clima": { zoom: "escolhido", cores: "manter" },
+};
+
 function montarEstadosInstantaneos(raiz: HTMLElement, cena: Cena): void {
-  const { elementos, pintor } = cena;
-  // Sem movimento, cada passo só troca o atributo data-estado: o CSS aplica a
-  // opacidade e o destaque finais. Só o zoom e as cores do ano são do script.
-  const entrar = (nome: string, zoom: Enquadramento) => {
-    elementos.desenho.dataset.estado = nome;
-    gsap.set(elementos.camera, propriedadesDoZoom(zoom));
-  };
-  const acoes: Record<string, (progresso: number) => void> = {
-    estado: () => {
-      entrar("estado", SEM_ZOOM);
-      pintor.voltarAoAnoDeReferencia();
-    },
-    "acima-do-limite": () => {
-      entrar("acima-do-limite", SEM_ZOOM);
-      pintor.voltarAoAnoDeReferencia();
-    },
-    "linha-do-tempo": (progresso) => {
-      entrar("linha-do-tempo", SEM_ZOOM);
-      pintor.pintarProgresso(escolherPosicaoDoAno(progresso, cena.anos.length));
-    },
-    "municipio-zoom": () => {
-      entrar("municipio-zoom", cena.zoomNoEscolhido);
-      pintor.voltarAoAnoDeReferencia();
-    },
-    "municipio-conjuntos": () => entrar("municipio-conjuntos", cena.zoomNoEscolhido),
-    "municipio-linha-do-tempo": (progresso) => {
-      entrar("municipio-linha-do-tempo", cena.zoomNoEscolhido);
-      pintor.pintarProgresso(escolherPosicaoDoAno(progresso, cena.anos.length));
-    },
-    "municipio-clima": () => entrar("municipio-clima", cena.zoomNoEscolhido),
-  };
   for (const passo of passosVisiveis(raiz)) {
-    const acao = acoes[passo.dataset.passo ?? ""];
-    if (!acao) continue;
+    const nome = passo.dataset.passo ?? "";
+    // hasOwn, e não "in": um data-passo como "constructor" não pode virar estado.
+    if (!Object.hasOwn(ESTADOS_SEM_MOVIMENTO, nome)) continue;
+    const acao = (progresso: number) => aplicarEstadoSemMovimento(cena, nome, progresso);
     ScrollTrigger.create({
       trigger: passo,
       start: "top 55%",
@@ -303,27 +297,31 @@ function montarEstadosInstantaneos(raiz: HTMLElement, cena: Cena): void {
   }
 }
 
+// Sem movimento, cada passo só troca o atributo data-estado: o CSS aplica a
+// opacidade e o destaque finais. Só o zoom e as cores do ano são do script.
+function aplicarEstadoSemMovimento({ elementos, pintor, anos, zoomNoEscolhido }: Cena, nome: string, progresso: number): void {
+  const { zoom, cores } = ESTADOS_SEM_MOVIMENTO[nome];
+  elementos.desenho.dataset.estado = nome;
+  gsap.set(elementos.camera, propriedadesDoZoom(zoom === "escolhido" ? zoomNoEscolhido : SEM_ZOOM));
+  if (cores === "referencia") pintor.voltarAoAnoDeReferencia();
+  if (cores === "ano-a-ano") pintor.pintarProgresso(escolherPosicaoDoAno(progresso, anos.length));
+}
+
+const SELETORES_DO_MAPA = {
+  desenho: "[data-desenho-da-historia]",
+  camera: "[data-camera-da-historia]",
+  grupoDosMunicipios: "[data-municipios-da-historia]",
+  conjuntosAcimaDoLimite: "[data-conjuntos-acima-do-limite]",
+  contornoDoEscolhido: "[data-contorno-do-escolhido]",
+  anoEmDestaque: "[data-ano-em-destaque]",
+  numeroDoAno: "[data-numero-do-ano]",
+  avisoDoAno: "[data-aviso-do-ano]",
+} as const satisfies Record<keyof Omit<ElementosDoMapa, "municipios">, string>;
+
+/** Sem qualquer um dos elementos, a página fica no estado sem script, que já é completo. */
 function buscarElementos(raiz: HTMLElement): ElementosDoMapa | null {
-  const buscar = <Elemento extends Element>(seletor: string) => raiz.querySelector<Elemento>(seletor);
-  const desenho = buscar<SVGSVGElement>("[data-desenho-da-historia]");
-  const camera = buscar<SVGGElement>("[data-camera-da-historia]");
-  const grupoDosMunicipios = buscar<SVGGElement>("[data-municipios-da-historia]");
-  const conjuntosAcimaDoLimite = buscar<SVGGElement>("[data-conjuntos-acima-do-limite]");
-  const contornoDoEscolhido = buscar<SVGPathElement>("[data-contorno-do-escolhido]");
-  const anoEmDestaque = buscar<HTMLElement>("[data-ano-em-destaque]");
-  const numeroDoAno = buscar<HTMLElement>("[data-numero-do-ano]");
-  const avisoDoAno = buscar<HTMLElement>("[data-aviso-do-ano]");
-  if (!desenho || !camera || !grupoDosMunicipios || !conjuntosAcimaDoLimite || !contornoDoEscolhido) return null;
-  if (!anoEmDestaque || !numeroDoAno || !avisoDoAno) return null;
-  return {
-    desenho,
-    camera,
-    grupoDosMunicipios,
-    municipios: [...grupoDosMunicipios.querySelectorAll<SVGPathElement>("path")],
-    conjuntosAcimaDoLimite,
-    contornoDoEscolhido,
-    anoEmDestaque,
-    numeroDoAno,
-    avisoDoAno,
-  };
+  const encontrados = Object.entries(SELETORES_DO_MAPA).map(([nome, seletor]) => [nome, raiz.querySelector(seletor)] as const);
+  if (encontrados.some(([, elemento]) => elemento === null)) return null;
+  const elementos = Object.fromEntries(encontrados) as unknown as Omit<ElementosDoMapa, "municipios">;
+  return { ...elementos, municipios: [...elementos.grupoDosMunicipios.querySelectorAll<SVGPathElement>("path")] };
 }

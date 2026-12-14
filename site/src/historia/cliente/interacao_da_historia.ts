@@ -28,22 +28,12 @@ export function ligarInteracaoDaHistoria(raiz: HTMLElement, anos: string[]): () 
   const elementos: ElementosDaInteracao = elementosEncontrados;
   elementos.convite.hidden = false;
   const numeroDoAno = raiz.querySelector<HTMLElement>("[data-numero-do-ano]");
-  // Nomes, endereços e valores vêm do arquivo de dados do mapa, baixado uma vez.
-  let itemPorChave = new Map<string, ItemDoMapa>();
-  obterDadosDoMapa()
-    .then((dados) => {
-      itemPorChave = new Map(dados.camadas.municipios.itens.map((item) => [item.chave, item]));
-    })
-    .catch((erro: unknown) => console.error("Sem dados para a dica do mapa da história.", erro));
-
-  /** Posição do ano que o mapa mostra agora; o ano está escrito no destaque ao lado do mapa. */
-  function lerAnoMostrado(): number {
-    return Math.max(0, anos.indexOf(numeroDoAno?.textContent ?? ""));
-  }
+  const buscarItem = carregarItensDoMapa();
+  const lerAnoMostrado = () => lerPosicaoDoAnoMostrado(numeroDoAno, anos);
 
   function destacar(forma: SVGPathElement, evento: PointerEvent): void {
     const posicaoDoAno = lerAnoMostrado();
-    const item = itemPorChave.get(forma.dataset.chave ?? "");
+    const item = buscarItem(forma.dataset.chave ?? "");
     elementos.contorno.setAttribute("d", forma.getAttribute("d") ?? "");
     if (!item) return;
     const valor = formatarValorDoIndicador("inteiro", item.valores[POSICAO_DO_INDICADOR_DA_HISTORIA][posicaoDoAno] ?? null);
@@ -62,24 +52,46 @@ export function ligarInteracaoDaHistoria(raiz: HTMLElement, anos: string[]): () 
     else apagarDestaque();
   }
 
-  function aoClicar(evento: MouseEvent): void {
-    const forma = evento.target instanceof SVGPathElement ? evento.target : null;
-    const item = itemPorChave.get(forma?.dataset.chave ?? "");
-    if (item && forma?.closest("[data-municipios-da-historia]")) pedirEscolhaDeMunicipio(extrairNomeDoEndereco(item.endereco));
-  }
+  const aoClicar = (evento: MouseEvent) => escolherMunicipioClicado(evento, buscarItem);
 
-  elementos.desenho.addEventListener("pointermove", aoMoverPonteiro);
-  elementos.desenho.addEventListener("pointerdown", aoMoverPonteiro);
-  elementos.desenho.addEventListener("pointerleave", apagarDestaque);
-  elementos.desenho.addEventListener("click", aoClicar);
+  // Um único sinal desliga todos os ouvintes quando a história deixa de ser interativa.
+  const controleDosOuvintes = new AbortController();
+  const { signal } = controleDosOuvintes;
+  elementos.desenho.addEventListener("pointermove", aoMoverPonteiro, { signal });
+  elementos.desenho.addEventListener("pointerdown", aoMoverPonteiro, { signal });
+  elementos.desenho.addEventListener("pointerleave", apagarDestaque, { signal });
+  elementos.desenho.addEventListener("click", aoClicar, { signal });
   return () => {
-    elementos.desenho.removeEventListener("pointermove", aoMoverPonteiro);
-    elementos.desenho.removeEventListener("pointerdown", aoMoverPonteiro);
-    elementos.desenho.removeEventListener("pointerleave", apagarDestaque);
-    elementos.desenho.removeEventListener("click", aoClicar);
+    controleDosOuvintes.abort();
     apagarDestaque();
     elementos.convite.hidden = true;
   };
+}
+
+/** Clicar num município do mapa da história escolhe esse município. */
+function escolherMunicipioClicado(evento: MouseEvent, buscarItem: (chave: string) => ItemDoMapa | undefined): void {
+  const forma = evento.target instanceof SVGPathElement ? evento.target : null;
+  const item = buscarItem(forma?.dataset.chave ?? "");
+  if (item && forma?.closest("[data-municipios-da-historia]")) pedirEscolhaDeMunicipio(extrairNomeDoEndereco(item.endereco));
+}
+
+/**
+ * Nomes, endereços e valores vêm do arquivo de dados do mapa, baixado uma vez.
+ * Até ele chegar, a busca não encontra nada e a dica simplesmente não aparece.
+ */
+function carregarItensDoMapa(): (chave: string) => ItemDoMapa | undefined {
+  let itemPorChave = new Map<string, ItemDoMapa>();
+  obterDadosDoMapa()
+    .then((dados) => {
+      itemPorChave = new Map(dados.camadas.municipios.itens.map((item) => [item.chave, item]));
+    })
+    .catch((erro: unknown) => console.error("Sem dados para a dica do mapa da história.", erro));
+  return (chave) => itemPorChave.get(chave);
+}
+
+/** Posição do ano que o mapa mostra agora; o ano está escrito no destaque ao lado do mapa. */
+function lerPosicaoDoAnoMostrado(numeroDoAno: HTMLElement | null, anos: string[]): number {
+  return Math.max(0, anos.indexOf(numeroDoAno?.textContent ?? ""));
 }
 
 /** "/municipio/toledo/" vira "toledo": é o que vai no endereço da página inicial. */

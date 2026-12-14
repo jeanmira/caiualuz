@@ -38,19 +38,15 @@ export async function ligarEscolhaDoMunicipio(opcoes: OpcoesDaEscolha): Promise<
     nome: item.nome,
     endereco: extrairNomeDoEndereco(item.endereco),
   }));
-  let chave: string | null = null;
+  let chave: string | undefined;
 
   async function escolher(endereco: string | null, { guardarNoEndereco, rolar }: { guardarNoEndereco: boolean; rolar: boolean }) {
-    const municipio = municipios.find((candidato) => candidato.endereco === endereco) ?? null;
-    if (municipio) {
-      const resposta = await fetch(`${raizDaHistoria.dataset.enderecoDosMunicipios ?? "/municipio/"}${municipio.endereco}/historia.json`);
-      if (!resposta.ok) throw new Error(`Falha ao baixar a história de ${municipio.nome}.`);
-      preencherPassosDoMunicipio(raizDaHistoria, (await resposta.json()) as HistoriaDoMunicipio);
-    }
-    chave = municipio?.chave ?? null;
-    for (const passo of raizDaHistoria.querySelectorAll<HTMLElement>(".passo-do-municipio")) passo.hidden = !municipio;
-    if (guardarNoEndereco) atualizarEndereco(municipio?.endereco ?? null);
-    aoMudar(rolar && municipio !== null);
+    const municipio = municipios.find((candidato) => candidato.endereco === endereco);
+    if (municipio) preencherPassosDoMunicipio(raizDaHistoria, await baixarHistoria(raizDaHistoria, municipio));
+    chave = municipio?.chave;
+    mostrarPassosDoMunicipio(raizDaHistoria, municipio !== undefined);
+    if (guardarNoEndereco) atualizarEndereco(municipio?.endereco);
+    aoMudar(rolar && municipio !== undefined);
   }
 
   function escolherComAviso(endereco: string | null, guardar: boolean, rolar: boolean): void {
@@ -70,7 +66,18 @@ export async function ligarEscolhaDoMunicipio(opcoes: OpcoesDaEscolha): Promise<
   window.addEventListener("popstate", () => escolherComAviso(lerEnderecoDaPagina(), false, false));
   const enderecoInicial = lerEnderecoDaPagina();
   if (enderecoInicial) escolherComAviso(enderecoInicial, false, false);
-  return { chaveEscolhida: () => chave };
+  return { chaveEscolhida: () => chave ?? null };
+}
+
+async function baixarHistoria(raizDaHistoria: HTMLElement, municipio: MunicipioParaEscolha): Promise<HistoriaDoMunicipio> {
+  const enderecoDosMunicipios = raizDaHistoria.dataset.enderecoDosMunicipios ?? "/municipio/";
+  const resposta = await fetch(`${enderecoDosMunicipios}${municipio.endereco}/historia.json`);
+  if (!resposta.ok) throw new Error(`Falha ao baixar a história de ${municipio.nome}.`);
+  return (await resposta.json()) as HistoriaDoMunicipio;
+}
+
+function mostrarPassosDoMunicipio(raizDaHistoria: HTMLElement, visiveis: boolean): void {
+  for (const passo of raizDaHistoria.querySelectorAll<HTMLElement>(".passo-do-municipio")) passo.hidden = !visiveis;
 }
 
 function ligarFormulario(
@@ -110,9 +117,9 @@ function lerEnderecoDaPagina(): string | null {
   return new URLSearchParams(window.location.search).get(PARAMETRO_DO_ENDERECO);
 }
 
-function atualizarEndereco(endereco: string | null): void {
+function atualizarEndereco(endereco: string | undefined): void {
   const url = new URL(window.location.href);
   if (endereco) url.searchParams.set(PARAMETRO_DO_ENDERECO, endereco);
   else url.searchParams.delete(PARAMETRO_DO_ENDERECO);
-  window.history.pushState({ municipio: endereco }, "", url);
+  window.history.pushState({ municipio: endereco ?? null }, "", url);
 }
