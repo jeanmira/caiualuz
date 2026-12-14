@@ -91,7 +91,9 @@ export function desenharMalhaDosConjuntos(
 }
 
 function extrairContornos(malha: Topology, fracaoMantida: number): FeatureCollection<Contorno> {
-  const malhaComPesos = presimplify(malha);
+  // Os tipos do topojson-simplify esperam propriedades não nulas; as do GeoJSON
+  // podem ser nulas. A malha é a mesma, só o tipo declarado difere.
+  const malhaComPesos = presimplify(malha as unknown as Parameters<typeof presimplify>[0]);
   const malhaComMenosPontos = simplify(malhaComPesos, quantile(malhaComPesos, fracaoMantida));
   const malhaSimplificada = filter(
     malhaComMenosPontos,

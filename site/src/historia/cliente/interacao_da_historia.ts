@@ -22,8 +22,10 @@ interface ElementosDaInteracao {
 }
 
 export function ligarInteracaoDaHistoria(raiz: HTMLElement, anos: string[]): () => void {
-  const elementos = buscarElementos(raiz);
-  if (!elementos) return () => {};
+  const elementosEncontrados = buscarElementos(raiz);
+  if (!elementosEncontrados) return () => {};
+  // Constante com tipo não nulo: as funções declaradas abaixo não herdam o estreitamento do if.
+  const elementos: ElementosDaInteracao = elementosEncontrados;
   elementos.convite.hidden = false;
   const numeroDoAno = raiz.querySelector<HTMLElement>("[data-numero-do-ano]");
   // Nomes, endereços e valores vêm do arquivo de dados do mapa, baixado uma vez.
@@ -81,8 +83,8 @@ export function ligarInteracaoDaHistoria(raiz: HTMLElement, anos: string[]): () 
 }
 
 /** "/municipio/toledo/" vira "toledo": é o que vai no endereço da página inicial. */
-export function extrairNomeDoEndereco(endereco: string): string {
-  return endereco.split("/").filter(Boolean).at(-1) ?? "";
+export function extrairNomeDoEndereco(endereco: string | null): string {
+  return (endereco ?? "").split("/").filter(Boolean).at(-1) ?? "";
 }
 
 function escreverDica(dica: HTMLElement, nome: string, valor: string): void {

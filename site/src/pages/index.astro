@@ -158,7 +158,7 @@ import { AVISO_DO_ANO_PARCIAL, ehAnoDoFormatoNovo } from "../dados/anos_parciais
   <p>
     Número de conjuntos elétricos que atendem o Paraná em que o DEC apurado no ano ficou acima do
     limite daquele ano, somando as distribuidoras do recorte. Em {ranking.ano_de_referencia}, o último
-    ano completo, eram {ranking.conjuntos.filter((conjunto) => conjunto.razao_de_dec > 1).length} dos{" "}
+    ano completo, eram {ranking.conjuntos.filter((conjunto) => (conjunto.razao_de_dec ?? 0) > 1).length} dos{" "}
     {ranking.conjuntos.length} conjuntos.
   </p>
   <figure>

@@ -66,7 +66,6 @@ export interface InterrupcoesDeUmAno {
 export type TipoDeDia = "clima_severo" | "tempo_bom" | "sem_dado_meteorologico";
 
 export interface ResumoDeUmTipoDeDia {
-  ano?: number;
   tipo_de_dia: TipoDeDia;
   dias: number;
   interrupcoes: number;
@@ -75,6 +74,11 @@ export interface ResumoDeUmTipoDeDia {
   unidades_consumidoras_atingidas: number;
   unidades_consumidoras_atingidas_por_dia: number | null;
   mediana_de_restabelecimento_em_minutos: number | null;
+}
+
+/** O mesmo resumo, separado por ano. */
+export interface ResumoDeUmTipoDeDiaNoAno extends ResumoDeUmTipoDeDia {
+  ano: number;
 }
 
 export interface DiaEmDestaque {
@@ -138,7 +142,7 @@ export interface DadosDoMunicipio {
   clima: {
     periodo: { inicio: string; fim: string };
     resumo: ResumoDeUmTipoDeDia[];
-    resumo_por_ano: ResumoDeUmTipoDeDia[];
+    resumo_por_ano: ResumoDeUmTipoDeDiaNoAno[];
     dias_com_mais_interrupcoes: DiaEmDestaque[];
     /** Dias que ficariam sem dado se só a estação mais próxima fosse usada. */
     dias_sem_dado_so_com_a_estacao_mais_proxima: number;

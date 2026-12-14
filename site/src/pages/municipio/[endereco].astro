@@ -42,7 +42,7 @@ interface Props {
 const ULTIMO_DIA_DO_ANO = "12-31";
 
 const { dados } = Astro.props;
-const { municipio, conjuntos, interrupcoes, clima } = dados;
+const { municipio, conjuntos, interrupcoes } = dados;
 const dadosDasDistribuidoras = carregarDadosDasDistribuidoras();
 // A série usa os conjuntos de hoje; os criados depois de 2020 faltam nos anos anteriores.
 const avisoDosConjuntosNovos = montarAvisoDosConjuntosNovos(conjuntos, carregarMetadados().primeiro_ano);

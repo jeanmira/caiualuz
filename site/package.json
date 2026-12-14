@@ -12,7 +12,8 @@
     "test:firefox": "NAVEGADOR=firefox node --test tests/navegador.test.ts",
     "test:janela": "JANELA_VISIVEL=1 node --test --test-concurrency=1 tests/navegador.test.ts",
     "cores": "node scripts/relatorio_de_cores.ts",
-    "demonstracao": "node scripts/gravar-demonstracao/index.mjs"
+    "demonstracao": "node scripts/gravar-demonstracao/index.mjs",
+    "tipos": "astro check"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",
@@ -37,6 +38,7 @@
     "css-what": "^8.1.0"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@types/d3-geo": "^3.1.1",
     "@types/d3-interpolate": "^3.0.4",
     "@types/d3-scale": "^4.0.9",
@@ -49,6 +51,7 @@
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-server": "^3.0.4",
     "@types/topojson-simplify": "^3.0.3",
-    "playwright": "^1.66.0"
+    "playwright": "^1.66.0",
+    "typescript": "^6.0.3"
   }
 }
