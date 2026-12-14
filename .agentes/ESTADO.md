@@ -12,6 +12,18 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
+## 14/12/2026 04h20 — ciclo 9, tarefa 7 (parte 1)
+
+- Python: ruff com C901 (máximo 8), PLR0912 e PLR0915; teste de funções de
+  até 40 linhas. Decisão: ruff no lugar do radon/xenon (mesma medida, sem
+  dependência nova). Refatoradas padronizar_autos_de_infracao (50 linhas) e
+  _montar_metadados (47); dados reprocessados idênticos.
+- axe-core em 7 páginas nos dois temas e com o painel aberto: achou um
+  problema real (tabela com rolagem horizontal sem foco pelo teclado na
+  página inicial). Corrigido com o componente RolagemHorizontal em todas as
+  8 tabelas largas.
+- Falta (próximo ciclo): complexidade no TypeScript e duplicação.
+
 ## 14/12/2026 03h50 — ciclo 8, tarefa 6 (segurança)
 
 - Pipeline: downloads só de dadosabertos.aneel.gov.br, portal.inmet.gov.br,
