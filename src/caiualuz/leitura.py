@@ -27,6 +27,7 @@ from caiualuz.limpeza.municipios import (
 from caiualuz.limpeza.penalidades import padronizar_autos_de_infracao
 from caiualuz.metricas.indicadores_anuais import (
     calcular_indicadores_anuais,
+    encontrar_fim_de_cada_conjunto,
     encontrar_inicio_de_cada_conjunto,
 )
 
@@ -56,6 +57,10 @@ class TabelasDasDistribuidoras:
     nome_por_municipio: dict[str, str]
     # Primeiro dia do primeiro mês com DEC publicado: a criação do conjunto.
     inicio_de_cada_conjunto: dict[int, date]
+    # Último dia do último mês com DEC publicado: depois disso o conjunto não existe.
+    fim_de_cada_conjunto: dict[int, date]
+    # Ligação oficial da ANEEL: códigos IBGE dos municípios de cada conjunto.
+    codigos_ibge_por_conjunto: dict[int, frozenset[str]]
     data_dos_indicadores: date
     data_da_ligacao_com_municipios: str | None
     data_dos_autos_de_infracao: str | None
@@ -93,14 +98,10 @@ def ler_tabelas_das_distribuidoras(
         ligacao, configuracao.abrangencia.sigla_da_unidade_federativa
     )
 
-    indicadores = _ler_e_juntar_indicadores(
-        pasta_da_aneel, PADRAO_DOS_ARQUIVOS_DE_INDICADORES, cnpj, configuracao.primeiro_ano
+    indicadores, compensacoes = (
+        _ler_do_estado(pasta_da_aneel, padrao, configuracao, conjuntos_do_estado)
+        for padrao in (PADRAO_DOS_ARQUIVOS_DE_INDICADORES, PADRAO_DOS_ARQUIVOS_DE_COMPENSACOES)
     )
-    indicadores = indicadores[indicadores["codigo_do_conjunto"].isin(conjuntos_do_estado)]
-    compensacoes = _ler_e_juntar_indicadores(
-        pasta_da_aneel, PADRAO_DOS_ARQUIVOS_DE_COMPENSACOES, cnpj, configuracao.primeiro_ano
-    )
-    compensacoes = compensacoes[compensacoes["codigo_do_conjunto"].isin(conjuntos_do_estado)]
     limites = padronizar_limites(ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_LIMITES), cnpj)
     autos_brutos = ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_AUTOS_DE_INFRACAO)
     arquivo_de_populacao = pasta_bruta / "ibge" / ARQUIVO_DE_POPULACAO
@@ -119,6 +120,8 @@ def ler_tabelas_das_distribuidoras(
         ),
         populacao_por_municipio=ler_populacao_dos_municipios(arquivo_de_populacao),
         inicio_de_cada_conjunto=encontrar_inicio_de_cada_conjunto(indicadores),
+        fim_de_cada_conjunto=encontrar_fim_de_cada_conjunto(indicadores),
+        codigos_ibge_por_conjunto=_agrupar_codigos_ibge_por_conjunto(ligacao),
         nome_por_municipio=ler_nomes_dos_municipios(arquivo_de_populacao),
         data_dos_indicadores=indicadores["data_de_geracao"].max(),
         data_da_ligacao_com_municipios=_ler_data_de_geracao_do_csv(ligacao_bruta),
@@ -204,6 +207,19 @@ def _ler_clima_de_uma_estacao(arquivos_da_estacao: list[Path]) -> ClimaDeUmaEsta
     )
 
 
+def _ler_do_estado(
+    pasta_da_aneel: Path,
+    padrao_dos_arquivos: str,
+    configuracao: Configuracao,
+    conjuntos_do_estado: frozenset[int],
+) -> pd.DataFrame:
+    """Indicadores ou compensações das distribuidoras, só dos conjuntos do estado."""
+    tabela = _ler_e_juntar_indicadores(
+        pasta_da_aneel, padrao_dos_arquivos, configuracao.cnpjs_numericos, configuracao.primeiro_ano
+    )
+    return tabela[tabela["codigo_do_conjunto"].isin(conjuntos_do_estado)]
+
+
 def _ler_data_de_geracao_do_csv(tabela_bruta: pd.DataFrame) -> str | None:
     """Data (``AAAA-MM-DD``) em que a ANEEL gerou o arquivo, ou ``None`` se ele não informa."""
     if COLUNA_DA_DATA_DE_GERACAO not in tabela_bruta.columns or tabela_bruta.empty:
@@ -231,6 +247,13 @@ def _listar_arquivos(pasta: Path, padrao_dos_arquivos: str) -> list[Path]:
             "Execute antes o download: python -m caiualuz baixar"
         )
     return arquivos
+
+
+def _agrupar_codigos_ibge_por_conjunto(ligacao: pd.DataFrame) -> dict[int, frozenset[str]]:
+    return {
+        int(codigo): frozenset(grupo["codigo_ibge_do_municipio"].astype(str))
+        for codigo, grupo in ligacao.groupby("codigo_do_conjunto")
+    }
 
 
 def _agrupar_municipios_por_conjunto(ligacao: pd.DataFrame) -> dict[int, list[str]]:

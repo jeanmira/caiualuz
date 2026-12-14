@@ -269,6 +269,22 @@ def test_estado_soma_as_interrupcoes_registradas_de_cada_ano(pasta_processada: P
     }
 
 
+def test_mapa_conta_por_ano_as_interrupcoes_que_nao_estao_em_nenhuma_pagina(
+    pasta_processada: Path,
+) -> None:
+    distribuidoras = ler_json_estrito(pasta_processada / "distribuidoras.json")
+    mapa = ler_json_estrito(pasta_processada / "mapa.json")
+
+    total_do_estado = {
+        linha["ano"]: linha["quantidade"] for linha in distribuidoras["interrupcoes_por_ano"]
+    }
+    fora = {linha["ano"]: linha for linha in mapa["interrupcoes_fora_das_paginas_por_ano"]}
+    # O total de cada ano é o mesmo do estado; na amostra, o único conjunto tem página.
+    assert {ano: linha["interrupcoes"] for ano, linha in fora.items()} == total_do_estado
+    assert all(linha["fora_das_paginas"] == 0 for linha in fora.values())
+    assert all(linha["percentual_fora_das_paginas"] == 0 for linha in fora.values())
+
+
 @pytest.mark.integration
 def test_conjunto_que_so_atende_outro_estado_fica_fora(
     tmp_path: Path, configuracao: Configuracao

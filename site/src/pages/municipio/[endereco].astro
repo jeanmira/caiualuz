@@ -43,10 +43,15 @@ interface Props {
 const ULTIMO_DIA_DO_ANO = "12-31";
 
 const { dados } = Astro.props;
-const { municipio, conjuntos, interrupcoes } = dados;
+const { municipio, conjuntos, conjuntos_antecessores, interrupcoes } = dados;
 const dadosDasDistribuidoras = carregarDadosDasDistribuidoras();
-// A série usa os conjuntos de hoje; os criados depois de 2020 faltam nos anos anteriores.
-const avisoDosConjuntosNovos = montarAvisoDosConjuntosNovos(conjuntos, carregarMetadados().primeiro_ano);
+// A série usa os conjuntos de hoje; antes dos criados depois de 2020 valem os
+// antecessores que a ANEEL liga ao município, e o aviso diz isso.
+const avisoDosConjuntosNovos = montarAvisoDosConjuntosNovos(
+  conjuntos,
+  carregarMetadados().primeiro_ano,
+  conjuntos_antecessores,
+);
 // Só os meses que faltam das distribuidoras que atendem este município.
 const avisoDosMesesSemDados = montarAvisoDosMesesSemDados(
   dadosDasDistribuidoras.meses_sem_interrupcoes_no_arquivo,

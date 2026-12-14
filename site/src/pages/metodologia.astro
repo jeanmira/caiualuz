@@ -1,6 +1,7 @@
 ---
 /** Metodologia, fontes com endereços oficiais e limitações conhecidas. */
 import FonteDosDados from "../components/FonteDosDados.astro";
+import RolagemHorizontal from "../components/RolagemHorizontal.astro";
 import { AVISO_DO_PERIODO_DO_CLIMA } from "../dados/anos_parciais";
 import TabelaDeSensibilidade from "../components/TabelaDeSensibilidade.astro";
 import { carregarClimaDoEstado, carregarMapa, carregarMetadados } from "../dados/carregar";
@@ -164,6 +165,46 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     municípios vizinhos. Por isso municípios que dividem os mesmos conjuntos aparecem com valores
     iguais no mapa, e o mapa por município é uma aproximação.
   </p>
+  <p>
+    Em janeiro de 2022 a distribuidora redividiu parte da rede: conjuntos antigos deixaram de ter
+    dados publicados e conjuntos novos começaram. Quando todos os conjuntos de um município são
+    desses novos, os anos anteriores vêm dos conjuntos antigos que a ligação oficial da ANEEL entre
+    conjunto e município associa a ele e que terminaram antes da criação dos novos. A página avisa
+    quais são. Na análise de clima do estado, cada conjunto antigo usa o clima do município mais
+    populoso entre os que a ANEEL liga a ele, e só conta os dias em que existiu.
+  </p>
+  <p>
+    As interrupções de conjuntos que não são principais de nenhum município (em nenhum deles
+    alcançam {formatarPercentual(escolhaDeConjuntos.parcela_minima_das_interrupcoes)} das
+    interrupções) nem antecessores de um conjunto principal entram nos totais do estado, mas não na
+    página de nenhum município:
+  </p>
+  <RolagemHorizontal rotulo="Interrupções fora das páginas de município, por ano">
+    <table>
+      <caption>Interrupções de 3 minutos ou mais fora das páginas de município</caption>
+      <thead>
+        <tr>
+          <th scope="col">Ano</th>
+          <th scope="col">Interrupções no estado</th>
+          <th scope="col">Fora das páginas</th>
+          <th scope="col">Parcela</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          mapa.interrupcoes_fora_das_paginas_por_ano.map((linha) => (
+            <tr>
+              <th scope="row">{linha.ano}</th>
+              <td>{formatarInteiro(linha.interrupcoes)}</td>
+              <td>{formatarInteiro(linha.fora_das_paginas)}</td>
+              <td>{formatarNumero(linha.percentual_fora_das_paginas, 1)}%</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </RolagemHorizontal>
+  <FonteDosDados fontes={[FONTES.interrupcoes]} />
 
   <h2>O mapa</h2>
   <ul>
@@ -434,8 +475,9 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
       consumidora teve em média.
     </li>
     <li>
-      A página de cada município usa os conjuntos de hoje. Conjuntos criados depois de 2020 faltam
-      nos anos anteriores, e a página avisa quando isso acontece.
+      A página de cada município usa os conjuntos de hoje e, antes da criação deles, os conjuntos
+      antigos que a ANEEL liga ao município. Cada conjunto antigo entra inteiro, como os atuais, e
+      a página avisa quais são.
     </li>
   </ul>
 </Pagina>

@@ -18,6 +18,7 @@ from caiualuz.metricas.clima import listar_dias_com_mais_interrupcoes, resumir_p
 from caiualuz.metricas.compensacoes import somar_compensacoes_por_ano
 from caiualuz.metricas.indicadores_anuais import (
     calcular_indicadores_anuais,
+    encontrar_fim_de_cada_conjunto,
     encontrar_inicio_de_cada_conjunto,
 )
 from caiualuz.metricas.interrupcoes import (
@@ -446,3 +447,18 @@ def test_inicio_do_conjunto_e_o_primeiro_mes_com_dec_publicado() -> None:
 
     # O FEC de fevereiro de 2022 não conta: o início é o primeiro mês com DEC.
     assert inicios == {10: date(2020, 1, 1), 20: date(2022, 3, 1)}
+
+
+def test_fim_do_conjunto_e_o_ultimo_dia_do_ultimo_mes_com_dec_publicado() -> None:
+    mensais = pd.DataFrame(
+        {
+            "codigo_do_conjunto": [10, 10, 10],
+            "indicador": ["DEC", "DEC", "FEC"],
+            "ano": [2020, 2021, 2022],
+            "mes": [5, 12, 1],
+            "valor": [1.0, 0.5, 0.2],
+        }
+    )
+
+    # O FEC de janeiro de 2022 não conta: o fim é o último mês com DEC.
+    assert encontrar_fim_de_cada_conjunto(mensais) == {10: date(2021, 12, 31)}

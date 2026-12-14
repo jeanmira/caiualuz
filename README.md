@@ -182,8 +182,14 @@ Para rodar o pipeline e conferir os números na sua máquina, veja o [guia de de
 - O arquivo de 2026 mudou de formato: um mesmo evento pode aparecer uma vez por
   município atingido. Por isso 2026 fica fora das comparações entre anos.
 - A página de cada município usa os conjuntos de hoje. Em 66 municípios há
-  conjuntos que só aparecem nos dados a partir de 2021, 2022 ou 2023; nos anos
-  anteriores os números não os incluem, e a página avisa.
+  conjuntos que só aparecem nos dados a partir de 2021, 2022 ou 2023. Em 39
+  deles, todos os conjuntos são novos; os anos anteriores vêm dos conjuntos
+  extintos que a ligação oficial da ANEEL associa ao município, e a página
+  avisa quais são. Nos demais, os anos anteriores não incluem os conjuntos
+  novos.
+- As interrupções de conjuntos que não são principais nem antecessores de
+  nenhum município entram nos totais do estado, mas em nenhuma página: 6,5% em
+  2020, 6,1% em 2021 e cerca de 2% de 2022 em diante (tabela na metodologia).
 - Alguns registros de interrupção têm duração de semanas ou meses e são
   mantidos como publicados.
 - O INMET não declara uma licença para os dados históricos e informa que o uso e

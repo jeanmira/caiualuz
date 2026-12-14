@@ -56,6 +56,13 @@ export interface ConjuntoDoMunicipio {
   compensacoes_por_ano: CompensacoesDeUmAno[];
 }
 
+/** Conjunto extinto: mesma série, sem parcela (o arquivo de 2026 já não o traz) e com o fim. */
+export interface ConjuntoAntecessorDoMunicipio
+  extends Omit<ConjuntoDoMunicipio, "parcela_das_interrupcoes"> {
+  /** Último dia com DEC publicado, no formato AAAA-MM-DD. */
+  ultimo_dia_com_dados: string;
+}
+
 export interface InterrupcoesDeUmAno {
   ano: number;
   quantidade: number;
@@ -138,6 +145,8 @@ export interface DadosDoMunicipio {
   estacoes_meteorologicas: EstacaoDoMunicipio[];
   indicadores_do_mapa: IndicadoresDoMapaEmUmAno[];
   conjuntos: ConjuntoDoMunicipio[];
+  /** Conjuntos extintos que contam os anos anteriores à criação dos atuais. */
+  conjuntos_antecessores: ConjuntoAntecessorDoMunicipio[];
   interrupcoes: {
     por_ano: InterrupcoesDeUmAno[];
     por_faixa_de_duracao: { ano: number; faixa: string; quantidade: number }[];
@@ -230,6 +239,13 @@ export interface Mapa {
   /** Municípios do estado sem interrupções registradas pelas distribuidoras analisadas. */
   municipios_sem_dados: { codigo_ibge: string; nome: string }[];
   conjuntos: ConjuntoDoMapa[];
+  /** Interrupções do estado que não estão na página de nenhum município, por ano. */
+  interrupcoes_fora_das_paginas_por_ano: {
+    ano: number;
+    interrupcoes: number;
+    fora_das_paginas: number;
+    percentual_fora_das_paginas: number;
+  }[];
 }
 
 export interface EstacaoDoEstado {

@@ -5,7 +5,7 @@ FEC é a frequência equivalente (número de interrupções). A ANEEL publica os
 dois por mês; o valor do ano é a soma dos meses.
 """
 
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 
@@ -125,9 +125,27 @@ def encontrar_inicio_de_cada_conjunto(indicadores: pd.DataFrame) -> dict[int, da
     antes disso poria na conta dias em que o conjunto não existia, sem nenhuma
     interrupção registrada, e baixaria as interrupções por dia.
     """
-    dec = indicadores[indicadores["indicador"] == "DEC"]
-    primeiro_mes = dec.sort_values(["ano", "mes"]).drop_duplicates("codigo_do_conjunto")
     return {
-        int(linha.codigo_do_conjunto): date(int(linha.ano), int(linha.mes), 1)
-        for linha in primeiro_mes.itertuples()
+        codigo: date(ano, mes, 1)
+        for codigo, (ano, mes) in _meses_extremos_com_dec(indicadores, primeiro=True).items()
+    }
+
+
+def encontrar_fim_de_cada_conjunto(indicadores: pd.DataFrame) -> dict[int, date]:
+    """Último dia do último mês com DEC publicado: depois disso o conjunto deixou de existir."""
+    fins = {}
+    for codigo, (ano, mes) in _meses_extremos_com_dec(indicadores, primeiro=False).items():
+        primeiro_dia_do_mes_seguinte = date(ano + mes // 12, mes % 12 + 1, 1)
+        fins[codigo] = primeiro_dia_do_mes_seguinte - timedelta(days=1)
+    return fins
+
+
+def _meses_extremos_com_dec(
+    indicadores: pd.DataFrame, primeiro: bool
+) -> dict[int, tuple[int, int]]:
+    dec = indicadores[indicadores["indicador"] == "DEC"].sort_values(["ano", "mes"])
+    extremos = dec.drop_duplicates("codigo_do_conjunto", keep="first" if primeiro else "last")
+    return {
+        int(linha.codigo_do_conjunto): (int(linha.ano), int(linha.mes))
+        for linha in extremos.itertuples()
     }

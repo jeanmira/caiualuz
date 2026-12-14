@@ -7,7 +7,7 @@ A leitura fica em ``caiualuz.leitura``, as regras de limpeza em
 
 import logging
 import shutil
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -23,6 +23,7 @@ from caiualuz.juncao.classificacao_do_dia import (
     COLUNA_DA_ESTACAO,
     SEM_DADO_METEOROLOGICO,
 )
+from caiualuz.juncao.conjuntos_antecessores import encontrar_conjuntos_antecessores
 from caiualuz.juncao.conjuntos_principais import (
     calcular_parcela_de_cada_conjunto,
     escolher_municipio_sede_de_cada_conjunto,
@@ -152,6 +153,42 @@ def processar(
     return arquivos_gravados
 
 
+def _descobrir_municipios(
+    configuracao: Configuracao,
+    pasta_bruta: Path,
+    tabelas: TabelasDasDistribuidoras,
+    parcelas_por_conjunto: pd.DataFrame,
+    clima_por_estacao: dict[str, ClimaDeUmaEstacao],
+) -> tuple[MunicipioAtendido, ...]:
+    municipios = descobrir_municipios_atendidos(
+        configuracao,
+        parcelas_por_conjunto,
+        tabelas.nome_por_municipio,
+        ler_centros_dos_municipios(pasta_bruta / "ibge" / ARQUIVO_DA_MALHA_DOS_MUNICIPIOS),
+        tuple(clima.estacao for clima in clima_por_estacao.values()),
+    )
+    return _ligar_antecessores(municipios, tabelas)
+
+
+def _ligar_antecessores(
+    municipios: tuple[MunicipioAtendido, ...], tabelas: TabelasDasDistribuidoras
+) -> tuple[MunicipioAtendido, ...]:
+    """Acrescenta a cada município os conjuntos extintos que o atendiam antes dos atuais."""
+    return tuple(
+        replace(
+            municipio,
+            conjuntos_antecessores=encontrar_conjuntos_antecessores(
+                municipio.codigo_ibge,
+                municipio.codigos_dos_conjuntos,
+                tabelas.codigos_ibge_por_conjunto,
+                tabelas.inicio_de_cada_conjunto,
+                tabelas.fim_de_cada_conjunto,
+            ),
+        )
+        for municipio in municipios
+    )
+
+
 def _manter_estacoes_usadas(
     clima_por_estacao: dict[str, ClimaDeUmaEstacao], municipios: tuple[MunicipioAtendido, ...]
 ) -> dict[str, ClimaDeUmaEstacao]:
@@ -179,12 +216,8 @@ def _ler_dados_de_entrada(configuracao: Configuracao, pasta_bruta: Path) -> Dado
             "Nenhum arquivo de interrupções informa o município (isso começa em 2026); "
             "sem eles não é possível ligar municípios a conjuntos elétricos."
         )
-    municipios = descobrir_municipios_atendidos(
-        configuracao,
-        parcelas_por_conjunto,
-        tabelas.nome_por_municipio,
-        ler_centros_dos_municipios(pasta_bruta / "ibge" / ARQUIVO_DA_MALHA_DOS_MUNICIPIOS),
-        tuple(clima.estacao for clima in clima_por_estacao.values()),
+    municipios = _descobrir_municipios(
+        configuracao, pasta_bruta, tabelas, parcelas_por_conjunto, clima_por_estacao
     )
     clima_por_estacao = _manter_estacoes_usadas(clima_por_estacao, municipios)
     # O período vai do primeiro dia do primeiro ano configurado até o dia da
@@ -289,14 +322,14 @@ def _selecionar_interrupcoes_dos_conjuntos(
 def _montar_pagina_do_municipio(
     dados: DadosDeEntrada, municipio: MunicipioAtendido
 ) -> dict[str, Any]:
-    interrupcoes = _selecionar_interrupcoes_dos_conjuntos(dados, municipio.codigos_dos_conjuntos)
-    inicio = _inicio_da_exposicao(dados, municipio.codigos_dos_conjuntos)
+    interrupcoes = _selecionar_interrupcoes_dos_conjuntos(dados, municipio.codigos_com_antecessores)
+    inicio = _inicio_da_exposicao(dados, municipio.codigos_com_antecessores)
     dias = _dias_desde(dados.clima.classificar(municipio.codigos_das_estacoes), inicio)
     interrupcoes_por_ano = resumir_interrupcoes_por_ano(interrupcoes)
     clima = _montar_resumo_do_clima(dados, municipio, interrupcoes, dias)
     indicadores_do_mapa = calcular_indicadores_do_mapa(
         interrupcoes_por_ano,
-        _somar_consumidores_por_ano(dados.tabelas, municipio.codigos_dos_conjuntos),
+        _somar_consumidores_por_ano(dados.tabelas, municipio.codigos_com_antecessores),
         pd.DataFrame(clima["resumo_por_ano"]),
     )
     return {
@@ -309,6 +342,7 @@ def _montar_pagina_do_municipio(
         },
         "estacoes_meteorologicas": _montar_estacoes_do_municipio(municipio, dias),
         "conjuntos": _montar_conjuntos_do_municipio(municipio, dados.tabelas),
+        "conjuntos_antecessores": _montar_conjuntos_antecessores(municipio, dados.tabelas),
         "interrupcoes": {
             "por_ano": converter_tabela_em_registros(interrupcoes_por_ano),
             "por_faixa_de_duracao": converter_tabela_em_registros(
@@ -354,34 +388,44 @@ def _montar_conjuntos_do_municipio(
     """Série anual e compensações de cada conjunto principal que tem indicadores."""
     conjuntos = []
     for conjunto in municipio.conjuntos_principais:
-        codigo_do_conjunto = conjunto.codigo_do_conjunto
-        serie_anual = tabelas.indicadores_anuais[
-            tabelas.indicadores_anuais["codigo_do_conjunto"] == codigo_do_conjunto
-        ]
-        if serie_anual.empty:
-            registro.warning("Conjunto %d sem indicadores publicados.", codigo_do_conjunto)
-            continue
-        compensacoes_do_conjunto = tabelas.compensacoes[
-            tabelas.compensacoes["codigo_do_conjunto"] == codigo_do_conjunto
-        ]
-        conjuntos.append(
-            {
-                "codigo_do_conjunto": codigo_do_conjunto,
-                "nome_do_conjunto": serie_anual["nome_do_conjunto"].iloc[-1],
-                "sigla_da_distribuidora": tabelas.sigla_da_distribuidora_por_conjunto[
-                    codigo_do_conjunto
-                ],
-                "parcela_das_interrupcoes": round(conjunto.parcela_das_interrupcoes, 4),
-                "municipios_atendidos": tabelas.municipios_por_conjunto.get(codigo_do_conjunto, []),
-                "indicadores_por_ano": converter_tabela_em_registros(
-                    serie_anual[COLUNAS_DA_SERIE_ANUAL]
-                ),
-                "compensacoes_por_ano": converter_tabela_em_registros(
-                    somar_compensacoes_por_ano(compensacoes_do_conjunto)
-                ),
-            }
-        )
+        descricao = _descrever_conjunto(conjunto.codigo_do_conjunto, tabelas)
+        if descricao is not None:
+            parcela = round(conjunto.parcela_das_interrupcoes, 4)
+            conjuntos.append({**descricao, "parcela_das_interrupcoes": parcela})
     return conjuntos
+
+
+def _montar_conjuntos_antecessores(
+    municipio: MunicipioAtendido, tabelas: TabelasDasDistribuidoras
+) -> list[dict[str, Any]]:
+    """Conjuntos extintos que contam o período anterior aos principais, com o último mês."""
+    antecessores = []
+    for codigo in municipio.conjuntos_antecessores:
+        descricao = _descrever_conjunto(codigo, tabelas)
+        if descricao is not None:
+            fim = tabelas.fim_de_cada_conjunto[codigo]
+            antecessores.append({**descricao, "ultimo_dia_com_dados": fim.isoformat()})
+    return antecessores
+
+
+def _descrever_conjunto(codigo: int, tabelas: TabelasDasDistribuidoras) -> dict[str, Any] | None:
+    serie_anual = tabelas.indicadores_anuais[
+        tabelas.indicadores_anuais["codigo_do_conjunto"] == codigo
+    ]
+    if serie_anual.empty:
+        registro.warning("Conjunto %d sem indicadores publicados.", codigo)
+        return None
+    compensacoes = tabelas.compensacoes[tabelas.compensacoes["codigo_do_conjunto"] == codigo]
+    return {
+        "codigo_do_conjunto": codigo,
+        "nome_do_conjunto": serie_anual["nome_do_conjunto"].iloc[-1],
+        "sigla_da_distribuidora": tabelas.sigla_da_distribuidora_por_conjunto[codigo],
+        "municipios_atendidos": tabelas.municipios_por_conjunto.get(codigo, []),
+        "indicadores_por_ano": converter_tabela_em_registros(serie_anual[COLUNAS_DA_SERIE_ANUAL]),
+        "compensacoes_por_ano": converter_tabela_em_registros(
+            somar_compensacoes_por_ano(compensacoes)
+        ),
+    }
 
 
 def _montar_resumo_do_clima(
@@ -399,7 +443,7 @@ def _montar_resumo_do_clima(
     ultimo_dia = _ultimo_dia_comparavel(dados)
     interrupcoes_comparaveis = _recortar_interrupcoes(interrupcoes, ultimo_dia)
     dias_comparaveis = _recortar_dias(dias, ultimo_dia)
-    inicio = _inicio_da_exposicao(dados, municipio.codigos_dos_conjuntos)
+    inicio = _inicio_da_exposicao(dados, municipio.codigos_com_antecessores)
     dias_sem_dado_so_com_a_mais_proxima = _contar_dias_sem_dado_so_com_a_mais_proxima(
         dados, municipio.codigos_das_estacoes, inicio, ultimo_dia
     )
@@ -501,6 +545,7 @@ def _montar_localidade(
     codigos_das_estacoes: tuple[str, ...],
     interrupcoes: pd.DataFrame,
     inicio: date,
+    fim: date | None = None,
 ) -> LocalidadeAnalisada:
     nao_programadas = interrupcoes[interrupcoes["entra_na_contagem"] & ~interrupcoes["programada"]]
     return LocalidadeAnalisada(
@@ -510,6 +555,7 @@ def _montar_localidade(
         ),
         interrupcoes_por_dia=nao_programadas.groupby(nao_programadas["inicio"].dt.date).size(),
         primeiro_dia=inicio,
+        ultimo_dia=fim,
     )
 
 
@@ -564,6 +610,33 @@ def _descrever_estacao(clima: ClimaDeUmaEstacao) -> dict[str, Any]:
     }
 
 
+def _escolher_sede_de_cada_conjunto(
+    dados: DadosDeEntrada, municipio_por_codigo: dict[str, MunicipioAtendido]
+) -> dict[int, str]:
+    """Município cujo clima vale para cada conjunto na análise do estado.
+
+    A sede é o município em que o conjunto teve mais interrupções no arquivo
+    de 2026, o primeiro a informar o município. Um conjunto extinto antes de
+    2026 não aparece nesse arquivo: a sede dele sai da ligação oficial da ANEEL
+    entre conjunto e município, e entre os municípios ligados vale o mais
+    populoso, onde está a maior parte das unidades consumidoras.
+    """
+    sede_por_conjunto = escolher_municipio_sede_de_cada_conjunto(
+        dados.parcelas_por_conjunto, municipios_aceitos=municipio_por_codigo.keys()
+    )
+    populacao = dados.tabelas.populacao_por_municipio
+    for codigo in sorted(set(dados.interrupcoes_por_conjunto) - set(sede_por_conjunto)):
+        ligados = sorted(dados.tabelas.codigos_ibge_por_conjunto.get(codigo, ()))
+        com_pagina = [ibge for ibge in ligados if ibge in municipio_por_codigo]
+        if com_pagina:
+            sede_por_conjunto[codigo] = max(com_pagina, key=lambda ibge: populacao.get(ibge, 0))
+        else:
+            registro.warning("Conjunto %d sem município com página: fora do estado.", codigo)
+    return {
+        codigo: ibge for codigo, ibge in sede_por_conjunto.items() if ibge in municipio_por_codigo
+    }
+
+
 def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
     """Análise de sensibilidade com todos os conjuntos elétricos e lista das estações.
 
@@ -572,28 +645,24 @@ def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
     atende mais de um.
     """
     municipio_por_codigo = {municipio.codigo_ibge: municipio for municipio in dados.municipios}
-    sede_por_conjunto = escolher_municipio_sede_de_cada_conjunto(
-        dados.parcelas_por_conjunto, municipios_aceitos=municipio_por_codigo.keys()
-    )
     ultimo_dia = _ultimo_dia_comparavel(dados)
     localidades = []
     dias_sem_dado_so_com_a_mais_proxima = 0
-    for codigo_do_conjunto, codigo_ibge in sorted(sede_por_conjunto.items()):
-        if codigo_ibge not in municipio_por_codigo:
-            registro.warning(
-                "Conjunto %d fora da análise do estado: o município %s não tem página.",
-                codigo_do_conjunto,
-                codigo_ibge,
-            )
-            continue
+    for codigo_do_conjunto, codigo_ibge in sorted(
+        _escolher_sede_de_cada_conjunto(dados, municipio_por_codigo).items()
+    ):
         estacoes = municipio_por_codigo[codigo_ibge].codigos_das_estacoes
         interrupcoes = _recortar_interrupcoes(
             _selecionar_interrupcoes_dos_conjuntos(dados, (codigo_do_conjunto,)), ultimo_dia
         )
         inicio = _inicio_da_exposicao(dados, (codigo_do_conjunto,))
-        localidades.append(_montar_localidade(dados, estacoes, interrupcoes, inicio))
+        # Um conjunto extinto para de contar no último mês com DEC publicado.
+        fim = min(
+            ultimo_dia, dados.tabelas.fim_de_cada_conjunto.get(codigo_do_conjunto, ultimo_dia)
+        )
+        localidades.append(_montar_localidade(dados, estacoes, interrupcoes, inicio, fim))
         dias_sem_dado_so_com_a_mais_proxima += _contar_dias_sem_dado_so_com_a_mais_proxima(
-            dados, estacoes, inicio, ultimo_dia
+            dados, estacoes, inicio, fim
         )
     return {
         "periodo": {"inicio": dados.clima.primeiro_dia.isoformat(), "fim": ultimo_dia.isoformat()},
@@ -619,6 +688,7 @@ def _montar_mapa(dados: DadosDeEntrada, paginas: list[dict[str, Any]]) -> dict[s
         "ultimo_dia_com_interrupcoes": ultimo_dia.isoformat(),
         "conjuntos": _montar_conjuntos_do_mapa(dados.tabelas),
         "municipios_sem_dados": _listar_municipios_sem_dados(dados),
+        "interrupcoes_fora_das_paginas_por_ano": _contar_interrupcoes_fora_das_paginas(dados),
         "municipios": [
             {
                 "codigo_ibge": pagina["municipio"]["codigo_ibge"],
@@ -634,6 +704,32 @@ def _montar_mapa(dados: DadosDeEntrada, paginas: list[dict[str, Any]]) -> dict[s
             for pagina in paginas
         ],
     }
+
+
+def _contar_interrupcoes_fora_das_paginas(dados: DadosDeEntrada) -> list[dict[str, Any]]:
+    """Interrupções do estado que não estão na página de nenhum município, por ano.
+
+    Elas entram nos totais do estado. Ficam fora das páginas as dos conjuntos
+    que não são principais de nenhum município (nenhum município tem 80% das
+    suas interrupções neles) nem antecessores de um conjunto principal.
+    """
+    nas_paginas = {
+        codigo for municipio in dados.municipios for codigo in municipio.codigos_com_antecessores
+    }
+    contadas = dados.interrupcoes.tabela[dados.interrupcoes.tabela["entra_na_contagem"]]
+    por_ano = contadas.groupby(contadas["inicio"].dt.year)
+    linhas = []
+    for ano, tabela in por_ano:
+        fora = int((~tabela["codigo_do_conjunto"].isin(nas_paginas)).sum())
+        linhas.append(
+            {
+                "ano": int(ano),
+                "interrupcoes": len(tabela),
+                "fora_das_paginas": fora,
+                "percentual_fora_das_paginas": round(100 * fora / len(tabela), 1),
+            }
+        )
+    return linhas
 
 
 def _listar_municipios_sem_dados(dados: DadosDeEntrada) -> list[dict[str, str]]:

@@ -31,6 +31,7 @@ const MAPA: Mapa = {
   anos_incompletos: [2026],
   ultimo_dia_com_interrupcoes: "2026-09-30",
   municipios_sem_dados: [],
+  interrupcoes_fora_das_paginas_por_ano: [],
   municipios: [
     {
       codigo_ibge: "4127700",

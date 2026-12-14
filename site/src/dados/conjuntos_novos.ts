@@ -15,10 +15,22 @@ interface ConjuntoComSerie {
   indicadores_por_ano: readonly { ano: number }[];
 }
 
-/** Monta a frase do aviso, ou null quando todos os conjuntos existem desde o primeiro ano. */
+export interface ConjuntoAntecessor {
+  nome_do_conjunto: string;
+  /** Último dia com DEC publicado, no formato AAAA-MM-DD. */
+  ultimo_dia_com_dados: string;
+}
+
+/**
+ * Monta a frase do aviso, ou null quando todos os conjuntos existem desde o primeiro ano.
+ *
+ * Com antecessores (conjuntos extintos que a ANEEL liga ao município), a frase
+ * diz que os anos anteriores vêm deles, em vez de dizer que faltam.
+ */
 export function montarAvisoDosConjuntosNovos(
   conjuntos: readonly ConjuntoComSerie[],
   primeiroAnoDaSerie: number,
+  antecessores: readonly ConjuntoAntecessor[] = [],
 ): string | null {
   const novos = conjuntos
     // Sem nenhum ano de indicador não há primeiro ano a citar.
@@ -30,9 +42,25 @@ export function montarAvisoDosConjuntosNovos(
     .filter((conjunto) => conjunto.primeiroAno > primeiroAnoDaSerie);
   if (novos.length === 0) return null;
   const trechos = juntarComE(novos.map((conjunto) => `${conjunto.nome} (desde ${conjunto.primeiroAno})`));
-  return novos.length === 1
+  const umSo = novos.length === 1;
+  if (antecessores.length > 0) {
+    const inicio = umSo
+      ? `O conjunto ${trechos} só aparece nos dados da ANEEL a partir desse ano. Antes dele`
+      : `Os conjuntos ${trechos} só aparecem nos dados da ANEEL a partir desses anos. Antes deles`;
+    return `${inicio}, os números desta página vêm dos conjuntos ${descreverAntecessores(antecessores)}, que a ANEEL liga a este município e que deixaram de ter dados publicados.`;
+  }
+  return umSo
     ? `O conjunto ${trechos} só aparece nos dados da ANEEL a partir desse ano; antes disso, os números desta ` +
         "página não o incluem."
     : `Os conjuntos ${trechos} só aparecem nos dados da ANEEL a partir desses anos; antes disso, os números ` +
         "desta página não os incluem.";
+}
+
+function descreverAntecessores(antecessores: readonly ConjuntoAntecessor[]): string {
+  return juntarComE(
+    antecessores.map(({ nome_do_conjunto, ultimo_dia_com_dados }) => {
+      const [ano, mes] = ultimo_dia_com_dados.split("-");
+      return `${nome_do_conjunto} (até ${mes}/${ano})`;
+    }),
+  );
 }

@@ -34,11 +34,19 @@ class MunicipioAtendido:
     conjuntos_principais: tuple[ConjuntoPrincipal, ...]
     # Na ordem de consulta: a primeira é a mais próxima.
     estacoes: tuple[EstacaoProxima, ...]
+    # Conjuntos extintos que atendiam o município antes dos principais
+    # (veja caiualuz.juncao.conjuntos_antecessores).
+    conjuntos_antecessores: tuple[int, ...] = ()
 
     @property
     def codigos_dos_conjuntos(self) -> tuple[int, ...]:
         """Códigos dos conjuntos principais, do que mais pesa para o que menos pesa."""
         return tuple(conjunto.codigo_do_conjunto for conjunto in self.conjuntos_principais)
+
+    @property
+    def codigos_com_antecessores(self) -> tuple[int, ...]:
+        """Conjuntos principais e, antes da criação deles, os antecessores."""
+        return self.codigos_dos_conjuntos + self.conjuntos_antecessores
 
     @property
     def codigos_das_estacoes(self) -> tuple[str, ...]:

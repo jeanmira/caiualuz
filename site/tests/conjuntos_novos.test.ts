@@ -37,3 +37,17 @@ test("sem conjunto novo não há aviso", () => {
 test("conjunto sem nenhum ano de indicador não entra no aviso", () => {
   assert.equal(montarAvisoDosConjuntosNovos([conjunto("Sem série", [])], 2020), null);
 });
+
+test("com antecessores, o aviso diz de onde vêm os números dos anos anteriores", () => {
+  const antecessores = [
+    { nome_do_conjunto: "Pinheiros", ultimo_dia_com_dados: "2021-12-31" },
+    { nome_do_conjunto: "Ubiratã", ultimo_dia_com_dados: "2021-12-31" },
+  ];
+
+  assert.equal(
+    montarAvisoDosConjuntosNovos([conjunto("Campo Bonito", [2022, 2023])], 2020, antecessores),
+    "O conjunto Campo Bonito (desde 2022) só aparece nos dados da ANEEL a partir desse ano. Antes dele, os " +
+      "números desta página vêm dos conjuntos Pinheiros (até 12/2021) e Ubiratã (até 12/2021), que a ANEEL " +
+      "liga a este município e que deixaram de ter dados publicados.",
+  );
+});

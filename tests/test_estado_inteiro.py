@@ -310,3 +310,24 @@ def test_localidade_so_conta_os_dias_a_partir_do_proprio_inicio() -> None:
 
     assert tabela.loc[0, "dias_de_tempo_bom"] == 1
     assert tabela.loc[0, "interrupcoes_por_dia_em_tempo_bom"] == pytest.approx(6.0)
+
+
+def test_conjunto_extinto_nao_conta_os_dias_depois_de_deixar_de_existir() -> None:
+    dias = [date(2021, 12, 30), date(2021, 12, 31), date(2022, 1, 1)]
+    localidade = LocalidadeAnalisada(
+        clima_por_estacao=(("A001", clima_diario([(dia, 0.0, 5.0, 24) for dia in dias])),),
+        interrupcoes_por_dia=pd.Series({dias[0]: 4, dias[1]: 2}),
+        ultimo_dia=dias[1],
+    )
+
+    tabela = analisar_sensibilidade(
+        [localidade],
+        LIMIARES_EM_USO,
+        limiares_de_chuva=(50.0,),
+        limiares_de_rajada=(60.0,),
+        primeiro_dia=dias[0],
+        ultimo_dia=dias[2],
+    )
+
+    assert tabela.loc[0, "dias_de_tempo_bom"] == 2
+    assert tabela.loc[0, "interrupcoes_por_dia_em_tempo_bom"] == pytest.approx(3.0)
