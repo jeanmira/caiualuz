@@ -22,6 +22,8 @@
   problema real (tabela com rolagem horizontal sem foco pelo teclado na
   página inicial). Corrigido com o componente RolagemHorizontal em todas as
   8 tabelas largas.
+- Revisão: nada alto; aplicados rótulo próprio por tabela, role group, axe
+  com as tabelas recolhidas abertas. Enviado em 6f0bfa3; CI e Segurança: sucesso.
 - Falta (próximo ciclo): complexidade no TypeScript e duplicação.
 
 ## 14/12/2026 03h50 — ciclo 8, tarefa 6 (segurança)
