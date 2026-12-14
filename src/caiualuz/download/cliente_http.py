@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import requests
 
@@ -38,6 +39,17 @@ Pausa = Callable[[float], None]
 
 CODIGO_DE_ENDERECO_INEXISTENTE = 404
 PREFIXO_DE_ENDERECO_SEGURO = "https://"
+# Domínios das fontes de dados. Um endereço de outro domínio (vindo de um
+# catálogo alterado ou de um redirecionamento) é recusado antes de qualquer
+# byte ser gravado: o pipeline só lê dados destas quatro origens.
+DOMINIOS_PERMITIDOS = frozenset(
+    {
+        "dadosabertos.aneel.gov.br",
+        "portal.inmet.gov.br",
+        "servicodados.ibge.gov.br",
+        "www.arcgis.com",
+    }
+)
 # O maior arquivo usado (interrupções de um ano) tem cerca de 0,4 GB. O teto
 # existe para que um servidor com defeito, ou um endereço trocado no catálogo,
 # não encha o disco da máquina que roda a atualização.
@@ -171,6 +183,7 @@ def _abrir_resposta(
 ) -> requests.Response:
     """Abre a resposta sem ler o corpo e separa falhas passageiras de definitivas."""
     _exigir_endereco_seguro(endereco)
+    exigir_dominio_permitido(endereco)
     resposta = sessao.get(
         endereco,
         params=parametros,
@@ -194,11 +207,30 @@ def _abrir_resposta(
     if not resposta.url.startswith(PREFIXO_DE_ENDERECO_SEGURO):
         resposta.close()
         raise ErroDeDownload(f"{endereco} redirecionou para um endereço sem https.")
+    try:
+        exigir_dominio_permitido(resposta.url)
+    except ErroDeDownload:
+        resposta.close()
+        raise
     if not resposta.ok:
         resposta.close()
         # Erros 4xx (endereço errado, acesso negado) não mudam com nova tentativa.
         raise ErroDeDownload(f"O servidor respondeu {resposta.status_code} para {endereco}.")
     return resposta
+
+
+def exigir_dominio_permitido(endereco: str) -> None:
+    """Recusa endereços fora dos domínios das fontes.
+
+    Compara o nome do servidor já separado pela biblioteca de URLs, e não o
+    texto do endereço: "aneel.gov.br.exemplo.org" ou um usuário antes do "@"
+    não passam por uma fonte.
+    """
+    dominio = (urlsplit(endereco).hostname or "").lower()
+    if dominio not in DOMINIOS_PERMITIDOS:
+        raise ErroDeDownload(
+            f"{dominio or endereco} não está entre os domínios das fontes de dados."
+        )
 
 
 def _exigir_endereco_seguro(endereco: str) -> None:
