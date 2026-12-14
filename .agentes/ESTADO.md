@@ -12,6 +12,20 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
+## 14/12/2026 01h50 — ciclo 4, tarefa 0e (textos); auditoria concluída
+
+- Metodologia, página inicial e README declaram: recorte de cinco
+  distribuidoras (CELESC, CERAL-DIS e CASTRO-DIS fora), códigos de município
+  errados no arquivo de 2026 (usados como publicados), meses ausentes, 2026
+  separado, fins de interrupção anos depois do início, "tempo bom" como "sem
+  clima severo registrado", base de comparação (94% dos dias são de tempo
+  bom), limites da sensibilidade, peso do indicador por mil unidades
+  consumidoras e conjuntos novos. Nenhum número mudou.
+- Revisão independente: nada alto; frases que diziam mais do que o verificado
+  foram reescritas (o CNPJ não exclui as linhas da ESS em SP e MG; elas só não
+  geram página).
+- Tarefa 0 inteira [x]. Próximo: tarefa 3 (CI/CD), a primeira [ ] da fila.
+
 ## 14/12/2026 01h25 — ciclo 3, tarefa 0d (as duas medições)
 
 **Números que mudaram (em destaque)**: uma hora do INMET só conta como medida

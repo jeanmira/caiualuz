@@ -116,7 +116,7 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
 
   <h2>Distribuidoras e municípios incluídos</h2>
   <p>
-    Entram cinco distribuidoras que atendem o Paraná:
+    Entram {metadados.distribuidoras.length} distribuidoras que atendem o Paraná:
     {
       metadados.distribuidoras
         .map((distribuidora) => `${distribuidora.nome} (CNPJ ${distribuidora.cnpj})`)
@@ -136,11 +136,13 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
   <p>
     Outras distribuidoras também têm conjuntos ligados a municípios paranaenses nos arquivos da
     ANEEL, como as registradas com as siglas CELESC, CERAL-DIS e CASTRO-DIS. Elas ficam fora deste
-    recorte; nos municípios em que atuam, a página mostra só os conjuntos das cinco distribuidoras
-    acima. O arquivo de interrupções de 2026 informa o município de cada interrupção, mas alguns
-    códigos não batem com a área atendida: há municípios homônimos de Santa Catarina gravados com
-    o código do Paraná e linhas em municípios de São Paulo e de Minas Gerais. Os códigos são usados
-    como publicados; as linhas de distribuidoras fora do recorte ficam de fora pelo CNPJ.
+    recorte: o pipeline lê só as interrupções das distribuidoras acima, identificadas pelo CNPJ.
+  </p>
+  <p>
+    O arquivo de interrupções de 2026 informa o município de cada interrupção, mas alguns códigos
+    não batem com a área atendida: há municípios homônimos de Santa Catarina gravados com o código
+    do Paraná e linhas em municípios de São Paulo e de Minas Gerais. Os códigos são usados como
+    publicados. Só os municípios do Paraná ganham página.
   </p>
   <p>
     O site não usa mapas de falta de energia em tempo real nem faz coleta contínua de nenhum
@@ -251,8 +253,8 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     <li>
       Os arquivos não trazem todos os meses de todas as distribuidoras: o de 2025 não tem junho da
       Copel, e o de 2022 não tem agosto da COCEL. Os totais desses anos não incluem esses meses e
-      não são completados com estimativa; o site avisa ao lado de cada total. O DEC e o FEC vêm de
-      outro arquivo, que tem esses meses.
+      não são completados com estimativa; a página inicial e as páginas dos municípios atendidos
+      avisam ao lado dos totais. O DEC e o FEC vêm do arquivo de indicadores, que tem esses meses.
     </li>
     <li>
       A partir de 2026 o arquivo mudou de formato e registra um mesmo evento uma vez por município
@@ -400,7 +402,8 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     <li>
       O indicador "interrupções por mil unidades consumidoras" dá o mesmo peso a uma interrupção que
       atinge uma unidade e a outra que atinge milhares, e soma o conjunto inteiro, inclusive a parte
-      em municípios vizinhos. Para a experiência média do consumidor, a referência é o FEC.
+      em municípios vizinhos. O FEC, por sua vez, mede quantas interrupções cada unidade
+      consumidora teve em média.
     </li>
     <li>
       A página de cada município usa os conjuntos de hoje. Conjuntos criados depois de 2020 faltam

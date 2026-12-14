@@ -161,12 +161,11 @@ Para rodar o pipeline e conferir os números na sua máquina, veja o [guia de de
   conjuntos aparecem com valores iguais.
 - Os limiares de clima severo não são uma definição oficial.
 - A análise de sensibilidade varia só os limiares de chuva e de rajada; não
-  varia o mínimo de horas medidas nem a distância das estações. Como a maior
-  parte dos dias é de tempo bom, a medida mais informativa é a de interrupções
-  por dia em cada grupo.
+  varia o mínimo de horas medidas nem a distância das estações.
 - Ficam fora do recorte outras distribuidoras com conjuntos no Paraná (CELESC,
-  CERAL-DIS e CASTRO-DIS, nas siglas da ANEEL). O arquivo de 2026 traz alguns
-  códigos de município que não batem com a área atendida, usados como publicados.
+  CERAL-DIS e CASTRO-DIS, nas siglas da ANEEL). O arquivo de 2026 traz códigos de
+  município que não batem com a área atendida; os detalhes estão na metodologia
+  do site.
 - Os arquivos de interrupções anteriores a 2026 não informam o município; por
   isso a análise é feita por conjunto, e a ligação entre município e conjunto
   usa só as interrupções de 2026 em diante.
