@@ -64,10 +64,10 @@ function montarBarras(
 const severo = buscarResumo("clima_severo");
 const tempoBom = buscarResumo("tempo_bom");
 const semDado = buscarResumo("sem_dado_meteorologico");
-const totalDeInterrupcoes = clima.resumo.reduce((soma, resumo) => soma + resumo.interrupcoes, 0);
-const parcelaEmTempoBom = totalDeInterrupcoes > 0 ? tempoBom.interrupcoes / totalDeInterrupcoes : null;
+const parcelaEmTempoBom = calcularParcelaEmTempoBom(clima.resumo);
 const estacoesUsadas = estacoes.filter((estacao) => estacao.dias_usados > 0);
 import { escreverAnoDasInterrupcoes } from "../dados/anos_parciais";
+import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom";
 ---
 
 <section class="clima-do-municipio" id="clima-severo-e-tempo-bom">
@@ -98,7 +98,7 @@ import { escreverAnoDasInterrupcoes } from "../dados/anos_parciais";
     <li>
       <span class="rotulo">Começaram em tempo bom</span>
       <span class="valor">{formatarPercentual(parcelaEmTempoBom)}</span>
-      <span class="complemento">das interrupções não programadas do período</span>
+      <span class="complemento">das interrupções não programadas em dias com medição</span>
     </li>
     <li>
       <span class="rotulo">Dias sem dado meteorológico</span>
