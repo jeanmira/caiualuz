@@ -6,7 +6,7 @@
  */
 import { obterDadosDoMapa } from "../dados_no_navegador.ts";
 import type { DadosDoMapa } from "../tipos.ts";
-import { atualizar, mudarEstado, prepararBusca, voltarAoEstadoInteiro } from "./acoes_do_mapa.ts";
+import { atualizarControles, mudarEstado, prepararBusca, voltarAoEstadoInteiro } from "./acoes_do_mapa.ts";
 import { criarAvisoDeZoom } from "./aviso_de_zoom.ts";
 import { criarCamera } from "./camera.ts";
 import { buscarElementosDoMapa, type ContextoDoMapa, type ElementosDoMapa, indexarPorChave, type PecasDoMapa } from "./contexto_do_mapa.ts";
@@ -63,7 +63,7 @@ function ligarMapa(raiz: HTMLElement, dados: DadosDoMapa): void {
   };
   ligarEventosDoMapa(contexto);
   prepararBusca(contexto);
-  atualizar(contexto);
+  atualizarControles(contexto);
   raiz.dataset.pronto = "";
 }
 

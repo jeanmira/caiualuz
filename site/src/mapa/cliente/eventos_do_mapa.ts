@@ -8,6 +8,7 @@ import {
   buscarSeForUmaSugestao,
   destacar,
   mudarEstado,
+  preencherSugestoes,
   selecionar,
   trazerParaAVista,
   trocarCamada,
@@ -85,6 +86,7 @@ function ligarBusca(contexto: ContextoDoMapa): void {
     evento.preventDefault();
     buscar(contexto);
   });
+  campoDeBusca.addEventListener("focus", () => preencherSugestoes(contexto));
   campoDeBusca.addEventListener("input", () => buscarSeForUmaSugestao(contexto));
 }
 

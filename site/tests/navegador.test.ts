@@ -153,6 +153,9 @@ test("a linha do tempo muda o ano do mapa e o botão avança sozinho", async () 
 
 test("a busca aceita o nome sem acento e leva o mapa até o município", async () => {
   const { pagina, erros } = await abrirPaginaInicial({});
+  // As sugestões só são criadas quando a pessoa chega ao campo, para não pesar na abertura.
+  assert.equal(await pagina.locator("[data-sugestoes] option").count(), 0);
+  await pagina.locator("[data-campo-de-busca]").focus();
   assert.equal(await pagina.locator("[data-sugestoes] option").count(), 399);
 
   await pagina.locator("[data-campo-de-busca]").fill("foz do iguacu");
@@ -689,4 +692,33 @@ test("as transições do mapa duram no máximo 300 ms", async () => {
 
   assert.ok(maiorDuracaoEmSegundos <= 0.3, `maior duração: ${maiorDuracaoEmSegundos}s`);
   await pagina.context().close();
+});
+
+test("os medidores do ranking enchem com a rolagem pelo CSS e aparecem cheios com movimento reduzido", async () => {
+  const medirAnimacao = async (reducedMotion: "reduce" | "no-preference") => {
+    const contexto = await navegador.newContext({ viewport: TELA_DE_COMPUTADOR, reducedMotion });
+    const pagina = await contexto.newPage();
+    await pagina.goto(`${enderecoDoSite}ranking/`);
+    const ultimoMedidor = pagina.locator(".ranking .preenchimento").last();
+    const lerEscala = () => ultimoMedidor.evaluate((medidor) => new DOMMatrix(getComputedStyle(medidor).transform).a);
+    const nomeDaAnimacao = await ultimoMedidor.evaluate((medidor) => getComputedStyle(medidor).animationName);
+    const escalaLonge = await lerEscala();
+    await pagina.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await pagina.waitForTimeout(100);
+    const escalaNaTela = await lerEscala();
+    await contexto.close();
+    return { nomeDaAnimacao, escalaLonge, escalaNaTela };
+  };
+
+  // Navegador sem animação presa à rolagem mostra o medidor cheio, sem animação.
+  const paginaDeConsulta = await navegador.newPage();
+  const suportaAnimacaoPelaRolagem = await paginaDeConsulta.evaluate(() => CSS.supports("animation-timeline: view()"));
+  await paginaDeConsulta.close();
+  const comMovimento = await medirAnimacao("no-preference");
+  assert.equal(comMovimento.nomeDaAnimacao, suportaAnimacaoPelaRolagem ? "encher-o-medidor" : "none");
+  // Longe da tela o último medidor está vazio; no fim da página, cheio.
+  assert.equal(comMovimento.escalaLonge, suportaAnimacaoPelaRolagem ? 0 : 1);
+  assert.equal(comMovimento.escalaNaTela, 1);
+  const semMovimento = await medirAnimacao("reduce");
+  assert.deepEqual(semMovimento, { nomeDaAnimacao: "none", escalaLonge: 1, escalaNaTela: 1 });
 });
