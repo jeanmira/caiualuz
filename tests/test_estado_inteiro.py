@@ -212,8 +212,13 @@ def test_sensibilidade_refaz_a_separacao_com_cada_combinacao_de_limiares() -> No
     dias = [date(2024, 3, 10), date(2024, 3, 11), date(2024, 3, 12)]
     localidade = LocalidadeAnalisada(
         # Dia 10: chuva de 35 mm. Dia 11: rajada de 55 km/h. Dia 12: calmo.
-        clima_diario=clima_diario(
-            [(dias[0], 35.0, 10.0, 24), (dias[1], 0.0, 55.0, 24), (dias[2], 0.0, 5.0, 24)]
+        clima_por_estacao=(
+            (
+                "A001",
+                clima_diario(
+                    [(dias[0], 35.0, 10.0, 24), (dias[1], 0.0, 55.0, 24), (dias[2], 0.0, 5.0, 24)]
+                ),
+            ),
         ),
         interrupcoes_por_dia=pd.Series({dias[0]: 30, dias[1]: 20, dias[2]: 4}),
     )
@@ -250,3 +255,35 @@ def test_sede_do_conjunto_e_escolhida_so_entre_os_municipios_aceitos() -> None:
     )
 
     assert sedes == {16246: "4111803"}
+
+
+def test_cada_cenario_da_sensibilidade_escolhe_a_estacao_com_os_proprios_limiares() -> None:
+    """A metodologia: vale a estação que registrou chuva ou vento acima dos limiares.
+
+    A mais próxima mediu poucas horas, mas registrou rajada de 55 km/h: acima do
+    limiar de 50 do cenário, abaixo dos 60 em uso. No cenário de 50, o dia é de
+    clima severo pela estação mais próxima; escolher a estação com os limiares
+    em uso trocaria para a mais distante, calma, e o dia viraria tempo bom.
+    """
+    dia = date(2024, 3, 11)
+    localidade = LocalidadeAnalisada(
+        clima_por_estacao=(
+            ("PERTO", clima_diario([(dia, 0.0, 55.0, MINIMO_DE_HORAS - 8)])),
+            ("LONGE", clima_diario([(dia, 0.0, 10.0, 24)])),
+        ),
+        interrupcoes_por_dia=pd.Series({dia: 12}),
+    )
+
+    tabela = analisar_sensibilidade(
+        [localidade],
+        LimiaresDeClima(60.0, 50.0, MINIMO_DE_HORAS),
+        limiares_de_chuva=(50.0,),
+        limiares_de_rajada=(50.0, 60.0),
+        primeiro_dia=dia,
+        ultimo_dia=dia,
+    ).set_index("rajada_em_quilometros_por_hora")
+
+    assert tabela.loc[50.0, "dias_de_clima_severo"] == 1
+    assert tabela.loc[50.0, "dias_de_tempo_bom"] == 0
+    # Com os limiares em uso (60), a mais próxima não serve: vale a mais distante.
+    assert tabela.loc[60.0, "dias_de_tempo_bom"] == 1

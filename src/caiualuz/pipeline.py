@@ -457,7 +457,10 @@ def _montar_localidade(
 ) -> LocalidadeAnalisada:
     nao_programadas = interrupcoes[interrupcoes["entra_na_contagem"] & ~interrupcoes["programada"]]
     return LocalidadeAnalisada(
-        clima_diario=dados.clima.combinar(codigos_das_estacoes),
+        clima_por_estacao=tuple(
+            (codigo, dados.clima_por_estacao[codigo].clima_diario)
+            for codigo in codigos_das_estacoes
+        ),
         interrupcoes_por_dia=nao_programadas.groupby(nao_programadas["inicio"].dt.date).size(),
     )
 

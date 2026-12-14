@@ -19,13 +19,20 @@ from caiualuz.juncao.classificacao_do_dia import (
     TEMPO_BOM,
     classificar_dias,
 )
+from caiualuz.juncao.clima_combinado import combinar_clima_das_estacoes
 
 
 @dataclass(frozen=True)
 class LocalidadeAnalisada:
-    """Clima diário de um município e suas interrupções não programadas por dia."""
+    """Estações de um município e suas interrupções não programadas por dia.
 
-    clima_diario: pd.DataFrame
+    Guarda o clima de cada estação, e não o clima já combinado: a escolha da
+    estação de cada dia depende dos limiares (vale a que registrou chuva ou
+    vento acima deles), e cada cenário da análise tem os seus.
+    """
+
+    # Código e clima diário de cada estação, da mais próxima para a mais distante.
+    clima_por_estacao: tuple[tuple[str, pd.DataFrame], ...]
     # Índice: data de início. Valor: quantas interrupções começaram no dia.
     interrupcoes_por_dia: pd.Series
 
@@ -65,8 +72,14 @@ def _somar_dias_e_interrupcoes(
     if not localidades:
         raise ValueError("A análise de sensibilidade precisa de ao menos uma localidade.")
     totais_por_localidade = []
+    # Municípios vizinhos usam as mesmas estações: cada combinação é classificada uma vez.
+    dias_por_estacoes: dict[tuple[str, ...], pd.DataFrame] = {}
     for localidade in localidades:
-        dias = classificar_dias(localidade.clima_diario, limiares, primeiro_dia, ultimo_dia)
+        codigos = tuple(codigo for codigo, _ in localidade.clima_por_estacao)
+        if codigos not in dias_por_estacoes:
+            clima = combinar_clima_das_estacoes(localidade.clima_por_estacao, limiares)
+            dias_por_estacoes[codigos] = classificar_dias(clima, limiares, primeiro_dia, ultimo_dia)
+        dias = dias_por_estacoes[codigos]
         interrupcoes = dias["data"].map(localidade.interrupcoes_por_dia).fillna(0)
         totais_por_localidade.append(
             pd.DataFrame({"dias": 1, "interrupcoes": interrupcoes})
