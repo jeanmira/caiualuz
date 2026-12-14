@@ -10,6 +10,7 @@ resto do pipeline não precise saber de qual ano veio cada linha.
 """
 
 import logging
+import re
 from collections.abc import Collection, Iterable
 from pathlib import Path
 from typing import Literal
@@ -47,15 +48,28 @@ COLUNAS_DE_TEXTO_REPETIDO = [
     "causa",
     "motivo_do_expurgo",
 ]
-POSICAO_DA_CAUSA_NO_FATO_GERADOR = 2
+_SEPARADOR_DO_FATO_GERADOR = r"\s*[-;/]?\s*"
+PADRAO_DO_FATO_GERADOR = re.compile(
+    # Algumas linhas começam com símbolos ("***INTERNA-..."); eles são ignorados.
+    r"^\W*(?:INTERN|EXTERN)[AO]"
+    + _SEPARADOR_DO_FATO_GERADOR
+    + r"(?:NAO[\s-]*)?PROGRAMADA"
+    + _SEPARADOR_DO_FATO_GERADOR
+    + r"(?P<causa>[^-;/]*[^-;/\s])"
+)
 CAUSA_QUANDO_NAO_INFORMADA = "Não classificada"
+# Manutenção e alteração não levam "programada" no rótulo: no formato de 2026
+# há manutenção não programada, e o tipo já fica na coluna ``programada``.
 ROTULOS_DAS_CAUSAS = {
     "MEIO AMBIENTE": "Meio ambiente",
     "PROPRIAS DO SISTEMA": "Próprias do sistema",
+    "PROPRIAS SISTEMA": "Próprias do sistema",
     "TERCEIROS": "Terceiros",
     "FALHA OPERACIONAL": "Falha operacional",
-    "MANUTENCAO": "Manutenção programada",
-    "ALTERACAO": "Alteração programada",
+    "MANUTENCAO": "Manutenção",
+    "ALTERACAO": "Alteração",
+    "ALIVIO DE CARGA": "Alívio de carga",
+    "ORIGEM EXTERNA E TIPO PROGRAMADA": "Origem externa",
     "NAO CLASSIFICADA": CAUSA_QUANDO_NAO_INFORMADA,
 }
 
@@ -171,9 +185,12 @@ def padronizar_interrupcoes(tabela_bruta: pd.DataFrame) -> pd.DataFrame:
 
 
 def _extrair_colunas_do_esquema_ate_2025(tabela_bruta: pd.DataFrame) -> pd.DataFrame:
-    partes_do_fato_gerador = (
-        tabela_bruta["DscFatoGeradorInterrupcao"].astype("string").str.split("-", n=3)
-    )
+    fatos_geradores = tabela_bruta["DscFatoGeradorInterrupcao"].astype("string")
+    # A extração roda uma vez por texto distinto: são poucas dezenas de textos
+    # repetidos em milhões de linhas.
+    causa_de_cada_fato = {
+        fato: _causa_dentro_do_fato_gerador(fato) for fato in fatos_geradores.dropna().unique()
+    }
     return pd.DataFrame(
         {
             "codigo_do_conjunto": tabela_bruta["IdeConjuntoUnidadeConsumidora"],
@@ -183,7 +200,7 @@ def _extrair_colunas_do_esquema_ate_2025(tabela_bruta: pd.DataFrame) -> pd.DataF
             "inicio": tabela_bruta["DatInicioInterrupcao"],
             "fim": tabela_bruta["DatFimInterrupcao"],
             "programada": _e_programada(tabela_bruta["DscTipoInterrupcao"]),
-            "causa": partes_do_fato_gerador.map(_causa_dentro_do_fato_gerador),
+            "causa": fatos_geradores.map(causa_de_cada_fato),
             "motivo_do_expurgo": tabela_bruta["IdeMotivoInterrupcao"].map(
                 _rotulo_do_codigo_de_expurgo
             ),
@@ -275,13 +292,20 @@ def _converter_para_data_e_hora(valores: pd.Series) -> pd.Series:
     return convertidos.dt.as_unit("s")
 
 
-def _causa_dentro_do_fato_gerador(partes_do_fato_gerador: list[str] | None) -> str:
-    """Extrai a causa de um fato gerador já dividido em ORIGEM, TIPO, CAUSA e DETALHE."""
-    if not isinstance(partes_do_fato_gerador, list):
+def _causa_dentro_do_fato_gerador(fato_gerador: str) -> str:
+    """Extrai a CAUSA de um fato gerador escrito como ORIGEM, TIPO, CAUSA e DETALHE.
+
+    Cada distribuidora separa as partes de um jeito: hífen, ponto e vírgula,
+    barra, hífen com espaços ou só espaço, e de 2020 a 2022 várias escrevem o
+    tipo como "NAO-PROGRAMADA". Por isso a leitura reconhece a origem e o tipo
+    pelo nome, e não pela posição depois de dividir o texto num separador só.
+    """
+    encontrado = PADRAO_DO_FATO_GERADOR.match(
+        remover_acentos_e_passar_para_maiusculas(fato_gerador)
+    )
+    if encontrado is None:
         return CAUSA_QUANDO_NAO_INFORMADA
-    if len(partes_do_fato_gerador) <= POSICAO_DA_CAUSA_NO_FATO_GERADOR:
-        return CAUSA_QUANDO_NAO_INFORMADA
-    return partes_do_fato_gerador[POSICAO_DA_CAUSA_NO_FATO_GERADOR]
+    return encontrado["causa"]
 
 
 def _rotulo_da_causa(causa_como_publicada: object) -> str:
