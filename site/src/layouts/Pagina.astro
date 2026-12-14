@@ -19,7 +19,7 @@ import { formatarData } from "../formatacao";
 import "@fontsource-variable/fraunces/opsz.css";
 import "@fontsource-variable/public-sans";
 import "../estilos/base.css";
-import { COR_DA_LUZ, COR_DO_FUNDO_DO_MAPA } from "../mapa/cores";
+import { COR_DA_LUZ, COR_DO_FUNDO_DO_MAPA, CORES_DAS_SERIES } from "../mapa/cores";
 
 /**
  * "leitura": fundo claro por padrão, com tema escuro opcional (botão).
@@ -42,7 +42,11 @@ const {
   comMovimento = false,
 } = Astro.props;
 // As duas cores que vêm da escala Inferno entram como variáveis de CSS.
-const cssDasCoresDaEscala = `:root{--cor-da-luz:${COR_DA_LUZ};--cor-da-noite:${COR_DO_FUNDO_DO_MAPA}}`;
+// As cores das séries dos gráficos também saem da escala, com um tom para cada tema.
+const cssDasCoresDaEscala =
+  `:root{--cor-da-luz:${COR_DA_LUZ};--cor-da-noite:${COR_DO_FUNDO_DO_MAPA};` +
+  `--serie-1:light-dark(${CORES_DAS_SERIES.principalNoFundoClaro},${CORES_DAS_SERIES.principalNoFundoEscuro});` +
+  `--serie-2:light-dark(${CORES_DAS_SERIES.secundariaNoFundoClaro},${CORES_DAS_SERIES.secundariaNoFundoEscuro})}`;
 const metadados = carregarMetadados();
 const enderecoCanonico = new URL(Astro.url.pathname, Astro.site).href;
 const tituloCompleto = `${titulo} | ${NOME_DO_SITE}`;

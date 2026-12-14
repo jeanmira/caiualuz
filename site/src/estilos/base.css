@@ -98,6 +98,10 @@ body {
   box-shadow: 0 0 0.6em var(--cor-da-luz);
   vertical-align: 0.1em;
 }
+/* No fundo claro, o amarelo da lâmpada precisa de um contorno para aparecer. */
+:root:not([data-aparencia="noite"]) .nome-do-site::before {
+  outline: 1px solid light-dark(var(--texto-secundario), transparent);
+}
 .cabecalho nav ul {
   display: flex;
   flex-wrap: wrap;

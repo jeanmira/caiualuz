@@ -48,10 +48,23 @@ function animarGraficos(): void {
   }
 }
 
+/** No ranking, cada medidor enche da esquerda quando a linha chega à tela. */
+function animarMedidoresDoRanking(): void {
+  const medidores = document.querySelectorAll(".ranking .preenchimento");
+  if (medidores.length === 0) return;
+  gsap.set(medidores, { scaleX: 0, transformOrigin: "0% 50%" });
+  ScrollTrigger.batch(medidores, {
+    start: "top 95%",
+    once: true,
+    onEnter: (lote) => gsap.to(lote, { scaleX: 1, duration: 0.6, stagger: 0.05, ease: "power2.out" }),
+  });
+}
+
 gsap.matchMedia().add(CONDICOES_DE_MOVIMENTO, (contexto) => {
   if (!contexto.conditions?.movimentoPermitido) return undefined;
   animarTituloPrincipal();
   animarGraficos();
+  animarMedidoresDoRanking();
   return ligarContadores(
     document.querySelectorAll<HTMLElement>(".indicadores-em-destaque .valor, [data-contador]"),
   );

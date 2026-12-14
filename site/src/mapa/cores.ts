@@ -30,7 +30,7 @@ export const COR_DA_LUZ = converterParaHexadecimal(interpolateInferno(0.985));
  */
 export const CORES_DAS_SERIES = {
   principalNoFundoClaro: converterParaHexadecimal(interpolateInferno(0.3)),
-  secundariaNoFundoClaro: converterParaHexadecimal(interpolateInferno(0.68)),
+  secundariaNoFundoClaro: converterParaHexadecimal(interpolateInferno(0.6)),
   principalNoFundoEscuro: converterParaHexadecimal(interpolateInferno(0.88)),
   secundariaNoFundoEscuro: converterParaHexadecimal(interpolateInferno(0.55)),
 };
