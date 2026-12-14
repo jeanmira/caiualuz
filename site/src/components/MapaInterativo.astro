@@ -86,6 +86,24 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
   </noscript>
 
   <div class="controles" data-controles>
+    <form class="busca" role="search" data-busca>
+      <label class="so-para-leitor-de-tela" for="campo-de-busca-do-mapa" data-rotulo-da-busca>
+        Busque seu município
+      </label>
+      <div class="campo-com-botao">
+        <input
+          id="campo-de-busca-do-mapa"
+          type="search"
+          list="sugestoes-da-busca-do-mapa"
+          autocomplete="off"
+          placeholder="Busque seu município"
+          data-campo-de-busca
+        />
+        <button type="submit">Ir</button>
+      </div>
+      <datalist id="sugestoes-da-busca-do-mapa" data-sugestoes></datalist>
+      <span class="aviso-da-busca" role="status" data-aviso-da-busca></span>
+    </form>
     {
       temCamadaDeConjuntos && (
         <div class="grupo-de-botoes" role="group" aria-label="Divisão do mapa">
@@ -112,24 +130,6 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
         ))
       }
     </div>
-    <form class="busca" role="search" data-busca>
-      <label class="so-para-leitor-de-tela" for="campo-de-busca-do-mapa" data-rotulo-da-busca>
-        Buscar município
-      </label>
-      <div class="campo-com-botao">
-        <input
-          id="campo-de-busca-do-mapa"
-          type="search"
-          list="sugestoes-da-busca-do-mapa"
-          autocomplete="off"
-          placeholder="Buscar município"
-          data-campo-de-busca
-        />
-        <button type="submit">Ir</button>
-      </div>
-      <datalist id="sugestoes-da-busca-do-mapa" data-sugestoes></datalist>
-      <span class="aviso-da-busca" role="status" data-aviso-da-busca></span>
-    </form>
   </div>
 
   <a class="pular-o-mapa" href="#depois-do-mapa">
@@ -297,6 +297,12 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
     display: grid;
     gap: 0.75rem;
     margin-bottom: 0.75rem;
+  }
+  /* A busca é a primeira ação, grande e visível. */
+  .mapa-interativo .busca input {
+    min-height: 3.2rem;
+    font-size: 1.1rem;
+    border-color: var(--cor-da-luz);
   }
   .mapa-interativo .grupo-de-botoes {
     display: flex;
