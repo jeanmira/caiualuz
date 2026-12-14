@@ -8,7 +8,6 @@
  * tempo, o zoom, a busca e o painel.
  */
 import { FONTES } from "../dados/fontes";
-import { carregarMetadados } from "../dados/carregar";
 import { montarEndereco } from "../enderecos";
 import { formatarData } from "../formatacao";
 import { montarCoresDasFaixas } from "../mapa/cores";
@@ -31,7 +30,6 @@ const QUANTIDADE_DE_LEVAS = 12;
 const POSICAO_DO_INDICADOR_INICIAL = 0;
 
 const { dados, malhaDosMunicipios, formasDosConjuntos, dataBaseDosConjuntos } = obterMapaMontado();
-const metadados = carregarMetadados();
 const camada = dados.camadas.municipios;
 const indicador = camada.indicadores[POSICAO_DO_INDICADOR_INICIAL];
 const posicaoDoAno = dados.posicaoDoAnoInicial;
@@ -121,8 +119,8 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
         camada.indicadores.map((opcao, posicao) => (
           <button
             type="button"
-            data-indicador={posicao}
-            aria-pressed={String(posicao === POSICAO_DO_INDICADOR_INICIAL)}
+            data-indicador={String(posicao)}
+            aria-pressed={posicao === POSICAO_DO_INDICADOR_INICIAL ? "true" : "false"}
           >
             <strong>{opcao.titulo}</strong>
             <span>{opcao.complemento}</span>

@@ -91,9 +91,8 @@ function extrairValores(
   anos: number[],
 ): ValorDoMapa[] {
   return anos.map((ano) => {
-    const linha: Record<string, unknown> | undefined = linhas.find(
-      (candidata) => candidata.ano === ano,
-    );
+    // Os indicadores são lidos pelo nome do campo, por isso a linha vira um registro genérico.
+    const linha = linhas.find((candidata) => candidata.ano === ano) as Record<string, unknown> | undefined;
     // O campo vem da definição do indicador; se faltar ou não for número, fica "sem dado".
     const valor = linha?.[definicao.campo];
     return typeof valor === "number" ? Math.round(valor * definicao.fator) : null;

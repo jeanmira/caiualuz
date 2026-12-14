@@ -52,7 +52,7 @@ function montarHistoria(): HistoriaMontada {
   const itemPorChave = new Map(dados.camadas.municipios.itens.map((item) => [item.chave, item]));
   const codigosAcimaDoLimite = new Set(
     ranking.conjuntos
-      .filter((conjunto) => conjunto.razao_de_dec > 1)
+      .filter((conjunto) => (conjunto.razao_de_dec ?? 0) > 1)
       .map((conjunto) => String(conjunto.codigo_do_conjunto)),
   );
   const semValores = dados.anos.map(() => null);
