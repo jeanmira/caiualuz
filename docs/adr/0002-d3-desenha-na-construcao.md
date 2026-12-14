@@ -4,7 +4,7 @@
 baixar a malha geográfica e o d3-geo, e a página ficaria vazia até o script
 rodar.
 
-**Decisão.** A malha do IBGE é simplificada (topojson-simplify) e projetada
+**Decisão.** A malha do IBGE é simplificada (`topojson-simplify`) e projetada
 com o d3-geo uma única vez, na construção. O HTML já traz o `<svg>` com cada
 município como link para a sua página. No navegador, os módulos do D3 que
 sobram (zoom, seleção, transição, escalas) só ligam a interação por cima do

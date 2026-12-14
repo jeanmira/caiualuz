@@ -65,7 +65,16 @@ def test_pipeline_exige_cobertura_de_90_por_cento_e_audita_as_dependencias() -> 
 def test_site_confere_vulnerabilidades_tipos_testes_build_e_verificador() -> None:
     comandos = comandos_do_job(ler_yaml(INTEGRACAO_CONTINUA), "site")
 
-    for comando in ("npm audit", "npm run tipos", "npm test", "npm run build", "npm run verificar"):
+    for comando in (
+        "npm audit",
+        "npm run tipos",
+        "npm test",
+        "npm run build",
+        "npm run verificar",
+        "npm run links",
+        "npm run ortografia",
+        "npm run links:externos",
+    ):
         assert comando in comandos, comando
     assert "npm run test:site" in comandos
     assert "npm run test:visual" in comandos

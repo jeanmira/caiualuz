@@ -89,12 +89,13 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 | Item | Resultado |
 |---|---|
 | Testes do pipeline (pytest) | 243, cobertura de 97% |
-| Testes do site | 53 de regras (node --test), 54 do site construído e no navegador e 14 de regressão com 10 capturas de referência (celular e computador), todos com Playwright contra o build de produção |
+| Testes do site | 57 de regras (node --test), 54 do site construído e no navegador e 14 de regressão com 10 capturas de referência (celular e computador), todos com Playwright contra o build de produção |
 | Navegadores | Chromium (sem interface e com janela visível) e Firefox, com e sem movimento reduzido |
 | Lighthouse, página inicial, celular simulado | desempenho 96, acessibilidade 100, boas práticas 100, SEO 100 (mediana de três rodadas) |
 | Lighthouse, página inicial, computador | 100 em tudo |
 | JavaScript da página inicial (comprimido) | 83 kB, com orçamento de 90 kB verificado por teste |
 | Páginas de leitura | sem JavaScript, além de 1 kB do botão de tema |
+| Links e texto | links internos e âncoras das 405 páginas a cada push; 426 links externos toda madrugada; ortografia em português com cspell; nenhuma palavra grudada em link |
 | Contraste e daltonismo | [relatório](docs/acessibilidade-das-cores.md) gerado por código |
 
 ## Fontes de dados
