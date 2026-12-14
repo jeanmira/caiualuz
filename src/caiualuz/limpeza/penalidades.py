@@ -10,6 +10,33 @@ TEXTO_PARA_CAMPO_VAZIO = "Não informado"
 COLUNA_DO_AGENTE_FISCALIZADOR = "SigAgenteFiscalizador"
 
 
+def _lavrado_por_agente_aceito(
+    tabela_bruta: pd.DataFrame, agentes_fiscalizadores_aceitos: Collection[str]
+) -> pd.Series:
+    """Marca os autos lavrados por um dos órgãos aceitos.
+
+    Raises:
+        ValueError: se o arquivo não tiver a coluna do órgão fiscalizador.
+    """
+    if COLUNA_DO_AGENTE_FISCALIZADOR not in tabela_bruta.columns:
+        raise ValueError(
+            f"O arquivo de autos de infração não tem a coluna {COLUNA_DO_AGENTE_FISCALIZADOR}; "
+            "o formato publicado pela ANEEL pode ter mudado."
+        )
+    # Os dois lados são comparados sem espaços e em maiúsculas: "Aneel " e
+    # "ANEEL" são o mesmo órgão.
+    siglas_aceitas = [sigla.strip().upper() for sigla in agentes_fiscalizadores_aceitos]
+    return (
+        tabela_bruta[COLUNA_DO_AGENTE_FISCALIZADOR]
+        .astype("string")
+        .str.strip()
+        .str.upper()
+        .isin(siglas_aceitas)
+        .fillna(False)
+        .astype(bool)
+    )
+
+
 def padronizar_autos_de_infracao(
     tabela_bruta: pd.DataFrame,
     sigla_por_cnpj_numerico: Mapping[int, str],
@@ -30,24 +57,9 @@ def padronizar_autos_de_infracao(
     senão, o decidido em juízo de reconsideração; senão, fica ausente.
     """
     cnpj_de_cada_auto = pd.to_numeric(tabela_bruta["NumCPFCNPJAgenteFiscalizado"], errors="coerce")
-    if COLUNA_DO_AGENTE_FISCALIZADOR not in tabela_bruta.columns:
-        raise ValueError(
-            f"O arquivo de autos de infração não tem a coluna {COLUNA_DO_AGENTE_FISCALIZADOR}; "
-            "o formato publicado pela ANEEL pode ter mudado."
-        )
-    # Os dois lados são comparados sem espaços e em maiúsculas: "Aneel " e
-    # "ANEEL" são o mesmo órgão.
-    siglas_aceitas = [sigla.strip().upper() for sigla in agentes_fiscalizadores_aceitos]
-    agente_aceito = (
-        tabela_bruta[COLUNA_DO_AGENTE_FISCALIZADOR]
-        .astype("string")
-        .str.strip()
-        .str.upper()
-        .isin(siglas_aceitas)
-        .fillna(False)
-        .astype(bool)
-    )
-    das_distribuidoras = cnpj_de_cada_auto.isin(list(sigla_por_cnpj_numerico)) & agente_aceito
+    das_distribuidoras = cnpj_de_cada_auto.isin(
+        list(sigla_por_cnpj_numerico)
+    ) & _lavrado_por_agente_aceito(tabela_bruta, agentes_fiscalizadores_aceitos)
     autos_da_distribuidora = tabela_bruta[das_distribuidoras]
 
     valor_apos_diretoria = converter_texto_com_virgula_decimal(

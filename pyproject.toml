@@ -62,12 +62,17 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 # E/F: erros básicos; I: ordem dos imports; N: nomes; B: armadilhas comuns;
 # UP: sintaxe moderna; D: docstrings; S: segurança (mesmas regras do bandit).
-select = ["E", "F", "I", "N", "B", "UP", "D", "S", "SIM", "RUF"]
+# C90: complexidade ciclomática (máximo abaixo); PLR0912 e PLR0915: ramos e
+# comandos demais numa função.
+select = ["E", "F", "I", "N", "B", "UP", "D", "S", "SIM", "RUF", "C90", "PLR0912", "PLR0915"]
 ignore = [
     "D203",  # conflita com D211
     "D213",  # conflita com D212
     "N818",  # exige sufixo "Error"; aqui os nomes são em português ("ErroDe...")
 ]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
 
 [tool.ruff.lint.per-file-ignores]
 # Testes usam assert e não precisam de docstring em cada função:
