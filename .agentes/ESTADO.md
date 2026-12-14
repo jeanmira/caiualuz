@@ -12,6 +12,20 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
+## 14/12/2026 06h07 — ENCERRAMENTO do ciclo autônomo
+
+- Às 06h00 nenhuma tarefa estava em andamento: o ciclo 11 terminou às 05h21
+  (enviado em b80570a, CI e Segurança com sucesso). Nenhum ciclo novo foi
+  iniciado depois das 06h00 e o agendamento foi cancelado.
+- Último commit enviado com código: b80570a; o deste registro vem em seguida.
+- Feitas nesta noite: 0 (auditoria dos dados, com 0b a 0e), 1, 3, 4, 5, 6 e 7.
+- Pendentes, na ordem da fila: 7b (11 arquivos do código do navegador ainda
+  acima dos limites, avisos travados em 15), 8 (Lighthouse CI) e 9
+  (auditoria independente do repositório).
+- Para o autor conferir: os alertas do CodeQL na aba Security (a API exige
+  login); os números de clima que mudaram (tabelas em destaque abaixo, nas
+  entradas de 00h40, 01h25 e da auditoria); a tolerância de 2% das capturas.
+
 ## 14/12/2026 05h20 — ciclo 11, tarefa 7b (parte 1)
 
 - verificar_site.mjs: testes de caracterização primeiro (4), depois dividido
