@@ -12,6 +12,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 
 import { ligarContadoresPresosARolagem } from "../../movimento/contadores";
+import { animarGraficos } from "../../movimento/graficos";
 import { ligarComPreferenciaDeMovimento } from "../../movimento/preferencia_de_movimento";
 import { acenderAbertura } from "./abertura";
 import { revelarMapaLivre, revelarTitulos } from "./entradas";
@@ -37,6 +38,7 @@ function montarCoreografia(movimentoPermitido: boolean): () => void {
   const graficoDoClima = encontrar<HTMLElement>("[data-grafico-do-clima]");
   if (graficoDoClima) desenharGraficoDoClima(graficoDoClima);
   revelarTitulos(document.querySelectorAll<HTMLElement>(".clima-do-estado-na-inicial h2, .explore h2, .numeros-do-estado h2"));
+  animarGraficos(document.querySelectorAll<HTMLElement>(".numeros-do-estado figure"));
   const explore = encontrar<HTMLElement>("[data-explore]");
   if (explore) revelarMapaLivre(explore);
   return () => {
