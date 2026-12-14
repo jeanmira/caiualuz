@@ -71,6 +71,19 @@ jobs:
           npx playwright install --with-deps chromium
           npm run test:site
 
+      # Os números mudam com os dados; as capturas de referência são gravadas
+      # de novo com os dados desta execução e registradas junto com eles.
+      - name: Gravar as capturas de referência com os dados novos
+        working-directory: site
+        run: ATUALIZAR_CAPTURAS=1 npm run test:visual
+
+      - name: Guardar as capturas de referência
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capturas-de-referencia
+          path: site/tests/capturas-de-referencia/*.png
+          retention-days: 14
+
       - name: Guardar o site construído
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -102,9 +115,14 @@ jobs:
           name: dados-processados
           path: data/processed
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: capturas-de-referencia
+          path: site/tests/capturas-de-referencia
+
       - name: Registrar os dados atualizados no repositório
         run: |
-          git add --all data/processed
+          git add --all data/processed site/tests/capturas-de-referencia
           if git diff --cached --quiet; then
             echo "Sem mudanças nos dados."
             exit 0
