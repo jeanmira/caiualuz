@@ -81,3 +81,8 @@ export function carregarMunicipios(): DadosDoMunicipio[] {
     .sort()
     .map((nomeDoArquivo) => lerArquivo<DadosDoMunicipio>(path.join("municipios", nomeDoArquivo)));
 }
+
+/** Dados de um município pelo endereço da página, como "toledo". */
+export function carregarMunicipio(enderecoDaPagina: string): DadosDoMunicipio {
+  return lerArquivo<DadosDoMunicipio>(path.join("municipios", `${enderecoDaPagina}.json`));
+}

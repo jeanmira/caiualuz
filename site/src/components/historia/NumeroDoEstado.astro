@@ -1,0 +1,66 @@
+---
+/**
+ * O número que abre a história: todas as interrupções registradas nos
+ * conjuntos que atendem o Paraná no período. O HTML traz o valor final; o
+ * script faz a contagem subir até ele quando a seção aparece.
+ */
+import FonteDosDados from "../FonteDosDados.astro";
+import { FONTES } from "../../dados/fontes";
+import { formatarData, formatarInteiro } from "../../formatacao";
+
+interface Props {
+  total: number;
+  primeiroDia: string;
+  ultimoDia: string;
+  quantidadeDeConjuntos: number;
+}
+
+const { total, primeiroDia, ultimoDia, quantidadeDeConjuntos } = Astro.props;
+const totalFormatado = formatarInteiro(total);
+---
+
+<section class="numero-do-estado" id="o-numero" aria-labelledby="titulo-do-numero">
+  <figure class="figura-do-numero">
+    <p class="antes-do-numero" id="titulo-do-numero">
+      De {formatarData(primeiroDia)} a {formatarData(ultimoDia)}, os arquivos da ANEEL registram
+    </p>
+    <p class="numero-gigante" data-contador aria-hidden="true">{totalFormatado}</p>
+    <p class="visualmente-oculto">{totalFormatado} interrupções de energia.</p>
+    <p class="depois-do-numero">
+      interrupções de energia de 3 minutos ou mais nos {quantidadeDeConjuntos} conjuntos elétricos
+      que atendem o Paraná. Cada interrupção é um trecho da rede que ficou sem energia; ela pode
+      atingir uma casa ou milhares.
+    </p>
+    <FonteDosDados fontes={[FONTES.interrupcoes]} />
+  </figure>
+</section>
+
+<style>
+  .numero-do-estado {
+    display: grid;
+    align-content: center;
+    min-height: 90svh;
+    padding: 4rem 0;
+  }
+  .figura-do-numero {
+    margin: 0;
+  }
+  .antes-do-numero,
+  .depois-do-numero {
+    max-width: 34rem;
+    font-size: clamp(1.1rem, 2.2vw, 1.3rem);
+    line-height: 1.45;
+  }
+  .antes-do-numero {
+    margin: 0 0 0.75rem;
+    color: var(--texto-secundario);
+  }
+  .numero-gigante {
+    margin: 0;
+    color: var(--cor-da-luz);
+    font-size: clamp(3.6rem, 15vw, 11rem);
+  }
+  .depois-do-numero {
+    margin: 1rem 0 1.5rem;
+  }
+</style>

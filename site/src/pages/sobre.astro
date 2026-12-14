@@ -1,0 +1,104 @@
+---
+/** Sobre o projeto: o que é, como funciona por dentro e onde está o código. */
+import { carregarMetadados } from "../dados/carregar";
+import { montarEndereco } from "../enderecos";
+import Pagina from "../layouts/Pagina.astro";
+
+const ENDERECO_DO_REPOSITORIO = "https://github.com/jeanmira/caiualuz";
+const ENDERECO_DO_AUTOR = "https://github.com/jeanmira";
+const metadados = carregarMetadados();
+---
+
+<Pagina
+  titulo="Sobre o projeto"
+  descricao="O que é o Caiu a Luz, como os números são calculados e com que tecnologia o site é feito."
+>
+  <h1>Sobre o projeto</h1>
+  <p class="resumo">
+    O Caiu a Luz reúne arquivos públicos sobre falta de energia no Paraná, faz as contas e mostra o
+    resultado para os {metadados.quantidade_de_municipios} municípios do estado, com a fonte e a data de
+    cada número.
+  </p>
+
+  <h2>Por que existe</h2>
+  <p>
+    A ANEEL publica todas as interrupções de energia registradas pelas distribuidoras, e o INMET publica
+    o vento e a chuva medidos de hora em hora. São arquivos grandes, com milhões de linhas, difíceis de
+    ler sem programação. O projeto transforma esses arquivos em mapas, gráficos e tabelas que abrem
+    rápido no celular.
+  </p>
+
+  <h2>Como os números são feitos, em poucas palavras</h2>
+  <ol>
+    <li>Uma vez por semana, um programa baixa os arquivos oficiais da ANEEL, do INMET e do IBGE.</li>
+    <li>
+      O programa limpa os dados, liga cada município aos conjuntos elétricos que o atendem e separa os
+      dias de clima severo dos dias de tempo bom.
+    </li>
+    <li>
+      O resultado vira um conjunto de arquivos pequenos, e o site é montado a partir deles. Não há
+      servidor nem banco de dados ligado ao site.
+    </li>
+  </ol>
+  <p>
+    Os detalhes, os limites e as escolhas do projeto estão na
+    <a href={montarEndereco("/metodologia/")}>metodologia</a>.
+  </p>
+
+  <h2>Com que tecnologia</h2>
+  <dl class="tecnologias">
+    <dt>Dados</dt>
+    <dd>Python, pandas e DuckDB, com testes automatizados de cada etapa.</dd>
+    <dt>Site</dt>
+    <dd>
+      Astro, que entrega páginas prontas, sem JavaScript por padrão. O mapa é desenhado na construção
+      do site com o D3 (d3-geo) e funciona mesmo sem JavaScript.
+    </dd>
+    <dt>Movimento</dt>
+    <dd>
+      GSAP (ScrollTrigger, SplitText e DrawSVG) só na página inicial e nas páginas de município e
+      ranking, e só para a coreografia; com movimento reduzido, nada se move.
+    </dd>
+    <dt>Cores</dt>
+    <dd>
+      Escala Inferno, perceptualmente uniforme e legível com daltonismo, conferida a cada construção do
+      site com simulações de protanopia, deuteranopia, tritanopia e tons de cinza.
+    </dd>
+    <dt>Automação</dt>
+    <dd>GitHub Actions: testes a cada mudança e atualização semanal dos dados.</dd>
+  </dl>
+
+  <h2>Código e autoria</h2>
+  <p>
+    Projeto independente de <a href={ENDERECO_DO_AUTOR} rel="noopener">Jean Mira</a>. O código está em
+    <a href={ENDERECO_DO_REPOSITORIO} rel="noopener">github.com/jeanmira/caiualuz</a>, sob a licença
+    PolyForm Noncommercial 1.0.0: livre para uso pessoal, estudo, pesquisa e organizações sem fins
+    lucrativos. Uso comercial do código depende de licença negociada com o autor. Os dados derivados
+    da ANEEL estão sob a licença ODbL 1.0, que permite inclusive uso comercial.
+  </p>
+  <p>
+    Encontrou um erro? Veja a <a href={montarEndereco("/correcoes/")}>política de correções</a>.
+  </p>
+</Pagina>
+
+<style>
+  .tecnologias {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.6rem 1.25rem;
+  }
+  .tecnologias dt {
+    font-weight: 650;
+  }
+  .tecnologias dd {
+    margin: 0;
+  }
+  @media (max-width: 30rem) {
+    .tecnologias {
+      grid-template-columns: 1fr;
+    }
+    .tecnologias dd {
+      margin-bottom: 0.5rem;
+    }
+  }
+</style>
