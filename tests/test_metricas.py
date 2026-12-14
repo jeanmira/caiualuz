@@ -417,3 +417,11 @@ def test_distribuidora_inteira_sem_um_mes_aparece_e_ano_parcial_vai_ate_o_ultimo
     lacunas = listar_meses_sem_interrupcoes(interrupcoes, sigla_por_conjunto, date(2026, 1, 31))
 
     assert lacunas == [{"sigla_da_distribuidora": "COPEL", "ano": 2025, "mes": 6}]
+
+
+def test_distribuidora_que_entra_no_meio_do_ano_nao_tem_os_meses_anteriores_listados() -> None:
+    interrupcoes = _interrupcoes_nos_meses({1: [f"2025-{mes:02d}" for mes in range(3, 13)]})
+
+    lacunas = listar_meses_sem_interrupcoes(interrupcoes, {1: "PACTO"}, date(2025, 12, 31))
+
+    assert lacunas == []
