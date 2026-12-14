@@ -29,6 +29,7 @@ ESTACOES = (
 
 def escolha(quantidade_maxima: int = 3, distancia_maxima: float = 100.0) -> EscolhaDeEstacoes:
     return EscolhaDeEstacoes(
+        unidades_federativas=("PR", "SC", "SP", "MS"),
         quantidade_maxima_por_municipio=quantidade_maxima,
         distancia_maxima_em_quilometros=distancia_maxima,
         definidas_por_municipio={},
@@ -48,6 +49,8 @@ def test_le_a_identificacao_da_estacao_no_inicio_do_arquivo(tmp_path: Path) -> N
 
     assert estacao.codigo_inmet == "A820"
     assert estacao.nome == "Mal. Candido Rondon"
+    # Estações de SC, SP e MS também entram; a página mostra o estado de cada uma.
+    assert estacao.sigla_da_unidade_federativa == "PR"
     assert estacao.latitude == pytest.approx(-24.5333, abs=1e-4)
     assert estacao.longitude == pytest.approx(-54.0192, abs=1e-4)
 

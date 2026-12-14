@@ -6,7 +6,7 @@ import TabelaDeSensibilidade from "../components/TabelaDeSensibilidade.astro";
 import { carregarClimaDoEstado, carregarMapa, carregarMetadados } from "../dados/carregar";
 import { FONTES, type Fonte } from "../dados/fontes";
 import { buscarLinhaEmUso, resumirSensibilidade } from "../dados/sensibilidade";
-import { formatarData, formatarInteiro, formatarNumero, formatarPercentual } from "../formatacao";
+import { formatarData, formatarInteiro, formatarNumero, formatarPercentual, juntarComE } from "../formatacao";
 import { obterMapaMontado } from "../mapa/montagem";
 import Pagina from "../layouts/Pagina.astro";
 
@@ -22,6 +22,7 @@ const {
 const clima = carregarClimaDoEstado();
 const emUso = buscarLinhaEmUso(clima.sensibilidade);
 const resumo = resumirSensibilidade(clima.sensibilidade);
+const maiorDistanciaDaMaisProxima = clima.maior_distancia_da_estacao_mais_proxima_em_quilometros;
 const mapa = carregarMapa();
 const { formasDosConjuntos, dataBaseDosConjuntos } = obterMapaMontado();
 const quantidadeDeConjuntosSemContorno = mapa.conjuntos.length - formasDosConjuntos.length;
@@ -289,17 +290,21 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
       .
     </li>
     <li>
-      Para cada município, as estações são ordenadas pela distância em linha reta até o centro do
-      município. Em cada dia vale a primeira estação da ordem com ao menos
+      Para cada município, as estações automáticas do Paraná e dos estados vizinhos (
+      {juntarComE(escolhaDeEstacoes.unidades_federativas)}) são ordenadas pela distância em linha
+      reta até o centro do município: num município de fronteira, a mais próxima pode ficar em outro
+      estado. Em cada dia vale a primeira estação da ordem com ao menos
       {limiares.minimo_de_horas_medidas_por_dia} horas medidas; uma hora só conta quando a estação
       registrou chuva e rajada, porque sem um dos sensores um dia de chuva ou de vento forte passaria
       por tempo bom. Entram no máximo
       {escolhaDeEstacoes.quantidade_maxima_por_municipio} estações, a até
-      {formatarNumero(escolhaDeEstacoes.distancia_maxima_em_quilometros, 0)} km. A página de cada
-      município lista as estações usadas, a distância e em quantos dias cada uma foi usada. Se a
-      estação mais próxima mediu poucas horas, mas registrou vento ou chuva acima dos limiares, o
-      registro dela vale: uma estação mais distante não apaga o que foi medido perto. A escolha
-      pode ser fixada à mão no arquivo de configuração.
+      {formatarNumero(escolhaDeEstacoes.distancia_maxima_em_quilometros, 0)} km; a mais próxima
+      entra sempre, para nenhum município ficar sem estação, e hoje fica a no máximo
+      {formatarInteiro(maiorDistanciaDaMaisProxima)} km. A página de cada município lista as
+      estações usadas, o estado, a distância e em quantos dias cada uma foi usada. Se uma estação
+      da lista mediu poucas horas, mas registrou vento ou chuva acima dos limiares, o registro dela
+      também serve, e vale a primeira da ordem que serve: uma estação mais distante não apaga o que
+      foi medido perto. A escolha pode ser fixada à mão no arquivo de configuração.
     </li>
     <li>
       Dia de <strong>clima severo</strong>: rajada de vento de

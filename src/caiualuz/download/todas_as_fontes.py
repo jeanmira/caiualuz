@@ -42,7 +42,6 @@ def _baixar_dados_dos_municipios(
 def _baixar_clima(
     sessao: requests.Session, configuracao: Configuracao, anos: list[int], pasta_do_inmet: Path
 ) -> None:
-    sigla_do_estado = configuracao.abrangencia.sigla_da_unidade_federativa
     for ano in anos:
         try:
             arquivo_anual = inmet.baixar_arquivo_anual(sessao, ano, pasta_do_inmet)
@@ -54,6 +53,7 @@ def _baixar_clima(
                 raise
             registro.warning("Clima de %d ainda não publicado pelo INMET; seguindo sem ele.", ano)
             continue
-        inmet.extrair_arquivos_das_estacoes_do_estado(
-            arquivo_anual, sigla_do_estado, ano, pasta_do_inmet / "estacoes"
-        )
+        for sigla in configuracao.escolha_de_estacoes.unidades_federativas:
+            inmet.extrair_arquivos_das_estacoes_do_estado(
+                arquivo_anual, sigla, ano, pasta_do_inmet / "estacoes"
+            )

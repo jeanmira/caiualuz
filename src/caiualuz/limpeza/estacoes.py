@@ -15,6 +15,7 @@ ROTULO_DO_NOME = "ESTACAO"
 ROTULO_DO_CODIGO = "CODIGO (WMO)"
 ROTULO_DA_LATITUDE = "LATITUDE"
 ROTULO_DA_LONGITUDE = "LONGITUDE"
+ROTULO_DA_UNIDADE_FEDERATIVA = "UF"
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,8 @@ class EstacaoMeteorologica:
     nome: str
     latitude: float
     longitude: float
+    # Sigla do estado da estação: num município de fronteira, ela pode ser de SC, SP ou MS.
+    sigla_da_unidade_federativa: str = ""
 
 
 def ler_identificacao_da_estacao(caminho: Path) -> EstacaoMeteorologica:
@@ -40,6 +43,7 @@ def ler_identificacao_da_estacao(caminho: Path) -> EstacaoMeteorologica:
             nome=padronizar_nome_proprio(campos[ROTULO_DO_NOME]),
             latitude=_converter_coordenada(campos[ROTULO_DA_LATITUDE]),
             longitude=_converter_coordenada(campos[ROTULO_DA_LONGITUDE]),
+            sigla_da_unidade_federativa=campos.get(ROTULO_DA_UNIDADE_FEDERATIVA, "").upper(),
         )
     except (KeyError, ValueError) as falha:
         raise ValueError(

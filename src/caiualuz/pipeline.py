@@ -152,6 +152,21 @@ def processar(
     return arquivos_gravados
 
 
+def _manter_estacoes_usadas(
+    clima_por_estacao: dict[str, ClimaDeUmaEstacao], municipios: tuple[MunicipioAtendido, ...]
+) -> dict[str, ClimaDeUmaEstacao]:
+    """Entram estações do estado e dos vizinhos; ficam só as que algum município usa.
+
+    Assim a lista publicada e as contas não carregam estações distantes.
+    """
+    codigos_usados = {
+        codigo for municipio in municipios for codigo in municipio.codigos_das_estacoes
+    }
+    return {
+        codigo: clima for codigo, clima in clima_por_estacao.items() if codigo in codigos_usados
+    }
+
+
 def _ler_dados_de_entrada(configuracao: Configuracao, pasta_bruta: Path) -> DadosDeEntrada:
     tabelas = ler_tabelas_das_distribuidoras(configuracao, pasta_bruta)
     interrupcoes = ler_interrupcoes_de_todos_os_anos(
@@ -171,6 +186,7 @@ def _ler_dados_de_entrada(configuracao: Configuracao, pasta_bruta: Path) -> Dado
         ler_centros_dos_municipios(pasta_bruta / "ibge" / ARQUIVO_DA_MALHA_DOS_MUNICIPIOS),
         tuple(clima.estacao for clima in clima_por_estacao.values()),
     )
+    clima_por_estacao = _manter_estacoes_usadas(clima_por_estacao, municipios)
     # O período vai do primeiro dia do primeiro ano configurado até o dia da
     # última interrupção publicada: depois disso não há como contar interrupções.
     clima = ClimaDosMunicipios(
@@ -324,6 +340,7 @@ def _montar_estacoes_do_municipio(
         {
             "codigo_inmet": estacao.codigo_inmet,
             "nome": estacao.nome,
+            "sigla_da_unidade_federativa": estacao.sigla_da_unidade_federativa,
             "distancia_em_quilometros": round(estacao.distancia_em_quilometros),
             "dias_usados": int(dias_por_estacao.get(estacao.codigo_inmet, 0)),
         }
@@ -536,6 +553,17 @@ def _encontrar_ultimo_dia_com_interrupcao(interrupcoes: pd.DataFrame) -> date:
     return ultimo_dia
 
 
+def _descrever_estacao(clima: ClimaDeUmaEstacao) -> dict[str, Any]:
+    return {
+        "codigo_inmet": clima.estacao.codigo_inmet,
+        "nome": clima.estacao.nome,
+        "sigla_da_unidade_federativa": clima.estacao.sigla_da_unidade_federativa,
+        "latitude": clima.estacao.latitude,
+        "longitude": clima.estacao.longitude,
+        "dias_com_medicao": len(clima.clima_diario),
+    }
+
+
 def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
     """Análise de sensibilidade com todos os conjuntos elétricos e lista das estações.
 
@@ -572,16 +600,10 @@ def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
         "quantidade_de_conjuntos": len(localidades),
         "dias_sem_dado_so_com_a_estacao_mais_proxima": dias_sem_dado_so_com_a_mais_proxima,
         "sensibilidade": converter_tabela_em_registros(_analisar_sensibilidade(dados, localidades)),
-        "estacoes": [
-            {
-                "codigo_inmet": clima.estacao.codigo_inmet,
-                "nome": clima.estacao.nome,
-                "latitude": clima.estacao.latitude,
-                "longitude": clima.estacao.longitude,
-                "dias_com_medicao": len(clima.clima_diario),
-            }
-            for clima in dados.clima_por_estacao.values()
-        ],
+        "estacoes": [_descrever_estacao(clima) for clima in dados.clima_por_estacao.values()],
+        "maior_distancia_da_estacao_mais_proxima_em_quilometros": max(
+            round(municipio.estacoes[0].distancia_em_quilometros) for municipio in dados.municipios
+        ),
     }
 
 
@@ -690,6 +712,7 @@ def _montar_escolhas_do_metodo(configuracao: Configuracao) -> dict[str, Any]:
             ),
         },
         "escolha_de_estacoes": {
+            "unidades_federativas": list(configuracao.escolha_de_estacoes.unidades_federativas),
             "quantidade_maxima_por_municipio": (
                 configuracao.escolha_de_estacoes.quantidade_maxima_por_municipio
             ),

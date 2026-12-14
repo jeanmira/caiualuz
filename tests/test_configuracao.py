@@ -35,6 +35,7 @@ limiar_de_chuva_em_milimetros_por_dia = 50.0
 minimo_de_horas_medidas_por_dia = 18
 
 [estacoes_meteorologicas]
+unidades_federativas = ["PR", "SC"]
 quantidade_maxima_por_municipio = 3
 distancia_maxima_em_quilometros = 100.0
 
@@ -68,6 +69,7 @@ def test_carrega_o_arquivo_versionado_no_repositorio(
     assert configuracao.abrangencia.codigo_ibge_da_unidade_federativa == "41"
     assert configuracao.escolha_de_conjuntos.parcela_minima_das_interrupcoes == 0.8
     assert configuracao.escolha_de_estacoes.quantidade_maxima_por_municipio == 3
+    assert configuracao.escolha_de_estacoes.unidades_federativas == ("PR", "SC", "SP", "MS")
     assert configuracao.agentes_fiscalizadores_dos_autos == ("ANEEL",)
 
 
@@ -164,6 +166,8 @@ def test_arquivo_inexistente_gera_erro_claro(tmp_path: Path) -> None:
          "parcela_minima_das_interrupcoes = 1.5", "parcela_minima"),
         ("quantidade_maxima_por_municipio = 3",
          "quantidade_maxima_por_municipio = 0", "quantidade_maxima"),
+        ('unidades_federativas = ["PR", "SC"]',
+         "unidades_federativas = []", "unidades_federativas"),
         ('codigo_ibge_da_unidade_federativa = "41"',
          'codigo_ibge_da_unidade_federativa = "4"', "codigo_ibge_da_unidade_federativa"),
         ('"4127700" = ["A820", "A825"]', '"41277" = ["A820"]', "definidas_por_municipio"),

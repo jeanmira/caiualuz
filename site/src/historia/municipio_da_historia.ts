@@ -102,7 +102,10 @@ function montarClimaDaHistoria(municipio: DadosDoMunicipio): HistoriaDoMunicipio
     percentualEmTempoBom: formatarParcelaOuSemDado(calcularParcelaEmTempoBom(municipio.clima.resumo)),
     diasSemDado: formatarInteiro(resumo.get("sem_dado_meteorologico")?.dias ?? 0),
     estacoes: municipio.estacoes_meteorologicas
-      .map((estacao) => `${estacao.nome} (${estacao.codigo_inmet}, a ${estacao.distancia_em_quilometros} km)`)
+      .map(
+        (estacao) =>
+          `${estacao.nome}/${estacao.sigla_da_unidade_federativa} (${estacao.codigo_inmet}, a ${estacao.distancia_em_quilometros} km)`,
+      )
       .join("; "),
   };
 }

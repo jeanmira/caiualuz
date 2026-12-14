@@ -73,6 +73,8 @@ class EscolhaDeConjuntos:
 class EscolhaDeEstacoes:
     """Regra que define quais estações meteorológicas valem para cada município."""
 
+    # Estados cujas estações entram na escolha (o analisado e os vizinhos).
+    unidades_federativas: tuple[str, ...]
     quantidade_maxima_por_municipio: int
     distancia_maxima_em_quilometros: float
     # Código IBGE do município -> códigos das estações, na ordem de preferência.
@@ -257,7 +259,11 @@ def _montar_escolha_de_estacoes(dados: dict[str, Any]) -> EscolhaDeEstacoes:
         raise ValueError("quantidade_maxima_por_municipio deve ser pelo menos 1.")
     if not (math.isfinite(distancia_maxima) and distancia_maxima > 0):
         raise ValueError("distancia_maxima_em_quilometros deve ser um número maior que zero.")
+    unidades_federativas = tuple(str(sigla).upper() for sigla in dados["unidades_federativas"])
+    if not unidades_federativas:
+        raise ValueError("unidades_federativas das estações não pode ser vazia.")
     return EscolhaDeEstacoes(
+        unidades_federativas=unidades_federativas,
         quantidade_maxima_por_municipio=quantidade_maxima,
         distancia_maxima_em_quilometros=distancia_maxima,
         definidas_por_municipio=_montar_estacoes_definidas(

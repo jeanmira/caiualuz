@@ -120,7 +120,7 @@ import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom";
     {
       estacoes.map((estacao) => (
         <li>
-          {estacao.nome} ({estacao.codigo_inmet}), a cerca de{" "}
+          {estacao.nome}/{estacao.sigla_da_unidade_federativa} ({estacao.codigo_inmet}), a cerca de{" "}
           {formatarInteiro(estacao.distancia_em_quilometros)} km: usada em{" "}
           {formatarInteiro(estacao.dias_usados)} dias.
         </li>

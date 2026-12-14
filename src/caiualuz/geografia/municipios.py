@@ -30,6 +30,7 @@ class EstacaoProxima:
     codigo_inmet: str
     nome: str
     distancia_em_quilometros: float
+    sigla_da_unidade_federativa: str = ""
 
 
 def ler_centros_dos_municipios(caminho_da_malha: Path) -> dict[str, Coordenadas]:
@@ -81,6 +82,7 @@ def escolher_estacoes_proximas(
             distancia_em_quilometros=calcular_distancia_em_quilometros(
                 centro_do_municipio, Coordenadas(estacao.latitude, estacao.longitude)
             ),
+            sigla_da_unidade_federativa=estacao.sigla_da_unidade_federativa,
         )
         for estacao in estacoes
     }

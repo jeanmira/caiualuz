@@ -9,6 +9,8 @@ export interface Metadados {
   distribuidoras: { sigla: string; nome: string; cnpj: string }[];
   escolha_de_conjuntos: { parcela_minima_das_interrupcoes: number };
   escolha_de_estacoes: {
+    /** Estados cujas estações entram: o Paraná e os vizinhos. */
+    unidades_federativas: string[];
     quantidade_maxima_por_municipio: number;
     distancia_maxima_em_quilometros: number;
   };
@@ -110,6 +112,8 @@ export interface LinhaDeSensibilidade {
 export interface EstacaoDoMunicipio {
   codigo_inmet: string;
   nome: string;
+  /** Estado da estação: num município de fronteira pode ser SC, SP ou MS. */
+  sigla_da_unidade_federativa: string;
   distancia_em_quilometros: number;
   /** Dias do período em que o clima do município veio desta estação. */
   dias_usados: number;
@@ -231,6 +235,7 @@ export interface Mapa {
 export interface EstacaoDoEstado {
   codigo_inmet: string;
   nome: string;
+  sigla_da_unidade_federativa: string;
   latitude: number;
   longitude: number;
   dias_com_medicao: number;
@@ -243,4 +248,6 @@ export interface ClimaDoEstado {
   dias_sem_dado_so_com_a_estacao_mais_proxima: number;
   sensibilidade: LinhaDeSensibilidade[];
   estacoes: EstacaoDoEstado[];
+  /** Distância da estação mais próxima ao município mais distante dela. */
+  maior_distancia_da_estacao_mais_proxima_em_quilometros: number;
 }

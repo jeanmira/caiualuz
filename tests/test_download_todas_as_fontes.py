@@ -24,7 +24,7 @@ def configuracao(caminho_da_configuracao_do_projeto: Path) -> Configuracao:
 def conteudo_do_arquivo_anual_do_inmet(ano: int) -> bytes:
     memoria = io.BytesIO()
     with zipfile.ZipFile(memoria, "w") as arquivo_compactado:
-        for estacao in ("S_PR_A820", "S_PR_A807", "SE_SP_A701"):
+        for estacao in ("S_PR_A820", "S_PR_A807", "SE_SP_A701", "SE_RJ_A652"):
             arquivo_compactado.writestr(f"INMET_{estacao}_NOME_01-01-{ano}_A_31-12-{ano}.CSV", "x")
     return memoria.getvalue()
 
@@ -54,9 +54,10 @@ def simular_ibge_e_aneel(anos_com_interrupcoes_publicadas: list[int]) -> None:
 
 
 @responses.activate
-def test_baixa_as_tres_fontes_e_extrai_as_estacoes_do_estado(
+def test_baixa_as_tres_fontes_e_extrai_as_estacoes_do_estado_e_dos_vizinhos(
     tmp_path: Path, configuracao: Configuracao
 ) -> None:
+    """A estação mais próxima de um município de fronteira pode ficar em SC, SP ou MS."""
     simular_ibge_e_aneel(anos_com_interrupcoes_publicadas=[2020, 2021])
     for ano in (2020, 2021):
         responses.get(
@@ -67,7 +68,10 @@ def test_baixa_as_tres_fontes_e_extrai_as_estacoes_do_estado(
 
     assert (tmp_path / "ibge" / ibge.NOME_DO_ARQUIVO_DE_POPULACAO).exists()
     assert (tmp_path / "ibge" / ibge.NOME_DA_MALHA_EM_TOPOJSON).exists()
+    # A701 é de SP (vizinho); A652, do RJ, fica de fora.
     assert sorted(arquivo.name for arquivo in (tmp_path / "inmet" / "estacoes").iterdir()) == [
+        "A701_2020.csv",
+        "A701_2021.csv",
         "A807_2020.csv",
         "A807_2021.csv",
         "A820_2020.csv",
@@ -89,6 +93,7 @@ def test_ano_em_curso_ainda_nao_publicado_nao_interrompe_o_download(
     baixar_todas_as_fontes(criar_sessao(), configuracao, tmp_path, ultimo_ano=2021)
 
     assert sorted(arquivo.name for arquivo in (tmp_path / "inmet" / "estacoes").iterdir()) == [
+        "A701_2020.csv",
         "A807_2020.csv",
         "A820_2020.csv",
     ]

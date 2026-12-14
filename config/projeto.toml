@@ -73,6 +73,9 @@ minimo_de_horas_medidas_por_dia = 18
 [estacoes_meteorologicas]
 # Cada município usa a estação automática do INMET mais próxima do seu centro.
 # Nos dias em que ela não mediu o mínimo de horas, vale a próxima da lista.
+# Entram as estações do Paraná e dos estados vizinhos: num município de
+# fronteira, a estação mais próxima pode ficar em SC, SP ou MS.
+unidades_federativas = ["PR", "SC", "SP", "MS"]
 quantidade_maxima_por_municipio = 3
 # Estações mais distantes que isto não entram como alternativa: o tempo lá já
 # diz pouco sobre o município. A mais próxima entra sempre, a qualquer distância.
