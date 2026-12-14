@@ -155,14 +155,16 @@ def test_dia_sem_medicao_nao_entra_como_tempo_bom_e_a_segunda_estacao_reduz_a_fa
     toledo = ler_json_estrito(pasta_processada / "municipios" / "toledo.json")
 
     resumo_por_tipo = {linha["tipo_de_dia"]: linha for linha in toledo["clima"]["resumo"]}
-    dias_do_periodo = (date(2026, 3, 12) - date(2020, 1, 1)).days + 1
+    # O resumo do período para em 31/12/2025, antes do formato novo do arquivo.
+    dias_do_periodo = (date(2025, 12, 31) - date(2020, 1, 1)).days + 1
     # A estação mais próxima mediu um dia (de clima severo); a alternativa, outro (calmo).
     assert resumo_por_tipo["tempo_bom"]["dias"] == 1
     assert resumo_por_tipo["sem_dado_meteorologico"]["dias"] == dias_do_periodo - 2
     assert toledo["clima"]["dias_sem_dado_so_com_a_estacao_mais_proxima"] == dias_do_periodo - 1
-    # As interrupções de 2026 caem em dias sem medição: ficam fora das duas categorias.
+    # A interrupção de 12/03/2024 cai num dia sem medição: fica fora das duas categorias.
+    # As de 2026 ficam fora do resumo do período.
     assert resumo_por_tipo["tempo_bom"]["interrupcoes"] == 0
-    assert resumo_por_tipo["sem_dado_meteorologico"]["interrupcoes"] == 4
+    assert resumo_por_tipo["sem_dado_meteorologico"]["interrupcoes"] == 1
 
 
 @pytest.mark.integration

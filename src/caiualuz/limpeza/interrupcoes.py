@@ -29,6 +29,9 @@ from caiualuz.limpeza.textos import (
 registro = logging.getLogger(__name__)
 
 Esquema = Literal["ate_2025", "a_partir_de_2026"]
+# Primeiro ano do formato novo do arquivo de interrupções. O site usa o mesmo
+# valor (site/src/dados/anos_parciais.ts) para separar esse ano das comparações.
+PRIMEIRO_ANO_DO_FORMATO_NOVO = 2026
 
 # Pelas regras da ANEEL (PRODIST, Módulo 8), só interrupções com duração igual
 # ou superior a 3 minutos entram no cálculo do DEC e do FEC.
