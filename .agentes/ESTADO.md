@@ -25,6 +25,8 @@
   manual documentada, pip-audit diário cobre vulnerabilidades novas.
 - Revisão de segurança: nada alto; ajustes aplicados (concorrência por
   evento, teste mais estrito).
+- Enviado em babd700; CI com os passos novos: sucesso nos dois jobs. O
+  Dependabot já rodou. Próximo: tarefa 4 (regressão visual com Playwright).
 
 ## 14/12/2026 01h50 — ciclo 4, tarefa 0e (textos); auditoria concluída
 
