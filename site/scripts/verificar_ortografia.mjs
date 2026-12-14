@@ -13,6 +13,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const PASTA_DO_SITE = path.resolve("dist");
 const PASTA_DOS_DADOS = path.resolve("..", "data", "processed");
@@ -27,11 +28,18 @@ function listarPaginasDeLeitura() {
     .map((entrada) => `${entrada.name}/index.html`);
 }
 
-function extrairTextoVisivel(html) {
+function decodificarEntidade(entidade) {
+  const numerica = /^&#(x?)([0-9a-f]+);$/i.exec(entidade);
+  if (numerica) return String.fromCodePoint(Number.parseInt(numerica[2], numerica[1] ? 16 : 10));
+  return ENTIDADES[entidade] ?? " ";
+}
+
+/** Texto que a pessoa vê na página: sem marcação, scripts, estilos e desenhos, com as entidades decodificadas. */
+export function extrairTextoVisivel(html) {
   return html
     .replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, " ")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&[a-z#0-9]+;/g, (entidade) => ENTIDADES[entidade] ?? " ")
+    .replace(/&[a-z#0-9]+;/gi, decodificarEntidade)
     .replace(/[ \t]+/g, " ");
 }
 
@@ -56,35 +64,39 @@ function prepararTextosDasPaginas() {
   });
 }
 
-gerarDicionarioDosDados();
-const documentos = [
-  path.resolve("..", "README.md"),
-  ...readdirSync(path.resolve("..", "docs"), { recursive: true })
-    .filter((arquivo) => String(arquivo).endsWith(".md"))
-    .map((arquivo) => path.resolve("..", "docs", String(arquivo))),
-];
-const RAIZ_DO_REPOSITORIO = path.resolve("..");
-const arquivos = [...prepararTextosDasPaginas(), ...documentos].map((arquivo) =>
-  path.relative(RAIZ_DO_REPOSITORIO, arquivo),
-);
-// O cspell roda a partir da raiz do repositório: com caminhos fora da pasta em
-// que ele roda, ou em arquivos citados no .gitignore (os textos extraídos), ele
-// pula os arquivos em silêncio e termina como se estivesse tudo certo. Por isso
-// também se confere quantos arquivos ele de fato leu.
-const argumentos = ["--config", "site/cspell.json", "--no-gitignore", "--no-progress", "--show-context", ...arquivos];
-// O resumo ("Files checked: N") sai na saída de erro; as palavras, na saída padrão.
-const execucao = spawnSync(path.resolve("node_modules", ".bin", "cspell"), argumentos, {
-  cwd: RAIZ_DO_REPOSITORIO,
-  encoding: "utf-8",
-});
-if (execucao.status !== 0) {
-  console.error(execucao.stdout, execucao.stderr);
-  console.error("Há palavras desconhecidas. Corrija o texto ou, se a palavra estiver certa, acrescente-a a ortografia/palavras-do-projeto.txt.");
-  process.exit(1);
+function principal() {
+  gerarDicionarioDosDados();
+  const documentos = [
+    path.resolve("..", "README.md"),
+    ...readdirSync(path.resolve("..", "docs"), { recursive: true })
+      .filter((arquivo) => String(arquivo).endsWith(".md"))
+      .map((arquivo) => path.resolve("..", "docs", String(arquivo))),
+  ];
+  const RAIZ_DO_REPOSITORIO = path.resolve("..");
+  const arquivos = [...prepararTextosDasPaginas(), ...documentos].map((arquivo) =>
+    path.relative(RAIZ_DO_REPOSITORIO, arquivo),
+  );
+  // O cspell roda a partir da raiz do repositório: com caminhos fora da pasta em
+  // que ele roda, ou em arquivos citados no .gitignore (os textos extraídos), ele
+  // pula os arquivos em silêncio e termina como se estivesse tudo certo. Por isso
+  // também se confere quantos arquivos ele de fato leu.
+  const argumentos = ["--config", "site/cspell.json", "--no-gitignore", "--no-progress", "--show-context", ...arquivos];
+  // O resumo ("Files checked: N") sai na saída de erro; as palavras, na saída padrão.
+  const execucao = spawnSync(path.resolve("node_modules", ".bin", "cspell"), argumentos, {
+    cwd: RAIZ_DO_REPOSITORIO,
+    encoding: "utf-8",
+  });
+  if (execucao.status !== 0) {
+    console.error(execucao.stdout, execucao.stderr);
+    console.error("Há palavras desconhecidas. Corrija o texto ou, se a palavra estiver certa, acrescente-a a ortografia/palavras-do-projeto.txt.");
+    process.exit(1);
+  }
+  const quantidadeConferida = Number(/Files checked: (\d+)/.exec(execucao.stdout + execucao.stderr)?.[1] ?? 0);
+  if (quantidadeConferida !== arquivos.length) {
+    console.error(`O cspell conferiu ${quantidadeConferida} de ${arquivos.length} arquivos.`);
+    process.exit(1);
+  }
+  console.log(`Ortografia conferida em ${quantidadeConferida} arquivos.`);
 }
-const quantidadeConferida = Number(/Files checked: (\d+)/.exec(execucao.stdout + execucao.stderr)?.[1] ?? 0);
-if (quantidadeConferida !== arquivos.length) {
-  console.error(`O cspell conferiu ${quantidadeConferida} de ${arquivos.length} arquivos.`);
-  process.exit(1);
-}
-console.log(`Ortografia conferida em ${quantidadeConferida} arquivos.`);
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) principal();

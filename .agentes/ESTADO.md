@@ -12,6 +12,22 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
+## 14/12/2026 03h25 — ciclo 7, tarefa 5 (links e texto)
+
+- site/scripts/verificar_links.mjs: links internos e âncoras das 405 páginas
+  (a cada push) e 426 externos (madrugada, cache de 7 dias; só 404/410
+  reprovam; o IBGE recusa robôs com 403 e fica como aviso). Decisão: script
+  próprio em vez do lychee, sem binário externo e com testes.
+- site/scripts/verificar_ortografia.mjs: cspell pt-BR no texto visível de 7
+  páginas, README e docs; nomes dos dados num dicionário gerado. Nenhum erro
+  de português encontrado; nomes de biblioteca passaram para crases.
+- Defeito achado no próprio verificador antes do envio: com caminhos fora da
+  pasta ou no .gitignore, o cspell pulava os arquivos e saía com sucesso;
+  agora roda da raiz e confere a contagem de arquivos lidos.
+- Palavra grudada em link: já coberto desde a tarefa 1 (verificar_site.mjs).
+- Revisão: nada alto; aplicados caminho base, scripts embutidos ignorados,
+  codificação inválida relatada, fila contínua e cache salvo sempre.
+
 ## 14/12/2026 02h50 — ciclo 6, tarefa 4 (regressão)
 
 - site/tests/regressao.test.ts: fluxos de ranking, metodologia, página de
