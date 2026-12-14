@@ -74,14 +74,15 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 - **Cinco distribuidoras, dois formatos de arquivo, conjuntos de divisa.** Cada conjunto é identificado pelo CNPJ da distribuidora; conjuntos de divisa entram pelo município paranaense.
 - **Desempenho no 4G.** Mapa desenhado na construção, camada de conjuntos sob demanda, um orçamento de 90 kB de JavaScript verificado por teste.
 - **Acessibilidade.** Cada município alcançável pelo teclado, com rótulo para leitor de tela; tabela com os mesmos dados do mapa; contraste AA conferido por código; nenhuma informação só por cor ou só por animação.
+- **Auditoria dos dados.** Uma revisão independente refez as contas a partir dos arquivos brutos: chaves únicas, fusos, DEC e FEC recalculados (diferença de até 1% do oficial), 20 dias de clima conferidos à mão. Ela achou a causa lida errado em 81% das interrupções de 2020 e dois meses ausentes nos arquivos; o primeiro foi corrigido, o segundo é declarado no site ([relatório](docs/auditoria-dados.md)).
 - **Linguagem.** Todo texto é descritivo: mostra o que os dados registram, com fonte e data, sem atribuir causa ou culpa.
 
 ## Números de qualidade
 
 | Item | Resultado |
 |---|---|
-| Testes do pipeline (pytest) | 209, cobertura de 97% |
-| Testes do site | 44 de regras (node --test) e 46 do site construído e no navegador (Playwright), contra o build de produção |
+| Testes do pipeline (pytest) | 238, cobertura de 97% |
+| Testes do site | 49 de regras (node --test) e 51 do site construído e no navegador (Playwright), contra o build de produção |
 | Navegadores | Chromium (sem interface e com janela visível) e Firefox, com e sem movimento reduzido |
 | Lighthouse, página inicial, celular simulado | desempenho 96, acessibilidade 100, boas práticas 100, SEO 100 (mediana de três rodadas) |
 | Lighthouse, página inicial, computador | 100 em tudo |
@@ -162,6 +163,11 @@ Para rodar o pipeline e conferir os números na sua máquina, veja o [guia de de
   isso a análise é feita por conjunto, e a ligação entre município e conjunto
   usa só as interrupções de 2026 em diante.
 - Os dados do ano corrente são parciais e podem ser revisados.
+- O arquivo de interrupções de 2025 não traz junho da Copel, e o de 2022 não
+  traz agosto da COCEL. Os totais desses anos não incluem esses meses; o site
+  avisa ao lado de cada total. O DEC e o FEC vêm de outro arquivo, completo.
+- O arquivo de 2026 mudou de formato: um mesmo evento pode aparecer uma vez por
+  município atingido. Por isso 2026 fica fora das comparações entre anos.
 - Alguns registros de interrupção têm duração de semanas ou meses e são
   mantidos como publicados.
 - O INMET não declara uma licença para os dados históricos e informa que o uso e

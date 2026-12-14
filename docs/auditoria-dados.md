@@ -1,0 +1,201 @@
+# Auditoria dos dados e da análise
+
+Esta revisão foi feita com ceticismo, para achar erros. Um auditor que não
+escreveu o pipeline refez as contas a partir dos arquivos brutos em
+`data/raw`, com scripts próprios em DuckDB e Python. Ele não usou as funções do
+projeto, exceto para comparar resultados. Depois cada problema crítico foi
+conferido de novo antes de qualquer correção. Data da auditoria: 14/12/2026.
+Período dos dados: 01/01/2020 a 30/09/2026.
+
+## Resumo
+
+| Gravidade | Problema | Situação |
+|---|---|---|
+| Crítica | Junho de 2025 da Copel e agosto de 2022 da COCEL não estão nos arquivos de interrupções da ANEEL | Lacuna declarada no site e em `distribuidoras.json`; totais não estimados |
+| Crítica | Causa da interrupção lida com um separador só: 81% de 2020 e 7% de 2025 viravam "Não classificada" | Corrigido e reprocessado |
+| Alta | Percentual em tempo bom com dois denominadores (página do município × história e mapa) | Corrigido: uma função só |
+| Alta | 2026 entra nas análises de clima que juntam anos, apesar do formato novo | Pendente (fila, tarefa 0b) |
+| Alta | Conjuntos criados em 2022 deixam 59 municípios com 2020–2021 vazios ou truncados, sem aviso | Pendente (fila, tarefa 0c) |
+| Média | Dia sem nenhuma medição de rajada (ou de chuva) pode ser classificado como tempo bom | Pendente (fila, tarefa 0d) |
+| Média | Códigos IBGE errados no arquivo de 2026 (homônimos de SC, municípios de SP e MG) e pares conjunto–município fora da ligação da ANEEL | Pendente: texto da metodologia (tarefa 0e) |
+| Média | "Todas as distribuidoras com concessão" deixa de fora CELESC, CERAL e CASTRO-DIS, com conjuntos no Paraná | Pendente: texto (tarefa 0e) |
+| Baixa | 218 interrupções de 2026 com mais de 30 dias, uma terminando em 2031 | Pendente: só afeta faixas de duração (tarefa 0e) |
+
+## 1. Duplicidade e chaves únicas
+
+**Como.** Contagem de linhas brutas, de linhas distintas e de cada chave
+candidata, por arquivo e entre arquivos.
+
+**Resultado.**
+- O arquivo de 2025 traz todas as linhas em dobro (1.405.278 linhas brutas nos
+  conjuntos do Paraná, 702.596 distintas). Os outros anos têm de 23 a 606 linhas
+  repetidas. O pipeline remove as linhas idênticas comparando todas as colunas
+  padronizadas, e o resultado é o mesmo que comparando todas as colunas do
+  arquivo.
+- Nenhuma interrupção aparece em dois arquivos anuais. A que começa em 31/12 e
+  termina em 1/1 fica só no arquivo do ano de início.
+- Linhas quase idênticas (mesmo conjunto, início e fim, códigos diferentes)
+  somam uns 5% por ano. Quase todas têm unidades consumidoras atingidas
+  diferentes, o que indica equipamentos distintos no mesmo evento. O pipeline
+  conta as duas e a metodologia declara isso.
+- Indicadores (DEC, FEC e consumidores), limites e compensações vêm repetidos
+  cerca de duas vezes, sem nenhum valor divergente entre as cópias.
+- Ligação município–conjunto e INMET (estação, data e hora) sem chave repetida.
+
+**Testes que travam a regra.** `tests/test_dados_processados.py` confere, nos
+dados publicados, que cada município, conjunto, ano das séries, auto de infração
+e par município–conjunto aparece uma vez só.
+
+## 2. Datas e horários
+
+**Como.** Busca de início depois do fim, fim ausente, duração zero, durações
+acima de 30 dias, datas fora do ano do arquivo e meses vazios por distribuidora.
+O fuso foi conferido pelo código e pelo perfil das horas de início.
+
+**Resultado.**
+- Nenhum início depois do fim, nenhum fim ausente, nenhuma data ilegível.
+- **Fuso.** A ANEEL publica em horário local: as interrupções programadas têm
+  pico às 9h–10h, queda ao meio-dia e novo pico às 13h, um expediente. O INMET
+  publica em UTC, e o pipeline converte para `America/Sao_Paulo` antes de
+  agrupar por dia civil. O cruzamento usa o mesmo fuso e o mesmo dia.
+- **Meses faltando.** O arquivo de 2025 não tem nenhuma linha da Copel em junho
+  (maio tem 50.987 interrupções e julho 50.695). O de 2022 não tem agosto da
+  COCEL. As outras distribuidoras têm esses meses normais.
+- Em 2026 há 218 interrupções com mais de 30 dias, quase todas com 1 unidade
+  consumidora. A mediana de restabelecimento não muda.
+
+**Correção.** O pipeline lista os meses sem nenhuma interrupção de cada
+distribuidora (`listar_meses_sem_interrupcoes`, campo
+`meses_sem_interrupcoes_no_arquivo`). O site mostra o aviso ao lado do total da
+página inicial e do gráfico anual de cada município atendido pela distribuidora.
+O total não é completado com estimativa: o número exibido continua sendo o que
+os arquivos trazem.
+
+**Consequência declarada.** Pela média de maio e julho, faltam cerca de 37 a
+39 mil interrupções da Copel em 2025. Com elas, 2025 seria o ano com mais
+interrupções de 2020–2025. O DEC, o FEC, o ranking e os 35 conjuntos acima do
+limite não são afetados, porque vêm do arquivo de indicadores, que tem junho.
+
+**Testes.** `tests/test_metricas.py` (mês vazio de uma distribuidora inteira,
+ano parcial até o último dia) e `site/tests/site_construido.test.ts` (aviso na
+página inicial e na de Toledo).
+
+## 3. 2026 com 9 meses acima de 2025 inteiro
+
+**Como.** Comparação mês a mês e com os indicadores oficiais, que não mudaram
+de formato.
+
+**Resultado.** O aumento é efeito do formato novo do arquivo de interrupções,
+não uma mudança no serviço:
+- de janeiro a setembro, a contagem da Copel sobe 37%, enquanto os consumidores
+  interrompidos pelo FEC oficial caem 13% (de 19,4 para 16,9 milhões);
+- até 2025, a soma de unidades consumidoras atingidas reproduz o oficial com
+  erro de 0% a 4%; em 2026 passa dele em 9% a 27% de janeiro a julho;
+- cerca de 10% das linhas de 2026 repetem o mesmo evento em outro município,
+  com outro código; agrupando por evento, janeiro a março ficam iguais a 2025;
+- a partir de abril, a mediana de unidades consumidoras por interrupção cai
+  para 1 e as interrupções de 3 a 10 minutos dobram.
+
+**Situação.** O site já separa 2026 nas contagens com o aviso "formato novo da
+ANEEL, não comparável aos anteriores". Falta separá-lo também no resumo de
+clima, na análise de sensibilidade e na lista de dias com mais interrupções
+(tarefa 0b da fila).
+
+## 4. Cruzamento com o tempo
+
+**Como.** O auditor reescreveu a leitura dos CSV do INMET e a classificação do
+dia do zero e comparou com o pipeline em Toledo (estações A820 e A825).
+
+**Resultado.**
+- 20 dias sorteados (semente 42): 20 de 20 iguais no tipo de dia, na estação, na
+  chuva e na rajada. No período inteiro (2.465 dias), nenhuma discordância.
+- Totais: 141 dias de clima severo, 2.294 de tempo bom e 30 sem dado; só com a
+  A820, 213 dias sem dado (172 em 2024), todos com menos de 18 horas medidas.
+- Distâncias: A820 a 30,8 km e A825 a 93,9 km do centro do município.
+- Só com a estação mais próxima a conclusão se mantém: razão de 3,59 contra
+  3,53, e 81% contra 82% das interrupções em tempo bom.
+- **Problema.** Nos dias em que a A825 substitui a A820, 180 de 183 são "tempo
+  bom" sem nenhuma medição de rajada. Um dia sem anemômetro só poderia ser
+  severo pela chuva. A regra deveria exigir as duas medições (tarefa 0d).
+- **Problema corrigido.** A página do município dividia as interrupções em tempo
+  bom pelo total, inclusive as de dias sem dado, enquanto a história e o mapa
+  usavam só os dias com medição. Toledo aparecia com 81,2% num lugar e 82,2% no
+  outro; Primeiro de Maio, com 16% e 88%. Agora as duas telas usam
+  `calcularParcelaEmTempoBom`, com a regra da metodologia.
+
+**Testes.** `site/tests/percentual_em_tempo_bom.test.ts`.
+
+## 5. Coerência dos números
+
+**Como.** DEC e FEC recalculados a partir das interrupções (3 minutos ou mais,
+sem expurgo, soma mensal de unidades consumidoras × horas dividida pelos
+consumidores do conjunto) e comparação de cada total exibido com os dados.
+
+**Resultado.**
+
+| Conjunto | Ano | DEC recalculado | DEC oficial | FEC recalculado | FEC oficial |
+|---|---|---|---|---|---|
+| 15928 Toledo | 2024 | 6,01 | 5,97 | 3,78 | 3,76 |
+| 15928 Toledo | 2025 (11 meses) | 6,36 | 6,36 | 4,58 | 4,58 |
+| 15968 | 2024 | 6,49 | 6,56 | 4,16 | 4,18 |
+| 15968 | 2025 (11 meses) | 6,02 | 5,99 | 4,60 | 4,59 |
+
+Nenhuma diferença passa de 1%. Com os expurgos, o DEC seria de 13 a 15 horas;
+essa é a diferença entre as interrupções do site e o DEC, declarada na
+metodologia.
+
+Conferem: 399 municípios (todos os códigos do IBGE do Paraná, nenhum perdido ou
+repetido), 5 distribuidoras escolhidas, 167 conjuntos no ranking de 2025, 35
+acima do limite de DEC, Toledo com DEC 6,79 h e limite 7,00 h, e 3.458.029
+interrupções de 2020 a 30/09/2026.
+
+**Testes.** `site/tests/numeros_publicados.test.ts` compara os números escritos
+no README e nos registros de decisão com os dados processados.
+`tests/test_dados_processados.py` confere a ligação município–conjunto e que os
+dias classificados somam o período inteiro em cada município.
+
+## 6. Causa das interrupções
+
+**Como.** Contagem dos textos distintos do campo de fato gerador por ano e do
+formato de cada um.
+
+**Resultado.** Cada distribuidora escreve ORIGEM, TIPO, CAUSA e DETALHE de um
+jeito: com hífen, ponto e vírgula, barra, hífen com espaços ou só espaço, e de
+2020 a 2022 várias escrevem "NAO-PROGRAMADA". O pipeline dividia o texto só em
+hífen. Proporção de interrupções com causa "Não classificada" no Paraná:
+
+| Ano | Antes | Depois |
+|---|---|---|
+| 2020 | 81,3% | 0,9% |
+| 2021 | 80,5% | 1,0% |
+| 2022 | 33,2% | 1,0% |
+| 2023 | 7,7% | 1,6% |
+| 2024 | 7,4% | 1,3% |
+| 2025 | 6,8% | 1,2% |
+
+**Correção.** A leitura reconhece a origem e o tipo pelo nome. Os rótulos
+"Manutenção programada" e "Alteração programada" passaram a "Manutenção" e
+"Alteração", porque o formato de 2026 traz manutenção não programada e o tipo já
+fica numa coluna própria. Totais, DEC, FEC, ranking e clima não mudaram; só a
+divisão por causa.
+
+**Testes.** `tests/test_limpeza_interrupcoes.py`, um caso para cada grafia
+encontrada nos arquivos.
+
+## 7. Metodologia
+
+Pontos levantados na leitura como revisor de artigo, a tratar nos textos:
+- "Interrupções por mil unidades consumidoras" dá o mesmo peso a um evento que
+  atinge 1 unidade e a outro que atinge 5 mil, e soma o conjunto inteiro,
+  inclusive a parte em municípios vizinhos. O texto avisa que o FEC mede a
+  experiência do consumidor; a limitação fica registrada.
+- Como 94% dos dias com medição são de tempo bom, o percentual de interrupções
+  em tempo bom reflete em boa parte essa proporção. A estatística informativa é
+  a razão por dia, que o site também mostra.
+- "Tempo bom" inclui dias com até 49 mm de chuva ou rajada de 59 km/h. A
+  definição está na metodologia; um nome como "sem clima severo registrado"
+  seria mais exato.
+- A análise de sensibilidade varia só os limiares; não varia o mínimo de horas,
+  a distância das estações nem a exigência das duas medições.
+
+O que não foi auditado: os autos de infração e os contornos dos conjuntos.
