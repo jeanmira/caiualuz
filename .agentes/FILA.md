@@ -2,6 +2,13 @@
 
 Status: [ ] a fazer · [~] em andamento · [x] feita · [!] bloqueada (com motivo)
 
+0. [ ] PRIORIDADE MÁXIMA — Auditoria crítica dos dados e da análise (pode levar mais de um ciclo), com subagente auditor que não participou do pipeline:
+   duplicidade (interrupções entre arquivos e anos, chaves, linhas quase idênticas; DEC/FEC, limites, compensações, municípios, conjuntos, INMET) com chave única e teste por tabela;
+   datas e horários (fusos INMET UTC × ANEEL local, mesmo dia civil; início depois do fim, durações absurdas, datas fora do período, meses faltando, mudanças de formato; 2026 parcial em todos os cálculos; por que 2026 com 9 meses passa 2025 inteiro);
+   cruzamento com o tempo (refazer à mão 20 dias sorteados; 213 dias sem dado; A820 e A825; conclusão só com a estação mais próxima; sensibilidade e limiares);
+   coerência (DEC e FEC recalculados das interrupções × oficiais, diferenças acima de 5% explicadas; 399 municípios, 5 distribuidoras, 167 conjuntos, 35 acima do limite, Toledo 6,79 h e 7,00 h; ligação município, conjunto e IBGE; teste que compara cada número do site e do README com os dados);
+   metodologia (suposições, vieses, causa × correlação, normalização; textos neutros, limitações declaradas).
+   Entrega: docs/auditoria-dados.md, testes novos, correções com dados reprocessados e site atualizado. Número que mudar vai em destaque no ESTADO.md (antigo, novo, motivo); nunca ajustar para manter o resultado anterior.
 1. [ ] Bugs vistos pelo autor, com teste para cada:
    (a) faltam espaços antes de links ("Oranking", "nametodologia"); procurar todos os casos no site;
    (b) ao passar o mouse no mapa da história aparece a descrição longa para leitor de tela (o `<title>` do SVG vira dica do navegador e sai da tela); manter a descrição acessível (aria-label, desc ou texto só para leitor de tela) sem aparecer como dica.
