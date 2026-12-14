@@ -36,6 +36,7 @@ descartava dias sem nenhuma hora completa, e com isso sumiam dias severos
 (Toledo caiu de 123 para 117). Corrigido com teste antes do envio.
 README e ADR 0007 reescritos: a estação de reserva quase não ajuda Toledo.
 A conclusão se mantém.
+Enviado em 158c38f; CI: sucesso. Próximo: 0e (textos da metodologia).
 
 ## 14/12/2026 00h45 — ciclo 2 (agendado), tarefas 0b (envio) e 0c
 
