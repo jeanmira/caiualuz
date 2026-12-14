@@ -66,3 +66,11 @@ test("as faixas de cada ano vão e voltam do HTML sem perder o sem dado", () => 
   assert.equal(texto, "0 3 - 5");
   assert.deepEqual(lerFaixasDeCadaAno(texto), faixas);
 });
+
+test("atributo de faixas vazio não vira a faixa zero", () => {
+  assert.deepEqual(lerFaixasDeCadaAno(""), []);
+});
+
+test("sem anos, a posição do ano é sempre a primeira", () => {
+  assert.equal(escolherPosicaoDoAno(0.5, 0), 0);
+});

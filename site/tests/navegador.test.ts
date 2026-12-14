@@ -376,6 +376,49 @@ test("com movimento reduzido, números e título já aparecem prontos e o mapa t
   await pagina.context().close();
 });
 
+test("se o movimento reduzido for ligado no meio da linha do tempo, o mapa continua no passo certo", async () => {
+  const { pagina, erros } = await abrirPaginaInicial({});
+  await rolarAtePasso(pagina, "linha-do-tempo", 0.6);
+
+  await pagina.emulateMedia({ reducedMotion: "reduce" });
+  await pagina.waitForTimeout(600);
+  await rolarAtePasso(pagina, "linha-do-tempo", 0.7);
+
+  assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "linha-do-tempo");
+  assert.match(
+    (await pagina.locator("[data-camera-da-historia]").getAttribute("transform")) ?? "",
+    /matrix\((?!1,0,0,1,0,0\))/,
+  );
+  const classesDosMunicipios = await pagina
+    .locator(".municipio-da-historia")
+    .evaluateAll((formas) => formas.map((forma) => forma.getAttribute("class") ?? ""));
+  assert.ok(classesDosMunicipios.every((classe) => /\b(faixa-\d|sem-dado)\b/.test(classe)));
+  assert.deepEqual(erros, []);
+  await pagina.context().close();
+});
+
+test("nas páginas de município, o leitor de tela recebe o valor final dos números que contam", async () => {
+  const contexto = await navegador.newContext({ viewport: TELA_DE_COMPUTADOR });
+  const pagina = await contexto.newPage();
+  await pagina.goto(`${enderecoDoSite}municipio/toledo/`);
+  await pagina.waitForTimeout(300);
+
+  const numeros = await pagina.locator(".indicadores-em-destaque .valor").evaluateAll((elementos) =>
+    elementos.map((elemento) => ({
+      escondido: elemento.getAttribute("aria-hidden"),
+      copia: elemento.nextElementSibling?.classList.contains("visualmente-oculto")
+        ? elemento.nextElementSibling.textContent
+        : null,
+    })),
+  );
+  assert.ok(numeros.length > 0);
+  for (const numero of numeros) {
+    assert.equal(numero.escondido, "true");
+    assert.match(numero.copia ?? "", /\d/);
+  }
+  await contexto.close();
+});
+
 test("o gráfico do clima termina desenhado, com os números, depois da rolagem", async () => {
   const { pagina } = await abrirPaginaInicial({});
 
