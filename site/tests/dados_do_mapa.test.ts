@@ -133,7 +133,11 @@ test("o rótulo do ano incompleto diz até quando vão os dados", () => {
   const dados = montarDadosDoMapa(MAPA, ENDERECOS);
 
   assert.equal(montarRotuloDoAno(dados, 1), "2025");
-  assert.equal(montarRotuloDoAno(dados, 2), "2026 (dados até 30/09/2026)");
+  assert.equal(
+    montarRotuloDoAno(dados, 2),
+    "2026 (ano parcial, formato novo da ANEEL, não comparável aos anteriores (dados até 30/09/2026))",
+  );
+  assert.equal(montarRotuloDoAno(dados, 2, "conjuntos"), "2026 (ano parcial)");
 });
 
 test("o rótulo para leitor de tela traz nome, valor, indicador e ano", () => {

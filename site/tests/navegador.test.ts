@@ -419,6 +419,33 @@ test("nas páginas de município, o leitor de tela recebe o valor final dos núm
   await contexto.close();
 });
 
+test("no computador, a roda do mouse rola a página e o zoom pede Ctrl", async () => {
+  const { pagina, erros } = await abrirPaginaInicial({});
+  const desenho = pagina.locator("[data-mapa] [data-desenho]");
+  await desenho.scrollIntoViewIfNeeded();
+  const caixa = await desenho.boundingBox();
+  assert.ok(caixa);
+  await pagina.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+  const rolagemAntes = await pagina.evaluate(() => window.scrollY);
+
+  await pagina.mouse.wheel(0, 300);
+  await pagina.waitForTimeout(400);
+
+  assert.ok((await pagina.evaluate(() => window.scrollY)) > rolagemAntes, "a página não rolou");
+  assert.match((await pagina.locator("[data-camera]").getAttribute("transform")) ?? "", /scale\(1\)|^$/);
+  assert.ok(await pagina.locator("[data-aviso-de-zoom]").isVisible());
+  assert.match(await pagina.locator("[data-aviso-de-zoom]").innerText(), /(Ctrl|⌘) \+ rolagem para ampliar/);
+
+  await pagina.keyboard.down("Control");
+  await pagina.mouse.wheel(0, -400);
+  await pagina.keyboard.up("Control");
+  await pagina.waitForTimeout(400);
+
+  assert.match((await pagina.locator("[data-camera]").getAttribute("transform")) ?? "", /scale\((?!1\))/);
+  assert.deepEqual(erros, []);
+  await pagina.context().close();
+});
+
 test("o gráfico do clima termina desenhado, com os números, depois da rolagem", async () => {
   const { pagina } = await abrirPaginaInicial({});
 
