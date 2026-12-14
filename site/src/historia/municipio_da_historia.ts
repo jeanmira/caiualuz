@@ -5,6 +5,7 @@
  */
 import { escreverAnoDasInterrupcoes, ehAnoDoFormatoNovo } from "../dados/anos_parciais.ts";
 import { carregarRanking } from "../dados/carregar.ts";
+import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom.ts";
 import type { DadosDoMunicipio } from "../dados/tipos.ts";
 import { formatarData, formatarInteiro, formatarNumero, formatarPercentual } from "../formatacao.ts";
 import { formatarValorDoIndicador } from "../mapa/indicadores.ts";
@@ -46,7 +47,6 @@ export function montarHistoriaDoMunicipio(municipio: DadosDoMunicipio, enderecoD
   const severo = resumo.get("clima_severo");
   const tempoBom = resumo.get("tempo_bom");
   const semDado = resumo.get("sem_dado_meteorologico");
-  const somaComDado = (severo?.interrupcoes ?? 0) + (tempoBom?.interrupcoes ?? 0);
   return {
     chave: municipio.municipio.codigo_ibge,
     nome: municipio.municipio.nome,
@@ -86,12 +86,15 @@ export function montarHistoriaDoMunicipio(municipio: DadosDoMunicipio, enderecoD
         porDia: formatarNumero(tempoBom?.interrupcoes_por_dia ?? null, 1),
         valor: tempoBom?.interrupcoes_por_dia ?? 0,
       },
-      percentualEmTempoBom:
-        somaComDado > 0 ? `${formatarNumero(((tempoBom?.interrupcoes ?? 0) / somaComDado) * 100, 0)}%` : "sem dado",
+      percentualEmTempoBom: formatarParcelaOuSemDado(calcularParcelaEmTempoBom(municipio.clima.resumo)),
       diasSemDado: formatarInteiro(semDado?.dias ?? 0),
       estacoes: municipio.estacoes_meteorologicas
         .map((estacao) => `${estacao.nome} (${estacao.codigo_inmet}, a ${estacao.distancia_em_quilometros} km)`)
         .join("; "),
     },
   };
+}
+
+function formatarParcelaOuSemDado(parcela: number | null): string {
+  return parcela === null ? "sem dado" : `${formatarNumero(parcela * 100, 0)}%`;
 }
