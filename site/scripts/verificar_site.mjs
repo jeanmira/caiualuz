@@ -10,6 +10,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const PASTA_DO_SITE = path.resolve("dist");
 // Mesmo caminho base usado na construção (por padrão, "/").
@@ -77,7 +78,11 @@ function verificarPalavrasGrudadasEmLinks(conteudo) {
 }
 
 function verificarPagina(caminho) {
-  const conteudo = readFileSync(caminho, "utf-8");
+  return verificarConteudoDaPagina(readFileSync(caminho, "utf-8"));
+}
+
+/** Problemas de uma página a partir do HTML dela. */
+export function verificarConteudoDaPagina(conteudo) {
   const problemas = [];
   if (!conteudo.includes(TRECHO_DO_AVISO)) problemas.push("sem o aviso de independência");
   if (!conteudo.includes(AVISO_DA_LICENCA_DA_ANEEL)) problemas.push("sem o aviso da licença ODbL");
@@ -141,9 +146,13 @@ function verificarSite() {
   return problemas;
 }
 
-const problemas = verificarSite();
-if (problemas.length > 0) {
-  console.error(problemas.join("\n"));
-  process.exit(1);
+function principal() {
+  const problemas = verificarSite();
+  if (problemas.length > 0) {
+    console.error(problemas.join("\n"));
+    process.exit(1);
+  }
+  console.log(`Site verificado: ${listarPaginas(PASTA_DO_SITE).length} páginas sem problemas.`);
 }
-console.log(`Site verificado: ${listarPaginas(PASTA_DO_SITE).length} páginas sem problemas.`);
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) principal();
