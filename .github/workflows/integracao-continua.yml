@@ -76,8 +76,26 @@ jobs:
           npm test
           npm run build
           npm run verificar
+          npm run links
+          npm run ortografia
           npx playwright install --with-deps chromium
           npm run test:site
+
+      # Links externos só na execução da madrugada: os sites do governo são lentos
+      # e às vezes ficam fora do ar, o que não deve travar um push. O resultado
+      # fica em cache por alguns dias entre as execuções.
+      - name: Recuperar o cache dos links externos
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: site/.cache
+          key: links-externos-${{ github.run_id }}
+          restore-keys: links-externos-
+
+      - name: Links externos
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        working-directory: site
+        run: npm run links:externos
 
       - name: Regressão visual (capturas de referência)
         working-directory: site

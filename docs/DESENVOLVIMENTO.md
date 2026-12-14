@@ -31,6 +31,9 @@ npm run tipos      # verificação de tipos (astro check)
 npm test           # regras do mapa
 npm run build      # gera site/dist
 npm run verificar  # confere o site construído
+npm run links      # links internos e âncoras do site construído
+npm run links:externos  # também os externos (rede; cache de 7 dias em site/.cache)
+npm run ortografia # português do texto das páginas, do README e de docs/
 npx playwright install chromium   # só na primeira vez
 npm run test:site  # mapa, história e temas no site construído e no navegador (Chromium)
 npm run test:firefox  # os testes de navegador em Firefox (npx playwright install firefox)
@@ -47,7 +50,7 @@ O GIF do README e os vídeos de `docs/capturas` saem de um roteiro automatizado
 (`site/scripts/gravar-demonstracao/`), que serve a pasta `dist` sozinho e grava
 em tela de computador (1440 x 900) e de celular (390 x 844), com um cursor
 desenhado que segue o mouse e círculos nos toques do celular. Precisa do ffmpeg
-com libx264; se ele não estiver no sistema, informe o caminho em `FFMPEG`:
+com `libx264`; se ele não estiver no sistema, informe o caminho em `FFMPEG`:
 
 ```bash
 cd site
@@ -58,7 +61,7 @@ Para regravar só uma parte, passe os nomes depois de `--`:
 `npm run demonstracao -- gif celular` (as partes são `completa`, `gif` e
 `celular`).
 
-Uma forma de obter um ffmpeg com libx264 sem instalar nada no sistema:
+Uma forma de obter um ffmpeg com `libx264` sem instalar nada no sistema:
 `python3 -m venv /tmp/ffmpeg && /tmp/ffmpeg/bin/pip install imageio-ffmpeg`,
 e o caminho sai de
 `/tmp/ffmpeg/bin/python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"`.
@@ -93,7 +96,9 @@ site/tests/             testes do mapa (node --test e Playwright)
 - `.github/workflows/integracao-continua.yml` roda a cada push em main, a cada
   pull request e toda madrugada (03:23 em Brasília): pytest com cobertura
   mínima de 90%, ruff, bandit, pip-audit, npm audit, verificação de tipos,
-  testes de regras do site, construção, verificação e testes no navegador.
+  testes de regras do site, construção, verificação, links internos,
+  ortografia, testes no navegador e regressão visual; na execução da madrugada,
+  também os links externos.
   As ações são fixadas pelo hash do commit; `tests/test_integracao_continua.py`
   confere isso.
 - `.github/dependabot.yml` abre pull requests semanais para pip, npm e as ações.
