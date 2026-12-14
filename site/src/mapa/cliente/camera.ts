@@ -36,13 +36,16 @@ export interface Camera {
  *
  * Com o mapa inteiro na tela, um dedo só continua rolando a página; o arraste
  * com um dedo passa a mover o mapa depois de ampliado. Dois dedos sempre
- * ampliam.
+ * ampliam. No computador, a roda do mouse rola a página: o zoom só acontece
+ * com Ctrl ou ⌘ pressionado (a pinça do touchpad chega assim também), para o
+ * mapa não prender quem só quer descer a página.
  */
 export function criarCamera(
   svg: SVGSVGElement,
   grupoDasFormas: SVGGElement,
   duracaoEmMilissegundos: number,
   aoMudarAmpliacao: (ampliado: boolean) => void,
+  aoRolarSemTecla: () => void,
 ): Camera {
   const { width: largura, height: altura } = svg.viewBox.baseVal;
   const estaAmpliado = () => zoomTransform(svg).k >= AMPLIACAO_MINIMA_PARA_CONSIDERAR_AMPLIADO;
@@ -58,6 +61,12 @@ export function criarCamera(
     .filter((evento: Event) => {
       if (evento.type === "touchstart") {
         return (evento as TouchEvent).touches.length > 1 || estaAmpliado();
+      }
+      if (evento.type === "wheel") {
+        const rolagem = evento as WheelEvent;
+        const pediuZoom = rolagem.ctrlKey || rolagem.metaKey;
+        if (!pediuZoom) aoRolarSemTecla();
+        return pediuZoom;
       }
       if (evento.type === "mousedown") {
         const eventoDoMouse = evento as MouseEvent;
