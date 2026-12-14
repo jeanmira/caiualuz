@@ -89,7 +89,7 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 | Item | Resultado |
 |---|---|
 | Testes do pipeline (pytest) | 243, cobertura de 97% |
-| Testes do site | 53 de regras (node --test) e 53 do site construído e no navegador (Playwright), contra o build de produção |
+| Testes do site | 53 de regras (node --test) e 60 do site construído e no navegador (Playwright), contra o build de produção, com 10 capturas de referência (celular e computador) |
 | Navegadores | Chromium (sem interface e com janela visível) e Firefox, com e sem movimento reduzido |
 | Lighthouse, página inicial, celular simulado | desempenho 96, acessibilidade 100, boas práticas 100, SEO 100 (mediana de três rodadas) |
 | Lighthouse, página inicial, computador | 100 em tudo |
