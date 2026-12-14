@@ -65,9 +65,10 @@ const cssDaBarraDeTempoBom = `.clima-do-estado-na-inicial{--cor-do-tempo-bom:${C
       role="img"
       aria-labelledby="descricao-do-grafico-do-clima"
     >
-      <title id="descricao-do-grafico-do-clima">
+      {/* Descrição em desc, e não em title: o título viraria uma dica longa ao passar o mouse. */}
+      <desc id="descricao-do-grafico-do-clima">
         {barras.map((barra) => `${barra.rotulo}: ${formatarNumero(barra.porDia, 1)} interrupções por dia`).join(". ")}.
-      </title>
+      </desc>
       {
         barras.map((barra, posicao) => {
           const centro = posicao * ALTURA_DE_CADA_LINHA + 58;

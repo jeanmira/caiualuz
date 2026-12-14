@@ -66,9 +66,12 @@ function verificarScripts(conteudo) {
  */
 function verificarPalavrasGrudadasEmLinks(conteudo) {
   const semBlocosIgnorados = conteudo.replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, "");
+  // Também conta como grudado o fechamento de uma marcação de texto colado no
+  // link ("</strong><a>"). Uma letra logo depois de </a> pode ser plural
+  // legítimo ("<a>conjunto</a>s"); hoje o site não usa isso, então é acusada.
   const grudados = [
-    ...semBlocosIgnorados.matchAll(/[\p{L}\p{N},.;:]<a\b[^>]*>([^<]{0,30})/gu),
-    ...semBlocosIgnorados.matchAll(/<\/a>([\p{L}\p{N}(])/gu),
+    ...semBlocosIgnorados.matchAll(/(?:[\p{L}\p{N},.;:]|<\/(?:strong|em|b|i|span)>)<a\b[^>]*>[^<]{0,30}/gu),
+    ...semBlocosIgnorados.matchAll(/<\/a>(?:[\p{L}\p{N}(]|<(?:strong|em|b|i|span)\b)/gu),
   ];
   return grudados.slice(0, 3).map((encontrado) => `palavra grudada em link: "${encontrado[0].replace(/<[^>]*>/g, "").slice(0, 40)}"`);
 }

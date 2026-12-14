@@ -129,6 +129,8 @@ const haReferencia = colunas.some((coluna) => coluna.referencia != null);
   {
     colunasPosicionadas.map((coluna) => (
       <g>
+        {/* Aqui o title é de propósito: uma frase curta com o valor da coluna, que o
+            navegador mostra ao passar o mouse e o leitor de tela também lê. */}
         <title>{coluna.descricao}</title>
         <path
           d={desenharColuna(coluna.centro, coluna.valor)}
