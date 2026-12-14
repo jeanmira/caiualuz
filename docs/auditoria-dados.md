@@ -14,7 +14,7 @@ Período dos dados: 01/01/2020 a 30/09/2026.
 | Crítica | Junho de 2025 da Copel e agosto de 2022 da COCEL não estão nos arquivos de interrupções da ANEEL | Lacuna declarada no site e em `distribuidoras.json`; totais não estimados |
 | Crítica | Causa da interrupção lida com um separador só: 81% de 2020 e 7% de 2025 viravam "Não classificada" | Corrigido e reprocessado |
 | Alta | Percentual em tempo bom com dois denominadores (página do município × história e mapa) | Corrigido: uma função só |
-| Alta | 2026 entra nas análises de clima que juntam anos, apesar do formato novo | Pendente (fila, tarefa 0b) |
+| Alta | 2026 entra nas análises de clima que juntam anos, apesar do formato novo | Corrigido: o clima cobre 2020 a 2025 |
 | Alta | Conjuntos criados em 2022 deixam 59 municípios com 2020–2021 vazios ou truncados, sem aviso | Pendente (fila, tarefa 0c) |
 | Média | Dia sem nenhuma medição de rajada (ou de chuva) pode ser classificado como tempo bom | Pendente (fila, tarefa 0d) |
 | Média | Códigos IBGE errados no arquivo de 2026 (homônimos de SC, municípios de SP e MG) e pares conjunto–município fora da ligação da ANEEL | Pendente: texto da metodologia (tarefa 0e) |
@@ -96,10 +96,13 @@ não uma mudança no serviço:
 - a partir de abril, a mediana de unidades consumidoras por interrupção cai
   para 1 e as interrupções de 3 a 10 minutos dobram.
 
-**Situação.** O site já separa 2026 nas contagens com o aviso "formato novo da
-ANEEL, não comparável aos anteriores". Falta separá-lo também no resumo de
-clima, na análise de sensibilidade e na lista de dias com mais interrupções
-(tarefa 0b da fila).
+**Correção.** O site já separava 2026 nas contagens com o aviso "formato novo
+da ANEEL, não comparável aos anteriores". Agora as análises de clima que juntam
+anos (resumo do período, sensibilidade e dias com mais interrupções) também
+param em 31/12/2025, com aviso nas páginas. Em Toledo, a razão entre dias de
+clima severo e de tempo bom foi de 3,53 para 3,61; a faixa da sensibilidade, de
+2,6–3,6 para 2,6–3,7 vezes. O resumo por ano continua mostrando 2026, separado.
+Testes: `tests/test_pipeline.py` e `site/tests/site_construido.test.ts`.
 
 ## 4. Cruzamento com o tempo
 
@@ -113,7 +116,8 @@ dia do zero e comparou com o pipeline em Toledo (estações A820 e A825).
   A820, 213 dias sem dado (172 em 2024), todos com menos de 18 horas medidas.
 - Distâncias: A820 a 30,8 km e A825 a 93,9 km do centro do município.
 - Só com a estação mais próxima a conclusão se mantém: razão de 3,59 contra
-  3,53, e 81% contra 82% das interrupções em tempo bom.
+  3,53, e 81% contra 82% das interrupções em tempo bom (conferência feita com o
+  período até 30/09/2026, antes do recorte do item 3).
 - **Problema.** Nos dias em que a A825 substitui a A820, 180 de 183 são "tempo
   bom" sem nenhuma medição de rajada. Um dia sem anemômetro só poderia ser
   severo pela chuva. A regra deveria exigir as duas medições (tarefa 0d).
