@@ -1,0 +1,76 @@
+"""Regras que a configuração da integração contínua precisa manter.
+
+Uma mudança descuidada no workflow (uma ação por etiqueta, um passo removido,
+a cobertura mínima baixada) não quebra nenhum teste do código; este arquivo
+acusa a mudança.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+RAIZ = Path(__file__).resolve().parent.parent
+WORKFLOWS = RAIZ / ".github" / "workflows"
+INTEGRACAO_CONTINUA = WORKFLOWS / "integracao-continua.yml"
+HASH_DE_COMMIT = re.compile(r"^[^@]+@[0-9a-f]{40}$")
+
+pytestmark = pytest.mark.unit
+
+
+def ler_yaml(caminho: Path) -> dict:
+    return yaml.safe_load(caminho.read_text(encoding="utf-8"))
+
+
+def comandos_do_job(workflow: dict, nome_do_job: str) -> str:
+    return "\n".join(passo.get("run", "") for passo in workflow["jobs"][nome_do_job]["steps"])
+
+
+@pytest.mark.parametrize("caminho", sorted(WORKFLOWS.glob("*.yml")), ids=lambda c: c.name)
+def test_toda_acao_de_terceiros_e_fixada_pelo_hash_do_commit(caminho: Path) -> None:
+    workflow = ler_yaml(caminho)
+    acoes = [
+        passo["uses"]
+        for job in workflow["jobs"].values()
+        for passo in job.get("steps", [])
+        if "uses" in passo
+    ]
+
+    assert acoes
+    assert [acao for acao in acoes if not HASH_DE_COMMIT.match(acao)] == []
+
+
+def test_integracao_continua_roda_em_main_em_pull_request_e_toda_madrugada() -> None:
+    # O YAML lê a chave "on" como o booleano True.
+    gatilhos = ler_yaml(INTEGRACAO_CONTINUA)[True]
+
+    assert gatilhos["push"]["branches"] == ["main"]
+    assert "pull_request" in gatilhos
+    assert gatilhos["schedule"][0]["cron"].split()[2:] == ["*", "*", "*"]
+
+
+def test_pipeline_exige_cobertura_de_90_por_cento_e_audita_as_dependencias() -> None:
+    comandos = comandos_do_job(ler_yaml(INTEGRACAO_CONTINUA), "pipeline")
+
+    assert "--cov-fail-under=90" in comandos
+    assert "pip-audit" in comandos and "--require-hashes" in comandos
+    assert "bandit" in comandos and "ruff check" in comandos
+
+
+def test_site_confere_vulnerabilidades_tipos_testes_build_e_verificador() -> None:
+    comandos = comandos_do_job(ler_yaml(INTEGRACAO_CONTINUA), "site")
+
+    for comando in ("npm audit", "npm run tipos", "npm test", "npm run build", "npm run verificar"):
+        assert comando in comandos, comando
+    assert "npm run test:site" in comandos
+
+
+def test_dependabot_cobre_pip_npm_e_as_acoes() -> None:
+    configuracao = ler_yaml(RAIZ / ".github" / "dependabot.yml")
+
+    assert {atualizacao["package-ecosystem"] for atualizacao in configuracao["updates"]} == {
+        "pip",
+        "npm",
+        "github-actions",
+    }
