@@ -59,12 +59,27 @@ function verificarScripts(conteudo) {
   return problemas;
 }
 
+/**
+ * Palavra grudada em link: "O<a>ranking</a>" aparece como "Oranking". Acontece
+ * quando o texto termina numa linha e o link começa na seguinte, porque a
+ * quebra de linha entre os dois não vira espaço no HTML.
+ */
+function verificarPalavrasGrudadasEmLinks(conteudo) {
+  const semBlocosIgnorados = conteudo.replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, "");
+  const grudados = [
+    ...semBlocosIgnorados.matchAll(/[\p{L}\p{N},.;:]<a\b[^>]*>([^<]{0,30})/gu),
+    ...semBlocosIgnorados.matchAll(/<\/a>([\p{L}\p{N}(])/gu),
+  ];
+  return grudados.slice(0, 3).map((encontrado) => `palavra grudada em link: "${encontrado[0].replace(/<[^>]*>/g, "").slice(0, 40)}"`);
+}
+
 function verificarPagina(caminho) {
   const conteudo = readFileSync(caminho, "utf-8");
   const problemas = [];
   if (!conteudo.includes(TRECHO_DO_AVISO)) problemas.push("sem o aviso de independência");
   if (!conteudo.includes(AVISO_DA_LICENCA_DA_ANEEL)) problemas.push("sem o aviso da licença ODbL");
   problemas.push(...verificarScripts(conteudo));
+  problemas.push(...verificarPalavrasGrudadasEmLinks(conteudo));
   if (!/<meta name="description" content="[^"]+"/.test(conteudo)) problemas.push("sem descrição");
 
   for (const figuraNoHtml of conteudo.match(/<figure[\s\S]*?<\/figure>/g) ?? []) {
