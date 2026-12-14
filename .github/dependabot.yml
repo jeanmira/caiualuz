@@ -3,6 +3,10 @@
 # qualquer merge, que é sempre manual.
 version: 2
 updates:
+  # Para o Python, o Dependabot lê o pyproject.toml, mas não regenera os locks
+  # com hashes do pip-compile; eles são regenerados à mão (veja
+  # docs/DESENVOLVIMENTO.md). O pip-audit diário da integração contínua acusa
+  # uma vulnerabilidade nova nas versões travadas.
   - package-ecosystem: pip
     directory: /
     schedule:

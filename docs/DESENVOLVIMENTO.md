@@ -94,6 +94,10 @@ site/tests/             testes do mapa (node --test e Playwright)
   As ações são fixadas pelo hash do commit; `tests/test_integracao_continua.py`
   confere isso.
 - `.github/dependabot.yml` abre pull requests semanais para pip, npm e as ações.
+  Os locks do Python (`requirements.lock` e `requirements-dev.lock`, com hashes)
+  não são atualizados por ele; para regenerá-los:
+  `.venv/bin/pip-compile --allow-unsafe --extra=desenvolvimento --generate-hashes --output-file=requirements-dev.lock --strip-extras pyproject.toml`
+  (e o mesmo sem `--extra` para `requirements.lock`).
 - `.github/workflows/atualizar-dados.yml` roda toda segunda-feira: testa, baixa
   os arquivos novos das fontes, processa e registra `data/processed` no
   repositório.

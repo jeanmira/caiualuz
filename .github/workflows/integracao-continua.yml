@@ -21,7 +21,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: integracao-continua-${{ github.ref }}
+  # O evento entra no grupo: um push em main não cancela a execução agendada.
+  group: integracao-continua-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
