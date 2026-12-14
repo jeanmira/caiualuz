@@ -73,6 +73,7 @@ const tituloCompleto = `${titulo} | ${NOME_DO_SITE}`;
     <meta property="og:url" content={enderecoCanonico} />
     <meta property="og:locale" content="pt_BR" />
     <meta name="theme-color" content={COR_DO_FUNDO_DO_MAPA} />
+    <link rel="icon" href={montarEndereco("/favicon.svg")} type="image/svg+xml" />
     <style set:html={cssDasCoresDaEscala}></style>
     {aparencia === "leitura" && <script is:inline src={montarEndereco("/tema.js")}></script>}
   </head>
