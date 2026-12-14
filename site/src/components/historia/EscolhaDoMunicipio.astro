@@ -12,7 +12,16 @@ const municipios = obterHistoriaMontada()
 ---
 
 <section class="escolha" aria-labelledby="titulo-da-escolha" data-escolha>
-  <form class="formulario-da-escolha" role="search" data-formulario-da-escolha hidden>
+  <noscript>
+    <!-- Sem JavaScript a busca não funciona; a lista de links abaixo faz o papel dela.
+         O formulário já vem visível para a página não mudar de altura ao carregar. -->
+    <style is:inline>
+      .formulario-da-escolha {
+        display: none;
+      }
+    </style>
+  </noscript>
+  <form class="formulario-da-escolha" role="search" data-formulario-da-escolha>
     <label id="titulo-da-escolha" for="campo-da-escolha">Escolha seu município</label>
     <div class="campo-e-botao">
       <input
@@ -25,9 +34,9 @@ const municipios = obterHistoriaMontada()
       />
       <button type="submit">Ver</button>
     </div>
-    <datalist id="nomes-para-a-escolha">
-      {municipios.map((municipio) => <option value={municipio.nome} />)}
-    </datalist>
+    <!-- As sugestões são criadas pelo navegador: sem JavaScript o formulário fica
+         escondido e a lista de links abaixo faz o papel dele. -->
+    <datalist id="nomes-para-a-escolha" data-sugestoes-da-escolha></datalist>
     <p class="aviso-da-escolha" role="status" data-aviso-da-escolha></p>
     <p class="convite-da-escolha">Ou toque em qualquer município do mapa logo abaixo.</p>
   </form>
@@ -41,12 +50,12 @@ const municipios = obterHistoriaMontada()
   </details>
 </section>
 
-<style>
+<style is:global>
   .escolha {
     max-width: 44rem;
     padding: 1rem 0 5rem;
   }
-  .formulario-da-escolha label {
+  .escolha .formulario-da-escolha label {
     display: block;
     margin-bottom: 0.75rem;
     font-family: var(--fonte-de-titulo);
@@ -55,11 +64,11 @@ const municipios = obterHistoriaMontada()
     line-height: 1.1;
     color: var(--cor-da-luz);
   }
-  .campo-e-botao {
+  .escolha .campo-e-botao {
     display: flex;
     gap: 0.6rem;
   }
-  .campo-e-botao input {
+  .escolha .campo-e-botao input {
     flex: 1;
     min-width: 0;
     min-height: 3.6rem;
@@ -71,7 +80,7 @@ const municipios = obterHistoriaMontada()
     font: inherit;
     font-size: 1.2rem;
   }
-  .campo-e-botao button {
+  .escolha .campo-e-botao button {
     min-height: 3.6rem;
     padding: 0 1.4rem;
     border: 0;
@@ -83,17 +92,17 @@ const municipios = obterHistoriaMontada()
     font-weight: 650;
     cursor: pointer;
   }
-  .aviso-da-escolha:empty {
+  .escolha .aviso-da-escolha:empty {
     display: none;
   }
-  .convite-da-escolha {
+  .escolha .convite-da-escolha {
     margin: 0.75rem 0 0;
     color: var(--texto-secundario);
   }
-  .lista-de-municipios {
+  .escolha .lista-de-municipios {
     margin-top: 1.25rem;
   }
-  .lista-de-municipios ul {
+  .escolha .lista-de-municipios ul {
     columns: 12rem auto;
     padding-left: 1.1rem;
     font-size: 0.92rem;

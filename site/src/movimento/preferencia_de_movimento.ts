@@ -52,7 +52,8 @@ export function ligarComPreferenciaDeMovimento(
   // As posições dos gatilhos dependem da altura do texto: depois que as fontes
   // e o restante da página carregam, elas são recalculadas.
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
-  window.addEventListener("load", () => ScrollTrigger.refresh());
+  if (document.readyState === "complete") ScrollTrigger.refresh();
+  else window.addEventListener("load", () => ScrollTrigger.refresh());
   remontar();
   return { remontar };
 }

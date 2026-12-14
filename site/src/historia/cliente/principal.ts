@@ -13,7 +13,7 @@ import { SplitText } from "gsap/SplitText";
 
 import { ligarContadoresPresosARolagem } from "../../movimento/contadores";
 import { animarGraficos } from "../../movimento/graficos";
-import { ligarComPreferenciaDeMovimento } from "../../movimento/preferencia_de_movimento";
+import { type ControleDoMovimento, ligarComPreferenciaDeMovimento } from "../../movimento/preferencia_de_movimento";
 import { acenderAbertura } from "./abertura";
 import { revelarMapaLivre, revelarTitulos } from "./entradas";
 import { ligarEscolhaDoMunicipio } from "./escolha_do_municipio";
@@ -47,15 +47,34 @@ function montarCoreografia(movimentoPermitido: boolean): () => void {
   };
 }
 
-const movimento = ligarComPreferenciaDeMovimento(montarCoreografia, encontrar<HTMLElement>("[data-aviso-de-movimento]"));
-
 const abertura = encontrar<HTMLElement>("[data-abertura]");
 const pedeMenosMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (abertura && !pedeMenosMovimento) acenderAbertura(abertura);
 
-if (historia) {
+/**
+ * A abertura é a única coisa na primeira tela; o resto da coreografia fica
+ * abaixo dela. Montá-lo no primeiro momento ocioso do navegador deixa a
+ * página responder mais cedo.
+ */
+function quandoOcioso(tarefa: () => void): void {
+  if ("requestIdleCallback" in window) window.requestIdleCallback(tarefa, { timeout: 600 });
+  else setTimeout(tarefa, 1);
+}
+
+// Duas tarefas separadas: nenhuma vira uma tarefa longa que trava a página.
+quandoOcioso(() => {
+  const movimento = ligarComPreferenciaDeMovimento(montarCoreografia, encontrar<HTMLElement>("[data-aviso-de-movimento]"));
+  quandoOcioso(() => {
+    ligarEscolhaEInteracao(movimento).catch((erro: unknown) => {
+      console.error("Não foi possível ligar a escolha do município.", erro);
+    });
+  });
+});
+
+async function ligarEscolhaEInteracao(movimento: ControleDoMovimento): Promise<void> {
+  if (!historia) return;
   ligarInteracaoDaHistoria(historia, anosDaHistoria);
-  const escolha = ligarEscolhaDoMunicipio({
+  const escolha = await ligarEscolhaDoMunicipio({
     raizDaHistoria: historia,
     formulario: encontrar<HTMLFormElement>("[data-formulario-da-escolha]"),
     aoMudar: (rolarAteOMunicipio) => {

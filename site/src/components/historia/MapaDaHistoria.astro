@@ -26,10 +26,6 @@ import { QUANTIDADE_DE_FAIXAS } from "../../mapa/dados_do_mapa";
 
 const COR_SEM_DADO = "#3d3846";
 
-/** "/municipio/toledo/" vira "toledo": é o que vai no endereço da página inicial. */
-function extrairNomeDoEndereco(endereco: string): string {
-  return endereco.split("/").filter(Boolean).at(-1) ?? "";
-}
 
 const historia = obterHistoriaMontada();
 const anoDeReferencia = historia.anos[historia.posicaoDoAnoDeReferencia];
@@ -108,10 +104,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
               d={forma.desenho}
               class={`municipio-da-historia ${classeDaFaixaNoAno(forma.faixasDeCadaAno, historia.posicaoDoAnoDeReferencia)}`}
               data-chave={forma.chave}
-              data-nome={forma.nome}
-              data-endereco={extrairNomeDoEndereco(forma.endereco)}
               data-faixas={forma.faixasDeCadaAno}
-              data-valores={forma.valoresDeCadaAno}
             />
           ))
         }
@@ -243,22 +236,24 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
   </div>
 </section>
 
-<style>
+<!-- Estilos globais com o prefixo .historia: sem escopo, o HTML não leva um
+     atributo extra em cada uma das 399 formas. -->
+<style is:global>
   .historia {
     position: relative;
     display: grid;
     grid-template-columns: 1fr;
   }
-  .palco-da-historia,
-  .passos-da-historia {
+  .historia .palco-da-historia,
+  .historia .passos-da-historia {
     grid-area: 1 / 1;
   }
-  .legenda-das-fontes-da-historia {
+  .historia .legenda-das-fontes-da-historia {
     grid-row: 2;
     max-width: var(--largura-de-leitura);
   }
   /* No celular o mapa fica na metade de cima da tela; o texto passa por baixo dele. */
-  .palco-da-historia {
+  .historia .palco-da-historia {
     position: sticky;
     top: 0;
     display: grid;
@@ -269,53 +264,57 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
     overflow: hidden;
   }
   /* O zoom acontece dentro do quadro do mapa: o que passa da borda é cortado. */
-  .desenho-da-historia {
+  .historia .desenho-da-historia {
     width: 100%;
     max-width: none;
     height: auto;
     max-height: 68svh;
     overflow: hidden;
   }
-  .passos-da-historia {
+  .historia .passos-da-historia {
     position: relative;
     z-index: 1;
     padding-bottom: 20svh;
     pointer-events: none;
   }
-  .passo {
+  .historia .passo {
     --fundo-do-passo: color-mix(in srgb, var(--superficie) 86%, transparent);
     min-height: 100svh;
     display: grid;
     align-content: end;
     padding: 0 0 6svh;
   }
-  .conteudo-do-passo {
+  .historia .conteudo-do-passo {
     padding: 1.1rem;
     background: var(--fundo-do-passo);
     pointer-events: auto;
   }
-  .conteudo-do-passo > * {
+  .historia .conteudo-do-passo > * {
     margin: 0 0 0.6rem;
   }
-  .conteudo-do-passo > :last-child {
+  .historia .conteudo-do-passo > :last-child {
     margin-bottom: 0;
   }
-  .sobretitulo {
+  .historia .sobretitulo {
     color: var(--cor-da-luz);
     font-size: 0.78rem;
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
-  .passo h3 {
+  /* O display do passo venceria o atributo hidden dos passos do município. */
+  .historia .passo[hidden] {
+    display: none;
+  }
+  .historia .passo h3 {
     font-size: clamp(1.45rem, 4vw, 2.4rem);
     line-height: 1.08;
   }
-  .destaque-numerico {
+  .historia .destaque-numerico {
     color: var(--cor-da-luz);
   }
   @media (max-width: 59.99rem) {
-    .passo {
+    .historia .passo {
       font-size: 0.95rem;
     }
   }
@@ -324,22 +323,22 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
       grid-template-columns: minmax(19rem, 25rem) 1fr;
       gap: 0 3rem;
     }
-    .palco-da-historia {
+    .historia .palco-da-historia {
       grid-area: 1 / 2;
       align-content: center;
       padding-top: 0;
     }
-    .passos-da-historia {
+    .historia .passos-da-historia {
       grid-area: 1 / 1;
     }
-    .legenda-das-fontes-da-historia {
+    .historia .legenda-das-fontes-da-historia {
       grid-column: 1 / -1;
     }
-    .passo {
+    .historia .passo {
       align-content: center;
       padding: 0;
     }
-    .conteudo-do-passo {
+    .historia .conteudo-do-passo {
       padding: 0;
       background: none;
     }
@@ -347,7 +346,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
 
   /* Mapa: sempre colorido. O preenchimento nunca volta ao neutro; ao trocar de
      ano, a cor passa direto de uma faixa para a outra. */
-  .municipio-da-historia {
+  .historia .municipio-da-historia {
     fill: var(--cor, var(--faixa-0));
     stroke: color-mix(in srgb, var(--cor-da-noite) 60%, white);
     stroke-width: 0.5;
@@ -355,24 +354,24 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
     cursor: pointer;
     transition: fill 0.3s;
   }
-  .municipio-da-historia.sem-dado {
+  .historia .municipio-da-historia.sem-dado {
     fill: #3d3846;
   }
-  .conjuntos-acima-do-limite {
+  .historia .conjuntos-acima-do-limite {
     opacity: 0;
     pointer-events: none;
   }
-  .conjuntos-acima-do-limite path {
+  .historia .conjuntos-acima-do-limite path {
     fill: url(#hachura-acima-do-limite);
     stroke: var(--cor-da-luz);
     stroke-width: 1.4;
     vector-effect: non-scaling-stroke;
   }
-  .traco-da-hachura {
+  .historia .traco-da-hachura {
     stroke: var(--cor-da-luz);
     stroke-width: 1.4;
   }
-  .contorno-do-municipio-escolhido {
+  .historia .contorno-do-municipio-escolhido {
     fill: none;
     stroke: var(--cor-da-luz);
     stroke-width: 3;
@@ -382,16 +381,16 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
   }
   /* Enquanto a rolagem pinta o mapa ano a ano, a cor muda a cada quadro: a
      transição do CSS atrasaria a cor em relação à rolagem. */
-  .cor-pela-rolagem .municipio-da-historia {
+  .historia .cor-pela-rolagem .municipio-da-historia {
     transition: none;
   }
-  .acoes-do-escolhido {
+  .historia .acoes-do-escolhido {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem 1.25rem;
   }
-  .botao-do-estado {
+  .historia .botao-do-estado {
     min-height: 2.75rem;
     padding: 0.5rem 1rem;
     border: 1px solid var(--cor-da-luz);
@@ -401,36 +400,36 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
     font: inherit;
     cursor: pointer;
   }
-  .barras-do-clima-do-escolhido {
+  .historia .barras-do-clima-do-escolhido {
     width: 100%;
     max-width: 26rem;
     overflow: visible;
   }
-  .barras-do-clima-do-escolhido .rotulo-da-barra {
+  .historia .barras-do-clima-do-escolhido .rotulo-da-barra {
     fill: var(--texto-secundario);
     font-size: 14px;
   }
-  .barra-do-severo,
-  .barra-do-tempo-bom {
+  .historia .barra-do-severo,
+  .historia .barra-do-tempo-bom {
     stroke-width: 24;
   }
-  .barra-do-severo {
+  .historia .barra-do-severo {
     stroke: var(--cor-da-luz);
   }
-  .barra-do-tempo-bom {
+  .historia .barra-do-tempo-bom {
     stroke: var(--cor-do-tempo-bom);
   }
-  .barras-do-clima-do-escolhido .numero-da-barra {
+  .historia .barras-do-clima-do-escolhido .numero-da-barra {
     fill: var(--texto-principal);
     font-family: var(--fonte-de-titulo);
     font-size: 24px;
     font-weight: 700;
   }
-  .nota-do-clima-do-escolhido {
+  .historia .nota-do-clima-do-escolhido {
     font-size: 0.85rem;
     color: var(--texto-secundario);
   }
-  .contorno-em-destaque-da-historia {
+  .historia .contorno-em-destaque-da-historia {
     fill: none;
     stroke: var(--cor-da-luz);
     stroke-width: 2.5;
@@ -441,17 +440,17 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
   /* Sem script, o mapa mostra o resumo: cores do ano de referência e os
      conjuntos acima do limite. Com movimento reduzido, cada passo troca o
      data-estado e estas regras aplicam o estado final, sem transição. */
-  [data-estado="resumo"] .conjuntos-acima-do-limite,
-  [data-estado="acima-do-limite"] .conjuntos-acima-do-limite {
+  .historia [data-estado="resumo"] .conjuntos-acima-do-limite,
+  .historia [data-estado="acima-do-limite"] .conjuntos-acima-do-limite {
     opacity: 1;
   }
-  [data-estado="acima-do-limite"] .municipios-da-historia {
+  .historia [data-estado="acima-do-limite"] .municipios-da-historia {
     opacity: 0.55;
   }
-  [data-estado$="linha-do-tempo"] ~ .ano-em-destaque {
+  .historia [data-estado$="linha-do-tempo"] ~ .ano-em-destaque {
     opacity: 1;
   }
-  .ano-em-destaque {
+  .historia .ano-em-destaque {
     position: absolute;
     top: 6svh;
     right: 0;
@@ -459,7 +458,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
     justify-items: end;
     opacity: 0;
   }
-  .numero-do-ano {
+  .historia .numero-do-ano {
     font-family: var(--fonte-de-titulo);
     font-size: clamp(3.5rem, 12vw, 8rem);
     font-weight: 700;
@@ -467,13 +466,13 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
     font-variant-numeric: tabular-nums;
     color: var(--cor-da-luz);
   }
-  .aviso-do-ano {
+  .historia .aviso-do-ano {
     max-width: 16rem;
     font-size: 0.8rem;
     text-align: right;
     color: var(--texto-secundario);
   }
-  .legenda-da-historia {
+  .historia .legenda-da-historia {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 0.9rem;
@@ -483,7 +482,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
     font-size: 0.78rem;
     color: var(--texto-secundario);
   }
-  .amostra-da-faixa {
+  .historia .amostra-da-faixa {
     display: inline-block;
     width: 0.8rem;
     height: 0.8rem;
@@ -491,12 +490,12 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
     vertical-align: -0.1rem;
     background: var(--cor);
   }
-  .convite-para-tocar {
+  .historia .convite-para-tocar {
     margin: 0.4rem 0 0;
     font-size: 0.82rem;
     color: var(--texto-secundario);
   }
-  .convite-para-tocar::before {
+  .historia .convite-para-tocar::before {
     content: "";
     display: inline-block;
     width: 0.5rem;
@@ -505,7 +504,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
     border-radius: 50%;
     background: var(--cor-da-luz);
   }
-  .dica-da-historia {
+  .historia .dica-da-historia {
     position: absolute;
     z-index: 2;
     max-width: 15rem;
@@ -518,7 +517,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
     pointer-events: none;
   }
   @media (max-width: 59.99rem) {
-    .ano-em-destaque {
+    .historia .ano-em-destaque {
       top: auto;
       bottom: 46svh;
     }
