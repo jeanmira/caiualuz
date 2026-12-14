@@ -17,9 +17,9 @@ Período dos dados: 01/01/2020 a 30/09/2026.
 | Alta | 2026 entra nas análises de clima que juntam anos, apesar do formato novo | Corrigido: o clima cobre 2020 a 2025 |
 | Alta | Conjuntos criados em 2022 deixam 59 municípios com 2020–2021 vazios ou truncados, sem aviso | Declarado: 66 páginas avisam quais conjuntos começam depois de 2020 |
 | Média | Dia sem nenhuma medição de rajada (ou de chuva) pode ser classificado como tempo bom | Corrigido: a hora só conta com as duas medições |
-| Média | Códigos IBGE errados no arquivo de 2026 (homônimos de SC, municípios de SP e MG) e pares conjunto–município fora da ligação da ANEEL | Pendente: texto da metodologia (tarefa 0e) |
-| Média | "Todas as distribuidoras com concessão" deixa de fora CELESC, CERAL e CASTRO-DIS, com conjuntos no Paraná | Pendente: texto (tarefa 0e) |
-| Baixa | 218 interrupções de 2026 com mais de 30 dias, uma terminando em 2031 | Pendente: só afeta faixas de duração (tarefa 0e) |
+| Média | Códigos IBGE errados no arquivo de 2026 (homônimos de SC, municípios de SP e MG) e pares conjunto–município fora da ligação da ANEEL | Declarado na metodologia; códigos usados como publicados |
+| Média | "Todas as distribuidoras com concessão" deixa de fora CELESC, CERAL e CASTRO-DIS, com conjuntos no Paraná | Texto corrigido: recorte de cinco distribuidoras declarado |
+| Baixa | 218 interrupções de 2026 com mais de 30 dias, uma terminando em 2031 | Declarado na metodologia; mantidos como publicados (a mediana não muda) |
 
 ## 1. Duplicidade e chaves únicas
 
@@ -213,7 +213,8 @@ completada com estimativa. Testes: `site/tests/conjuntos_novos.test.ts` e
 
 ## 8. Metodologia
 
-Pontos levantados na leitura como revisor de artigo, a tratar nos textos:
+Pontos levantados na leitura como revisor de artigo, todos declarados agora na
+metodologia do site e no README:
 - "Interrupções por mil unidades consumidoras" dá o mesmo peso a um evento que
   atinge 1 unidade e a outro que atinge 5 mil, e soma o conjunto inteiro,
   inclusive a parte em municípios vizinhos. O texto avisa que o FEC mede a
