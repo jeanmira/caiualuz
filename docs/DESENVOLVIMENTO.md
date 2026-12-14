@@ -72,6 +72,11 @@ As versões das dependências Python ficam travadas em `requirements.lock` e
 `requirements-dev.lock`. Para atualizá-las: `pip-compile --generate-hashes`
 (os comandos completos estão no começo de cada arquivo).
 
+Cada tabela do pipeline tem um esquema Pandera (`src/caiualuz/esquemas.py`,
+documentado em [verificacao/esquemas.md](verificacao/esquemas.md)). Uma
+violação para o `processar` com a lista das regras violadas; uma regra nova
+precisa ser conferida antes nos arquivos reais, para não reprovar dado válido.
+
 `data/raw` fica fora do git por causa do tamanho. `data/processed` é versionado:
 são arquivos JSON (cerca de 14 MB), e o site é construído só a partir deles.
 

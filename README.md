@@ -84,7 +84,8 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 
 | Item | Resultado |
 |---|---|
-| Testes do pipeline (pytest) | 262, cobertura de 97%; complexidade máxima 8 e funções de até 40 linhas |
+| Testes do pipeline (pytest) | 285, cobertura de 97%; complexidade máxima 8 e funções de até 40 linhas |
+| Esquemas das tabelas (Pandera) | 12 tabelas, do bruto ao agregado, validadas em toda execução do pipeline: tipos, chaves únicas, faixas e regras entre colunas ([esquemas](docs/verificacao/esquemas.md)) |
 | Testes do site | 63 de regras (node --test), 71 do site construído e no navegador e 14 de regressão com 10 capturas de referência (celular e computador), todos com Playwright contra o build de produção |
 | Estrutura do código do site (ESLint e jscpd) | complexidade máxima 8, funções de até 40 linhas e no máximo 5 parâmetros, sem exceções; nenhum trecho duplicado |
 | Navegadores | Chromium (sem interface e com janela visível) e Firefox, com e sem movimento reduzido |

@@ -17,6 +17,12 @@ from typing import Literal
 
 import pandas as pd
 
+from caiualuz.esquemas import (
+    ESQUEMA_DAS_INTERRUPCOES_BRUTAS_A_PARTIR_DE_2026,
+    ESQUEMA_DAS_INTERRUPCOES_BRUTAS_ATE_2025,
+    ESQUEMA_DAS_INTERRUPCOES_PADRONIZADAS,
+    validar,
+)
 from caiualuz.limpeza.arquivos_da_aneel import (
     ler_parquet_das_distribuidoras,
     listar_colunas_do_parquet,
@@ -43,6 +49,10 @@ COLUNAS_QUE_SO_EXISTEM_A_PARTIR_DE_2026 = {"CodConjUnidadeConsumidora", "DscFato
 COLUNA_DO_CNPJ_POR_ESQUEMA: dict[Esquema, str] = {
     "ate_2025": "NumCPFCNPJ",
     "a_partir_de_2026": "NumCNPJDistribuidora",
+}
+ESQUEMA_BRUTO_DE_CADA_FORMATO = {
+    "ate_2025": ESQUEMA_DAS_INTERRUPCOES_BRUTAS_ATE_2025,
+    "a_partir_de_2026": ESQUEMA_DAS_INTERRUPCOES_BRUTAS_A_PARTIR_DE_2026,
 }
 
 COLUNAS_DE_TEXTO_REPETIDO = [
@@ -156,7 +166,11 @@ def ler_interrupcoes_das_distribuidoras(
     tabela_bruta = ler_parquet_das_distribuidoras(
         caminho, COLUNA_DO_CNPJ_POR_ESQUEMA[esquema], cnpjs_numericos
     )
-    return compactar_interrupcoes(padronizar_interrupcoes(tabela_bruta))
+    validar(tabela_bruta, ESQUEMA_BRUTO_DE_CADA_FORMATO[esquema])
+    padronizada = validar(
+        padronizar_interrupcoes(tabela_bruta), ESQUEMA_DAS_INTERRUPCOES_PADRONIZADAS
+    )
+    return compactar_interrupcoes(padronizada)
 
 
 def compactar_interrupcoes(interrupcoes: pd.DataFrame) -> pd.DataFrame:
@@ -251,6 +265,8 @@ def _concluir_padronizacao(tabela: pd.DataFrame) -> pd.DataFrame:
         .astype("object"),
         causa=tabela["causa"].map(_rotulo_da_causa).astype("object"),
         motivo_do_expurgo=tabela["motivo_do_expurgo"].astype("object"),
+        # Unidade atingida ausente vira zero, de propósito: a interrupção continua
+        # contada, mas não soma unidades. Por isso o esquema não vê esses nulos.
         unidades_consumidoras_atingidas=pd.to_numeric(
             tabela["unidades_consumidoras_atingidas"], errors="coerce"
         )

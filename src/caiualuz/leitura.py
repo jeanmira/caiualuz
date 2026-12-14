@@ -8,6 +8,11 @@ from pathlib import Path
 import pandas as pd
 
 from caiualuz.configuracao import Configuracao
+from caiualuz.esquemas import (
+    ler_data_de_geracao,
+    montar_esquema_das_interrupcoes_do_periodo,
+    validar,
+)
 from caiualuz.limpeza.arquivos_da_aneel import ler_csv_da_aneel, ler_data_de_geracao_do_parquet
 from caiualuz.limpeza.clima import ler_medicoes_horarias_do_inmet, resumir_clima_por_dia
 from caiualuz.limpeza.estacoes import EstacaoMeteorologica, ler_identificacao_da_estacao
@@ -141,10 +146,15 @@ def ler_interrupcoes_de_todos_os_anos(
         (tabela["inicio"].dt.year >= configuracao.primeiro_ano)
         & tabela["codigo_do_conjunto"].isin(conjuntos_do_estado)
     ]
-    return InterrupcoesDasDistribuidoras(
-        tabela=tabela.reset_index(drop=True),
-        data_de_geracao=max(ler_data_de_geracao_do_parquet(arquivo) for arquivo in arquivos),
+    data_de_geracao = max(ler_data_de_geracao_do_parquet(arquivo) for arquivo in arquivos)
+    tabela = tabela.reset_index(drop=True)
+    validar(
+        tabela,
+        montar_esquema_das_interrupcoes_do_periodo(
+            date(configuracao.primeiro_ano, 1, 1), ler_data_de_geracao(data_de_geracao)
+        ),
     )
+    return InterrupcoesDasDistribuidoras(tabela=tabela, data_de_geracao=data_de_geracao)
 
 
 def ler_clima_de_todas_as_estacoes(pasta_das_estacoes: Path) -> dict[str, ClimaDeUmaEstacao]:

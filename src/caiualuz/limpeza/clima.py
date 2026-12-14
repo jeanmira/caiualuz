@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from caiualuz.esquemas import ESQUEMA_DAS_MEDICOES_HORARIAS, ESQUEMA_DO_CLIMA_DIARIO, validar
 from caiualuz.limpeza.numeros import converter_texto_com_virgula_decimal
 
 LINHAS_DE_IDENTIFICACAO_DA_ESTACAO = 8
@@ -36,7 +37,7 @@ def ler_medicoes_horarias_do_inmet(caminho: Path) -> pd.DataFrame:
     tabela_bruta = _descartar_linhas_sem_data_ou_hora(tabela_bruta)
     coluna_de_chuva = _encontrar_coluna(tabela_bruta, INICIO_DO_NOME_DA_COLUNA_DE_CHUVA)
     coluna_de_rajada = _encontrar_coluna(tabela_bruta, INICIO_DO_NOME_DA_COLUNA_DE_RAJADA)
-    return pd.DataFrame(
+    medicoes = pd.DataFrame(
         {
             "instante_em_utc": _montar_instante_em_utc(
                 tabela_bruta.iloc[:, 0], tabela_bruta.iloc[:, 1]
@@ -45,6 +46,7 @@ def ler_medicoes_horarias_do_inmet(caminho: Path) -> pd.DataFrame:
             "rajada_em_metros_por_segundo": _converter_medicao(tabela_bruta[coluna_de_rajada]),
         }
     )
+    return validar(medicoes, ESQUEMA_DAS_MEDICOES_HORARIAS)
 
 
 def resumir_clima_por_dia(medicoes_horarias: pd.DataFrame) -> pd.DataFrame:
@@ -81,7 +83,12 @@ def resumir_clima_por_dia(medicoes_horarias: pd.DataFrame) -> pd.DataFrame:
             "horas_medidas": medicoes_por_dia["houve_medicao"].sum().astype("int64"),
         }
     )
-    return clima_diario.reset_index()
+    # Um período inteiro sem um dos sensores deixa a coluna toda vazia, e o
+    # pandas a guarda como texto; o tipo numérico é fixado aqui, e não pelo esquema.
+    clima_diario = clima_diario.astype(
+        {"chuva_em_milimetros": "float64", "rajada_maxima_em_quilometros_por_hora": "float64"}
+    )
+    return validar(clima_diario.reset_index(), ESQUEMA_DO_CLIMA_DIARIO)
 
 
 def _descartar_linhas_sem_data_ou_hora(tabela_bruta: pd.DataFrame) -> pd.DataFrame:

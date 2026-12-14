@@ -7,6 +7,8 @@ dois por mês; o valor do ano é a soma dos meses.
 
 import pandas as pd
 
+from caiualuz.esquemas import ESQUEMA_DOS_INDICADORES_ANUAIS, validar
+
 MESES_DE_UM_ANO_COMPLETO = 12
 # A ANEEL publica DEC e FEC com duas casas decimais.
 CASAS_DECIMAIS_DOS_INDICADORES = 2
@@ -44,11 +46,17 @@ def calcular_indicadores_anuais(indicadores: pd.DataFrame, limites: pd.DataFrame
             tabela_anual[f"limite_de_{nome_da_coluna}"] > 0
         )
         tabela_anual[f"razao_de_{nome_da_coluna}"] = tabela_anual[nome_da_coluna] / limite_valido
+        # Sem nenhum limite publicado, as duas colunas ficam vazias e o pandas as
+        # guarda como texto; o tipo numérico é fixado aqui, e não pelo esquema.
+        tabela_anual = tabela_anual.astype(
+            {f"limite_de_{nome_da_coluna}": "float64", f"razao_de_{nome_da_coluna}": "float64"}
+        )
     tabela_anual["ano_completo"] = tabela_anual["meses_com_dado"] == MESES_DE_UM_ANO_COMPLETO
     tabela_anual = tabela_anual.merge(
         _nome_mais_recente_de_cada_conjunto(indicadores), on="codigo_do_conjunto", how="left"
     )
-    return tabela_anual.sort_values(COLUNAS_QUE_IDENTIFICAM_UM_ANO).reset_index(drop=True)
+    tabela_anual = tabela_anual.sort_values(COLUNAS_QUE_IDENTIFICAM_UM_ANO).reset_index(drop=True)
+    return validar(tabela_anual, ESQUEMA_DOS_INDICADORES_ANUAIS)
 
 
 def _somar_meses(indicadores: pd.DataFrame, sigla: str, nome_da_coluna: str) -> pd.DataFrame:

@@ -16,6 +16,7 @@ import pandas as pd
 
 from caiualuz.clima_dos_municipios import ClimaDosMunicipios
 from caiualuz.configuracao import Configuracao
+from caiualuz.esquemas import ESQUEMA_DO_RANKING, validar
 from caiualuz.exportacao import converter_tabela_em_registros, gravar_json
 from caiualuz.geografia.municipios import ler_centros_dos_municipios
 from caiualuz.juncao.classificacao_do_dia import (
@@ -195,7 +196,9 @@ def _ler_dados_de_entrada(configuracao: Configuracao, pasta_bruta: Path) -> Dado
 
 def _montar_ranking(tabelas: TabelasDasDistribuidoras) -> dict[str, Any]:
     ano_de_referencia = ultimo_ano_completo(tabelas.indicadores_anuais)
-    ranking = montar_ranking(tabelas.indicadores_anuais, ano_de_referencia)
+    ranking = validar(
+        montar_ranking(tabelas.indicadores_anuais, ano_de_referencia), ESQUEMA_DO_RANKING
+    )
     conjuntos = converter_tabela_em_registros(ranking[COLUNAS_DO_RANKING])
     for conjunto in conjuntos:
         codigo_do_conjunto = conjunto["codigo_do_conjunto"]

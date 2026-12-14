@@ -10,6 +10,11 @@ from pathlib import Path
 
 import pandas as pd
 
+from caiualuz.esquemas import (
+    ESQUEMA_DOS_INDICADORES_BRUTOS,
+    ESQUEMA_DOS_INDICADORES_MENSAIS,
+    validar,
+)
 from caiualuz.limpeza.arquivos_da_aneel import ler_parquet_das_distribuidoras
 from caiualuz.limpeza.textos import padronizar_nome_proprio
 
@@ -35,7 +40,8 @@ def ler_indicadores_das_distribuidoras(
 ) -> pd.DataFrame:
     """Lê e padroniza os indicadores mensais das distribuidoras pedidas."""
     tabela_bruta = ler_parquet_das_distribuidoras(caminho, COLUNA_DO_CNPJ, cnpjs_numericos)
-    return padronizar_indicadores(tabela_bruta)
+    validar(tabela_bruta, ESQUEMA_DOS_INDICADORES_BRUTOS)
+    return validar(padronizar_indicadores(tabela_bruta), ESQUEMA_DOS_INDICADORES_MENSAIS)
 
 
 def padronizar_indicadores(tabela_bruta: pd.DataFrame) -> pd.DataFrame:
