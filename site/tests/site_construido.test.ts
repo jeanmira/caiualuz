@@ -313,3 +313,17 @@ test("a metodologia declara o recorte de distribuidoras e os limites conhecidos 
     assert.match(metodologia, new RegExp(trecho), trecho);
   }
 });
+
+test("a política de segurança da meta e a do _headers são a mesma, sem script embutido nem eval", () => {
+  const cabecalhos = readFileSync(path.join(PASTA_DO_SITE, "_headers"), "utf-8");
+  const politicaDosCabecalhos = /Content-Security-Policy: (.+)/.exec(cabecalhos)?.[1] ?? "";
+  const politicaDaMeta = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(paginaInicial)?.[1] ?? "";
+
+  // frame-ancestors só vale em cabeçalho; na meta o navegador ignora.
+  assert.equal(politicaDosCabecalhos.replace(/; frame-ancestors 'none'$/, ""), politicaDaMeta);
+  assert.match(politicaDaMeta, /script-src 'self';/);
+  assert.doesNotMatch(politicaDaMeta, /unsafe-eval|script-src[^;]*unsafe-inline/);
+  for (const cabecalho of ["X-Content-Type-Options: nosniff", "Permissions-Policy:", "Cross-Origin-Opener-Policy: same-origin"]) {
+    assert.ok(cabecalhos.includes(cabecalho), cabecalho);
+  }
+});
