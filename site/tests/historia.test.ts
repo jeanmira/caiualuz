@@ -11,6 +11,7 @@ import {
   escolherPosicaoDoAno,
   escreverFaixasDeCadaAno,
   lerFaixasDeCadaAno,
+  separarProgresso,
 } from "../src/historia/linha_do_tempo.ts";
 
 test("a caixa de um desenho cobre todos os seus pontos", () => {
@@ -56,6 +57,20 @@ test("o ano acompanha a rolagem e nunca sai da lista", () => {
   assert.equal(escolherPosicaoDoAno(0.999, 7), 6);
   assert.equal(escolherPosicaoDoAno(1, 7), 6);
   assert.equal(escolherPosicaoDoAno(-0.2, 7), 0);
+});
+
+test("o progresso da rolagem se divide entre dois anos vizinhos e fica preso às pontas", () => {
+  assert.deepEqual(separarProgresso(2.25, 7), { anterior: 2, seguinte: 3, fracao: 0.25, maisProximo: 2 });
+  assert.deepEqual(separarProgresso(2.75, 7), { anterior: 2, seguinte: 3, fracao: 0.75, maisProximo: 3 });
+  assert.deepEqual(separarProgresso(-1, 7), { anterior: 0, seguinte: 1, fracao: 0, maisProximo: 0 });
+  assert.deepEqual(separarProgresso(9, 7), { anterior: 6, seguinte: 6, fracao: 0, maisProximo: 6 });
+  assert.deepEqual(separarProgresso(3, 7), { anterior: 3, seguinte: 4, fracao: 0, maisProximo: 3 });
+  assert.deepEqual(separarProgresso(0.5, 7), { anterior: 0, seguinte: 1, fracao: 0.5, maisProximo: 1 });
+});
+
+test("com um ano só, ou nenhum, o progresso fica sempre na primeira posição", () => {
+  assert.deepEqual(separarProgresso(0.7, 1), { anterior: 0, seguinte: 0, fracao: 0, maisProximo: 0 });
+  assert.deepEqual(separarProgresso(0.7, 0), { anterior: 0, seguinte: 0, fracao: 0, maisProximo: 0 });
 });
 
 test("as faixas de cada ano vão e voltam do HTML sem perder o sem dado", () => {

@@ -1,7 +1,7 @@
 /** Zoom e arraste do mapa, com o d3-zoom. */
 import { select } from "d3-selection";
 import "d3-transition";
-import { zoom, zoomIdentity, zoomTransform } from "d3-zoom";
+import { zoom, zoomIdentity, type ZoomTransform, zoomTransform } from "d3-zoom";
 
 const AMPLIACAO_MAXIMA = 8;
 // Ao enquadrar um município pequeno, o mapa não chega tão perto: os vizinhos continuam à vista.
@@ -56,24 +56,7 @@ export function criarCamera(
       [0, 0],
       [largura, altura],
     ])
-    // Os testes usam o tipo do evento, e não "instanceof TouchEvent": essa
-    // classe não existe em navegadores de computador sem tela de toque.
-    .filter((evento: Event) => {
-      if (evento.type === "touchstart") {
-        return (evento as TouchEvent).touches.length > 1 || estaAmpliado();
-      }
-      if (evento.type === "wheel") {
-        const rolagem = evento as WheelEvent;
-        const pediuZoom = rolagem.ctrlKey || rolagem.metaKey;
-        if (!pediuZoom) aoRolarSemTecla();
-        return pediuZoom;
-      }
-      if (evento.type === "mousedown") {
-        const eventoDoMouse = evento as MouseEvent;
-        return !eventoDoMouse.ctrlKey && eventoDoMouse.button === 0;
-      }
-      return true;
-    })
+    .filter(criarFiltroDosGestos(estaAmpliado, aoRolarSemTecla))
     .on("zoom", (evento) => {
       grupoDasFormas.setAttribute("transform", evento.transform.toString());
       aoMudarAmpliacao(estaAmpliado());
@@ -82,35 +65,57 @@ export function criarCamera(
   const selecao = select(svg);
   // O duplo clique fica livre: ele já seleciona o município.
   selecao.call(comportamento).on("dblclick.zoom", null);
+  const levarPara = (transformacao: ZoomTransform) =>
+    selecao.transition().duration(duracaoEmMilissegundos).call(comportamento.transform, transformacao);
 
   return {
     enquadrar(caixa, areaLivre) {
-      const larguraLivre = largura * areaLivre.largura;
-      const alturaLivre = altura * areaLivre.altura;
-      const ampliacao = Math.min(
-        AMPLIACAO_MAXIMA_AO_ENQUADRAR,
-        OCUPACAO_AO_ENQUADRAR / Math.max(caixa.width / larguraLivre, caixa.height / alturaLivre),
-      );
-      const transformacao = zoomIdentity
-        .translate(
-          larguraLivre / 2 - ampliacao * (caixa.x + caixa.width / 2),
-          alturaLivre / 2 - ampliacao * (caixa.y + caixa.height / 2),
-        )
-        .scale(ampliacao);
-      selecao.transition().duration(duracaoEmMilissegundos).call(comportamento.transform, transformacao);
+      const area = { largura: largura * areaLivre.largura, altura: altura * areaLivre.altura };
+      levarPara(centralizarCaixa(caixa, area, calcularAmpliacaoParaEnquadrar(caixa, area)));
     },
     centralizar(caixa) {
-      const ampliacao = zoomTransform(svg).k;
-      const transformacao = zoomIdentity
-        .translate(
-          largura / 2 - ampliacao * (caixa.x + caixa.width / 2),
-          altura / 2 - ampliacao * (caixa.y + caixa.height / 2),
-        )
-        .scale(ampliacao);
-      selecao.transition().duration(duracaoEmMilissegundos).call(comportamento.transform, transformacao);
+      levarPara(centralizarCaixa(caixa, { largura, altura }, zoomTransform(svg).k));
     },
     mostrarTudo() {
-      selecao.transition().duration(duracaoEmMilissegundos).call(comportamento.transform, zoomIdentity);
+      levarPara(zoomIdentity);
     },
+  };
+}
+
+/** A forma ocupa a parte OCUPACAO_AO_ENQUADRAR da área livre, sem passar da ampliação máxima ao enquadrar. */
+function calcularAmpliacaoParaEnquadrar(caixa: Retangulo, area: { largura: number; altura: number }): number {
+  return Math.min(AMPLIACAO_MAXIMA_AO_ENQUADRAR, OCUPACAO_AO_ENQUADRAR / Math.max(caixa.width / area.largura, caixa.height / area.altura));
+}
+
+/** Transformação que põe o centro da caixa no centro da área, com a ampliação pedida. */
+function centralizarCaixa(caixa: Retangulo, area: { largura: number; altura: number }, ampliacao: number): ZoomTransform {
+  return zoomIdentity
+    .translate(area.largura / 2 - ampliacao * (caixa.x + caixa.width / 2), area.altura / 2 - ampliacao * (caixa.y + caixa.height / 2))
+    .scale(ampliacao);
+}
+
+/**
+ * Decide quais gestos movem o mapa: com o mapa inteiro, um dedo rola a
+ * página (só dois dedos ampliam); a roda do mouse só amplia com Ctrl ou ⌘,
+ * para não prender quem só quer descer a página; o arraste com o mouse usa o
+ * botão principal sem Ctrl. Os testes usam o tipo do evento, e não "instanceof TouchEvent": essa
+ * classe não existe em navegadores de computador sem tela de toque.
+ */
+function criarFiltroDosGestos(estaAmpliado: () => boolean, aoRolarSemTecla: () => void): (evento: Event) => boolean {
+  return (evento) => {
+    if (evento.type === "touchstart") {
+      return (evento as TouchEvent).touches.length > 1 || estaAmpliado();
+    }
+    if (evento.type === "wheel") {
+      const rolagem = evento as WheelEvent;
+      const pediuZoom = rolagem.ctrlKey || rolagem.metaKey;
+      if (!pediuZoom) aoRolarSemTecla();
+      return pediuZoom;
+    }
+    if (evento.type === "mousedown") {
+      const eventoDoMouse = evento as MouseEvent;
+      return !eventoDoMouse.ctrlKey && eventoDoMouse.button === 0;
+    }
+    return true;
   };
 }

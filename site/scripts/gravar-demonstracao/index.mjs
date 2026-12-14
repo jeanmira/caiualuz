@@ -42,8 +42,11 @@ function rodarFfmpeg(argumentos) {
   execFileSync(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", ...argumentos], { stdio: "inherit" });
 }
 
-/** Grava um roteiro em uma tela e devolve o arquivo de vídeo intermediário (sem perdas visíveis). */
-async function gravarTela(navegador, endereco, nomeDaTela, pastaTemporaria, roteiro, nomeDaGravacao) {
+/**
+ * Grava um roteiro em uma tela e devolve o arquivo de vídeo intermediário (sem perdas visíveis).
+ * O estúdio junta o que toda gravação compartilha: navegador, endereço do site e pasta temporária.
+ */
+async function gravarTela({ navegador, endereco, pastaTemporaria }, nomeDaTela, roteiro, nomeDaGravacao) {
   const tela = TELAS[nomeDaTela];
   const contexto = await navegador.newContext({
     viewport: { width: tela.width, height: tela.height },
@@ -179,21 +182,22 @@ async function principal() {
   const pastaTemporaria = mkdtempSync(path.join(tmpdir(), "demonstracao-"));
   const { servidor, endereco } = await iniciarServidor(PASTA_DO_SITE);
   const navegador = await chromium.launch();
+  const estudio = { navegador, endereco, pastaTemporaria };
   try {
     const pedidos = process.argv.slice(2);
     const gravar = (nome) => pedidos.length === 0 || pedidos.includes(nome);
     const arquivos = [];
     if (gravar("completa")) {
-      const video = await gravarTela(navegador, endereco, "computador", pastaTemporaria, encenarDemonstracaoCompleta, "completa");
+      const video = await gravarTela(estudio, "computador", encenarDemonstracaoCompleta, "completa");
       arquivos.push(gerarDemonstracaoCompleta(video, await desenharCartoes(navegador, endereco, pastaTemporaria)));
     }
     if (gravar("gif")) {
-      const gif = gerarGif(await gravarTela(navegador, endereco, "computador", pastaTemporaria, encenarGifDoReadme, "gif"));
+      const gif = gerarGif(await gravarTela(estudio, "computador", encenarGifDoReadme, "gif"));
       console.log(`GIF com ${gif.quadrosPorSegundo} quadros por segundo.`);
       arquivos.push(gif.destino);
     }
     if (gravar("celular")) {
-      arquivos.push(gerarVideoDoCelular(await gravarTela(navegador, endereco, "celular", pastaTemporaria, encenarCelular, "celular")));
+      arquivos.push(gerarVideoDoCelular(await gravarTela(estudio, "celular", encenarCelular, "celular")));
     }
     for (const arquivo of arquivos) {
       console.log(`${path.relative(process.cwd(), arquivo)}: ${(statSync(arquivo).size / 1024 / 1024).toFixed(1)} MB`);
