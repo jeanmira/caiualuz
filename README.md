@@ -77,8 +77,8 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 
 | Item | Resultado |
 |---|---|
-| Testes do pipeline (pytest) | 203, cobertura de 97% |
-| Testes do site | 38 de regras (node --test) e 35 do site construído e no navegador (Playwright) |
+| Testes do pipeline (pytest) | 209, cobertura de 97% |
+| Testes do site | 40 de regras (node --test) e 37 do site construído e no navegador (Playwright) |
 | Lighthouse, página inicial, celular simulado | desempenho 96, acessibilidade 100, boas práticas 100, SEO 100 |
 | Lighthouse, página inicial, computador | 100 em tudo |
 | JavaScript da página inicial (comprimido) | 77 kB, com orçamento de 90 kB verificado por teste |
