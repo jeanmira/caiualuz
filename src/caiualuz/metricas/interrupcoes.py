@@ -109,13 +109,12 @@ def listar_meses_sem_interrupcoes(
     inteiro sem nenhuma: um mês vazio indica que ele falta no arquivo publicado
     (junho de 2025 da Copel, por exemplo). A lista serve para declarar a lacuna
     ao lado dos totais, que ficam abaixo do real nesses anos. Só entram os anos
-    em que a distribuidora aparece e os meses até o último dia com dados.
+    em que a distribuidora aparece, do primeiro mês com dados até o último dia.
     """
-    consideradas = interrupcoes[interrupcoes["entra_na_contagem"]]
+    consideradas = _interrupcoes_consideradas(interrupcoes)
     meses_com_dados = (
         consideradas.assign(
             sigla_da_distribuidora=consideradas["codigo_do_conjunto"].map(sigla_por_conjunto),
-            ano=consideradas["inicio"].dt.year,
             mes=consideradas["inicio"].dt.month,
         )
         .dropna(subset=["sigla_da_distribuidora"])
@@ -127,7 +126,8 @@ def listar_meses_sem_interrupcoes(
         ultimo_mes = ultimo_dia.month if ano == ultimo_dia.year else MESES_NO_ANO
         lacunas.extend(
             {"sigla_da_distribuidora": sigla, "ano": int(ano), "mes": mes}
-            for mes in range(1, ultimo_mes + 1)
+            # Antes do primeiro mês com dados a distribuidora pode ainda não existir.
+            for mes in range(min(meses), ultimo_mes + 1)
             if mes not in meses
         )
     return sorted(

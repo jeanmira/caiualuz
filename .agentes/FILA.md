@@ -9,6 +9,11 @@ Status: [ ] a fazer · [~] em andamento · [x] feita · [!] bloqueada (com motiv
    coerência (DEC e FEC recalculados das interrupções × oficiais, diferenças acima de 5% explicadas; 399 municípios, 5 distribuidoras, 167 conjuntos, 35 acima do limite, Toledo 6,79 h e 7,00 h; ligação município, conjunto e IBGE; teste que compara cada número do site e do README com os dados);
    metodologia (suposições, vieses, causa × correlação, normalização; textos neutros, limitações declaradas).
    Entrega: docs/auditoria-dados.md, testes novos, correções com dados reprocessados e site atualizado. Número que mudar vai em destaque no ESTADO.md (antigo, novo, motivo); nunca ajustar para manter o resultado anterior.
+   Feito no ciclo 1 (14/12/2026): auditoria completa (docs/auditoria-dados.md), causa corrigida, meses ausentes declarados, denominador do percentual unificado, testes de chaves únicas e de números publicados. Restam as subtarefas 0b a 0e.
+0b. [ ] Auditoria: tirar 2026 (formato novo) do resumo de clima, da sensibilidade e dos "dias com mais interrupções", ou mostrá-lo à parte; teste que falha hoje (Toledo: 2 dos 3 primeiros dias são de 2026).
+0c. [ ] Auditoria: declarar nas páginas dos 59 municípios a quebra da série em 2020–2021 (conjuntos criados em 2022), detectada pelo pipeline; teste.
+0d. [ ] Auditoria: exigir rajada e chuva medidas para chamar o dia de tempo bom (A825 sem anemômetro em 1.028 dos 1.308 dias de tempo bom); reprocessar e registrar no ESTADO os números que mudarem (antigo, novo, motivo).
+0e. [ ] Auditoria: textos da metodologia e do README sobre códigos IBGE errados no arquivo de 2026, distribuidoras fora do recorte (CELESC, CERAL, CASTRO-DIS), durações acima de 30 dias, meses ausentes, base de comparação do tempo bom e limites da sensibilidade.
 1. [x] Bugs vistos pelo autor, com teste para cada:
    (a) faltam espaços antes de links ("Oranking", "nametodologia"); procurar todos os casos no site;
    (b) ao passar o mouse no mapa da história aparece a descrição longa para leitor de tela (o `<title>` do SVG vira dica do navegador e sai da tela); manter a descrição acessível (aria-label, desc ou texto só para leitor de tela) sem aparecer como dica.

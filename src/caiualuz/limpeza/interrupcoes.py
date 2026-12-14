@@ -55,7 +55,8 @@ PADRAO_DO_FATO_GERADOR = re.compile(
     + _SEPARADOR_DO_FATO_GERADOR
     + r"(?:NAO[\s-]*)?PROGRAMADA"
     + _SEPARADOR_DO_FATO_GERADOR
-    + r"(?P<causa>[^-;/]*[^-;/\s])"
+    # "NAO-CLASSIFICADA": o hífen depois de NAO faz parte da causa, não a separa.
+    + r"(?P<causa>(?:NAO-)?[^-;/]*[^-;/\s])"
 )
 CAUSA_QUANDO_NAO_INFORMADA = "Não classificada"
 # Manutenção e alteração não levam "programada" no rótulo: no formato de 2026
