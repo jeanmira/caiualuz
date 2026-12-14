@@ -4,11 +4,14 @@
  *
  * Cada coluna pode ter uma marca de referência (por exemplo, o limite da ANEEL
  * daquele ano), desenhada como um traço horizontal sobre a coluna. Colunas de
- * períodos incompletos ficam mais claras. Não há JavaScript: o valor de cada
- * coluna aparece escrito sobre ela e na dica nativa do navegador.
+ * períodos parciais (ou de formato não comparável) ficam separadas das outras:
+ * uma linha tracejada as divide, e elas são desenhadas com hachura e contorno
+ * tracejado, um sinal que não depende só da cor. Não há JavaScript: o valor de
+ * cada coluna aparece escrito sobre ela e na dica nativa do navegador.
  */
 import { formatarNumeroCompacto } from "../formatacao";
 import { calcularMarcasDoEixo } from "../graficos/escala";
+import { criarIdentificador } from "../graficos/identificadores";
 
 export interface Coluna {
   rotulo: string;
@@ -33,7 +36,7 @@ const {
   colunas,
   nomeDaSerie,
   nomeDaReferencia,
-  textoDoPeriodoIncompleto = "período incompleto",
+  textoDoPeriodoIncompleto = "ano parcial",
 } = Astro.props;
 
 const LARGURA = 360;
@@ -41,7 +44,6 @@ const ALTURA = 230;
 const MARGEM = { esquerda: 38, direita: 6, superior: 20, inferior: 24 };
 const LARGURA_MAXIMA_DA_COLUNA = 24;
 const RAIO_DO_TOPO = 4;
-const OPACIDADE_DO_PERIODO_INCOMPLETO = 0.45;
 
 const larguraDaArea = LARGURA - MARGEM.esquerda - MARGEM.direita;
 const alturaDaArea = ALTURA - MARGEM.superior - MARGEM.inferior;
@@ -80,10 +82,34 @@ const colunasPosicionadas = colunas.map((coluna, posicao) => ({
   centro: MARGEM.esquerda + larguraDaFaixa * (posicao + 0.5),
 }));
 const haPeriodoIncompleto = colunas.some((coluna) => coluna.periodoIncompleto);
+const identificadorDaHachura = criarIdentificador("hachura-do-periodo-parcial");
+// A divisória fica entre a última coluna comparável e a primeira parcial.
+const primeiraColunaParcial = colunasPosicionadas.find((coluna) => coluna.periodoIncompleto);
+const posicaoDaDivisoria = primeiraColunaParcial ? primeiraColunaParcial.centro - larguraDaFaixa / 2 : null;
 const haReferencia = colunas.some((coluna) => coluna.referencia != null);
 ---
 
 <svg viewBox={`0 0 ${LARGURA} ${ALTURA}`} role="img" aria-label={descricao}>
+  {
+    haPeriodoIncompleto && (
+      <defs>
+        <pattern id={identificadorDaHachura} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="5" class="traco-da-hachura" />
+        </pattern>
+      </defs>
+    )
+  }
+  {
+    posicaoDaDivisoria !== null && (
+      <line
+        x1={posicaoDaDivisoria}
+        x2={posicaoDaDivisoria}
+        y1={MARGEM.superior - 6}
+        y2={linhaDeBase}
+        class="divisoria-do-periodo-parcial"
+      />
+    )
+  }
   {
     marcasDoEixo.map((marca) => (
       <g>
@@ -106,8 +132,8 @@ const haReferencia = colunas.some((coluna) => coluna.referencia != null);
         <title>{coluna.descricao}</title>
         <path
           d={desenharColuna(coluna.centro, coluna.valor)}
-          class="coluna"
-          opacity={coluna.periodoIncompleto ? OPACIDADE_DO_PERIODO_INCOMPLETO : undefined}
+          class={coluna.periodoIncompleto ? "coluna coluna-separada" : "coluna"}
+          style={coluna.periodoIncompleto ? `fill:url(#${identificadorDaHachura})` : undefined}
         />
         <text x={coluna.centro} y={calcularAltura(coluna.valor) - 4} class="valor-da-coluna">
           {coluna.rotuloDoValor}
@@ -143,7 +169,7 @@ const haReferencia = colunas.some((coluna) => coluna.referencia != null);
       )}
       {haPeriodoIncompleto && (
         <li>
-          <span class="amostra amostra-de-coluna amostra-incompleta" />
+          <span class="amostra amostra-de-coluna amostra-separada" />
           {textoDoPeriodoIncompleto}
         </li>
       )}
@@ -158,6 +184,20 @@ const haReferencia = colunas.some((coluna) => coluna.referencia != null);
   }
   .coluna {
     fill: var(--serie-1);
+  }
+  .coluna-separada {
+    stroke: var(--serie-1);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 2;
+  }
+  .traco-da-hachura {
+    stroke: var(--serie-1);
+    stroke-width: 1.6;
+  }
+  .divisoria-do-periodo-parcial {
+    stroke: var(--texto-secundario);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
   }
   .referencia {
     stroke: var(--texto-principal);
@@ -208,8 +248,13 @@ const haReferencia = colunas.some((coluna) => coluna.referencia != null);
     border-radius: 2px;
     background: var(--serie-1);
   }
-  .amostra-incompleta {
-    opacity: 0.45;
+  .amostra-separada {
+    border: 1.5px dashed var(--serie-1);
+    background: repeating-linear-gradient(
+      45deg,
+      var(--serie-1) 0 1.5px,
+      transparent 1.5px 4px
+    );
   }
   .amostra-de-referencia {
     height: 2px;

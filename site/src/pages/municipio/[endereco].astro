@@ -51,7 +51,14 @@ const ultimoDiaComInterrupcoes = clima.periodo.fim;
 const anoIncompletoDasInterrupcoes = ultimoDiaComInterrupcoes.endsWith(ULTIMO_DIA_DO_ANO)
   ? null
   : Number(ultimoDiaComInterrupcoes.slice(0, 4));
-const textoDoAnoIncompleto = `ano incompleto (dados até ${formatarData(ultimoDiaComInterrupcoes)})`;
+// O ano do formato novo do arquivo de interrupções vem separado, com aviso.
+const textoDoAnoIncompleto =
+  montarAvisoDoAnoDasInterrupcoes(anoIncompletoDasInterrupcoes ?? 0, ultimoDiaComInterrupcoes) ??
+  `ano parcial (dados até ${formatarData(ultimoDiaComInterrupcoes)})`;
+
+function ehAnoSeparadoDasInterrupcoes(ano: number): boolean {
+  return ehAnoDoFormatoNovo(ano) || ano === anoIncompletoDasInterrupcoes;
+}
 
 type Indicador = "dec" | "fec";
 const UNIDADE_DO_INDICADOR: Record<Indicador, string> = { dec: "horas", fec: "interrupções" };
@@ -62,7 +69,7 @@ function montarColunasDoIndicador(indicadoresPorAno: IndicadoresDeUmAno[], indic
     const limite = indicadores[`limite_de_${indicador}`];
     const complemento = indicadores.ano_completo
       ? ""
-      : ` (ano incompleto, ${indicadores.meses_com_dado} meses)`;
+      : ` (ano parcial, ${indicadores.meses_com_dado} meses)`;
     return {
       rotulo: String(indicadores.ano),
       valor: apurado ?? 0,
@@ -91,7 +98,7 @@ const colunasDeInterrupcoes = interrupcoes.por_ano.map((resumo) => ({
   rotulo: String(resumo.ano),
   valor: resumo.quantidade,
   rotuloDoValor: formatarInteiro(resumo.quantidade),
-  periodoIncompleto: resumo.ano === anoIncompletoDasInterrupcoes,
+  periodoIncompleto: ehAnoSeparadoDasInterrupcoes(resumo.ano),
   descricao: `${resumo.ano}: ${formatarInteiro(resumo.quantidade)} interrupções de 3 minutos ou mais`,
 }));
 
@@ -102,7 +109,7 @@ const colunasDeRestabelecimento = interrupcoes.por_ano.map((resumo) => ({
     converterMinutosEmHoras(resumo.mediana_de_restabelecimento_em_minutos),
     1,
   ),
-  periodoIncompleto: resumo.ano === anoIncompletoDasInterrupcoes,
+  periodoIncompleto: ehAnoSeparadoDasInterrupcoes(resumo.ano),
   descricao:
     `${resumo.ano}: metade das interrupções não programadas foi restabelecida em até ` +
     formatarDuracao(resumo.mediana_de_restabelecimento_em_minutos),
@@ -133,6 +140,12 @@ const titulo = `Falta de energia em ${nomeComEstado}: frequência, duração e l
 const descricao =
   `DEC, FEC, número de interrupções e tempo de restabelecimento da energia elétrica em ` +
   `${nomeComEstado}, comparados com os limites da ANEEL. Dados públicos oficiais.`;
+import {
+  AVISO_DO_ANO_PARCIAL,
+  ehAnoDoFormatoNovo,
+  escreverAnoDasInterrupcoes,
+  montarAvisoDoAnoDasInterrupcoes,
+} from "../../dados/anos_parciais";
 ---
 
 <Pagina titulo={titulo} descricao={descricao} comMovimento>
@@ -213,7 +226,7 @@ const descricao =
               colunas={montarColunasDoIndicador(conjunto.indicadores_por_ano, "dec")}
               nomeDaSerie="DEC apurado (horas)"
               nomeDaReferencia="limite da ANEEL para o ano"
-              textoDoPeriodoIncompleto="ano incompleto: o DEC ainda está acumulando"
+              textoDoPeriodoIncompleto="ano parcial: o DEC ainda está acumulando"
             />
             <FonteDosDados fontes={[FONTES.indicadores]} />
           </figure>
@@ -225,12 +238,12 @@ const descricao =
               colunas={montarColunasDoIndicador(conjunto.indicadores_por_ano, "fec")}
               nomeDaSerie="FEC apurado (interrupções)"
               nomeDaReferencia="limite da ANEEL para o ano"
-              textoDoPeriodoIncompleto="ano incompleto: o FEC ainda está acumulando"
+              textoDoPeriodoIncompleto="ano parcial: o FEC ainda está acumulando"
             />
             <TabelaDeDados
               cabecalhos={["Ano", "Meses", "DEC", "Limite de DEC", "FEC", "Limite de FEC", "Consumidores"]}
               linhas={conjunto.indicadores_por_ano.map((indicadores) => [
-                String(indicadores.ano),
+                indicadores.ano_completo ? String(indicadores.ano) : `${indicadores.ano} (${AVISO_DO_ANO_PARCIAL})`,
                 String(indicadores.meses_com_dado),
                 formatarNumero(indicadores.dec),
                 formatarNumero(indicadores.limite_de_dec),
@@ -257,7 +270,11 @@ const descricao =
               <tbody>
                 {conjunto.compensacoes_por_ano.map((compensacoes) => (
                   <tr>
-                    <td>{compensacoes.ano}</td>
+                    <td>
+                      {compensacoes.meses_com_dado < 12
+                        ? `${compensacoes.ano} (${AVISO_DO_ANO_PARCIAL})`
+                        : compensacoes.ano}
+                    </td>
                     <td>{compensacoes.meses_com_dado}</td>
                     <td>{formatarReais(compensacoes.valor_pago_em_reais)}</td>
                     <td>{formatarInteiro(compensacoes.quantidade_de_compensacoes)}</td>
@@ -299,7 +316,7 @@ const descricao =
           "Mediana de restabelecimento (não programadas)",
         ]}
         linhas={interrupcoes.por_ano.map((resumo) => [
-          String(resumo.ano),
+          escreverAnoDasInterrupcoes(resumo.ano),
           formatarInteiro(resumo.quantidade),
           formatarInteiro(resumo.quantidade_nao_programada),
           formatarInteiro(resumo.quantidade_programada),

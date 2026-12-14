@@ -14,6 +14,8 @@ export interface ConteudoDoPainel {
   posicaoDoIndicador: number;
   posicaoDoAno: number;
   anos: number[];
+  /** Anos parciais ou de formato novo: ficam fora da linha da série, como pontos à parte. */
+  anosSeparados: number[];
   rotuloDoAno: string;
   /** Aviso sobre anos incompletos, mostrado junto do gráfico; vazio quando não há. */
   notaDaSerie: string;
@@ -48,7 +50,7 @@ export function criarPainel(
   buscar<HTMLButtonElement>("[data-fechar]").addEventListener("click", aoFechar);
 
   function preencher(conteudo: ConteudoDoPainel, contarDoZero: boolean): void {
-    const { item, camada, posicaoDoIndicador, posicaoDoAno, anos, rotuloDoAno, notaDaSerie } =
+    const { item, camada, posicaoDoIndicador, posicaoDoAno, anos, anosSeparados, rotuloDoAno, notaDaSerie } =
       conteudo;
     titulo.textContent = item.nome;
     descricao.textContent = item.descricao;
@@ -93,6 +95,7 @@ export function criarPainel(
       graficoDaSerie,
       valores,
       anos,
+      anosSeparados,
       posicaoDoAno,
       `${montarNomeDoIndicador(indicador)} em ${item.nome}: ` +
         anos

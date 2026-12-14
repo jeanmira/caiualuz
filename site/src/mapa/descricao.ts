@@ -1,11 +1,18 @@
 /** Textos que descrevem um item do mapa: usados no HTML pronto e nas atualizações do navegador. */
 import { formatarValorDoIndicador } from "./indicadores.ts";
+import type { ChaveDaCamada } from "./indicadores.ts";
 import type { DadosDoMapa, IndicadorDoMapa, ItemDoMapa } from "./tipos.ts";
 
-/** "2026 (dados até 30/09/2026)" para o ano incompleto; só o número para os demais. */
-export function montarRotuloDoAno(dados: DadosDoMapa, posicaoDoAno: number): string {
+/** O ano com o aviso de ano parcial quando for o caso; só o número para os demais. */
+export function montarRotuloDoAno(
+  dados: DadosDoMapa,
+  posicaoDoAno: number,
+  camada: ChaveDaCamada = "municipios",
+): string {
   const ano = dados.anos[posicaoDoAno];
-  return dados.anosIncompletos.includes(ano) ? `${ano} (${dados.avisoDeAnoIncompleto})` : String(ano);
+  if (!dados.anosIncompletos.includes(ano)) return String(ano);
+  const aviso = camada === "municipios" ? dados.avisoDeAnoIncompleto : dados.avisoDoAnoParcialDosConjuntos;
+  return `${ano} (${aviso})`;
 }
 
 export function formatarValorDoItem(
