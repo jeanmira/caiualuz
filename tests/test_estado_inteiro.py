@@ -287,3 +287,26 @@ def test_cada_cenario_da_sensibilidade_escolhe_a_estacao_com_os_proprios_limiare
     assert tabela.loc[50.0, "dias_de_tempo_bom"] == 0
     # Com os limiares em uso (60), a mais próxima não serve: vale a mais distante.
     assert tabela.loc[60.0, "dias_de_tempo_bom"] == 1
+
+
+def test_localidade_so_conta_os_dias_a_partir_do_proprio_inicio() -> None:
+    """Um conjunto criado no meio do período não tem dias de tempo bom antes de existir."""
+    dias = [date(2024, 3, 10), date(2024, 3, 11), date(2024, 3, 12)]
+    clima_calmo = clima_diario([(dia, 0.0, 5.0, 24) for dia in dias])
+    localidade = LocalidadeAnalisada(
+        clima_por_estacao=(("A001", clima_calmo),),
+        interrupcoes_por_dia=pd.Series({dias[2]: 6}),
+        primeiro_dia=dias[2],
+    )
+
+    tabela = analisar_sensibilidade(
+        [localidade],
+        LIMIARES_EM_USO,
+        limiares_de_chuva=(50.0,),
+        limiares_de_rajada=(60.0,),
+        primeiro_dia=dias[0],
+        ultimo_dia=dias[2],
+    )
+
+    assert tabela.loc[0, "dias_de_tempo_bom"] == 1
+    assert tabela.loc[0, "interrupcoes_por_dia_em_tempo_bom"] == pytest.approx(6.0)

@@ -306,7 +306,11 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     sem dado meteorológico. Com as estações seguintes, ficaram {formatarInteiro(emUso.dias_sem_dado)},
     de um total de
     {formatarInteiro(emUso.dias_sem_dado + emUso.dias_de_clima_severo + emUso.dias_de_tempo_bom)}.
-    "Dia de conjunto" é um dia do calendário em um conjunto elétrico.
+    "Dia de conjunto" é um dia do calendário em um conjunto elétrico. Cada conjunto conta a partir
+    do primeiro mês em que a ANEEL publicou o seu DEC: um conjunto criado em 2022 não soma, como
+    dias sem interrupção, os dias em que ainda não existia. Pelo mesmo motivo, a página de um
+    município atendido só por conjuntos criados depois de 2020 compara o clima a partir da criação
+    do conjunto mais antigo.
   </p>
   <p>
     Como a maior parte dos dias com medição é de tempo bom, é esperado que a maior parte das

@@ -274,7 +274,8 @@ def _montar_pagina_do_municipio(
     dados: DadosDeEntrada, municipio: MunicipioAtendido
 ) -> dict[str, Any]:
     interrupcoes = _selecionar_interrupcoes_dos_conjuntos(dados, municipio.codigos_dos_conjuntos)
-    dias = dados.clima.classificar(municipio.codigos_das_estacoes)
+    inicio = _inicio_da_exposicao(dados, municipio.codigos_dos_conjuntos)
+    dias = _dias_desde(dados.clima.classificar(municipio.codigos_das_estacoes), inicio)
     interrupcoes_por_ano = resumir_interrupcoes_por_ano(interrupcoes)
     clima = _montar_resumo_do_clima(dados, municipio, interrupcoes, dias)
     indicadores_do_mapa = calcular_indicadores_do_mapa(
@@ -381,15 +382,20 @@ def _montar_resumo_do_clima(
     ultimo_dia = _ultimo_dia_comparavel(dados)
     interrupcoes_comparaveis = _recortar_interrupcoes(interrupcoes, ultimo_dia)
     dias_comparaveis = _recortar_dias(dias, ultimo_dia)
+    inicio = _inicio_da_exposicao(dados, municipio.codigos_dos_conjuntos)
     dias_sem_dado_so_com_a_mais_proxima = _contar_dias_sem_dado_so_com_a_mais_proxima(
-        dados, municipio.codigos_das_estacoes, ultimo_dia
+        dados, municipio.codigos_das_estacoes, inicio, ultimo_dia
     )
     sensibilidade = _analisar_sensibilidade(
         dados,
-        [_montar_localidade(dados, municipio.codigos_das_estacoes, interrupcoes_comparaveis)],
+        [
+            _montar_localidade(
+                dados, municipio.codigos_das_estacoes, interrupcoes_comparaveis, inicio
+            )
+        ],
     )
     return {
-        "periodo": {"inicio": dados.clima.primeiro_dia.isoformat(), "fim": ultimo_dia.isoformat()},
+        "periodo": {"inicio": inicio.isoformat(), "fim": ultimo_dia.isoformat()},
         "resumo": converter_tabela_em_registros(
             resumir_por_tipo_de_dia(interrupcoes_comparaveis, dias_comparaveis)
         ),
@@ -427,11 +433,32 @@ def _recortar_dias(dias: pd.DataFrame, ultimo_dia: date) -> pd.DataFrame:
 
 
 def _contar_dias_sem_dado_so_com_a_mais_proxima(
-    dados: DadosDeEntrada, codigos_das_estacoes: tuple[str, ...], ultimo_dia: date
+    dados: DadosDeEntrada, codigos_das_estacoes: tuple[str, ...], inicio: date, ultimo_dia: date
 ) -> int:
     """Dias sem dado no período comparável se só a estação mais próxima valesse."""
-    dias = dados.clima.classificar(codigos_das_estacoes[:1])
+    dias = _dias_desde(dados.clima.classificar(codigos_das_estacoes[:1]), inicio)
     return _contar_dias_sem_dado(_recortar_dias(dias, ultimo_dia))
+
+
+def _inicio_da_exposicao(dados: DadosDeEntrada, codigos_dos_conjuntos: tuple[int, ...]) -> date:
+    """Primeiro dia que conta para um município ou conjunto: o do conjunto mais antigo.
+
+    Um conjunto criado depois do início do período não tem interrupções antes de
+    existir; contar esses dias como dias sem interrupção baixaria as
+    interrupções por dia. Conjunto sem DEC publicado conta desde o início.
+    """
+    inicios = [
+        dados.tabelas.inicio_de_cada_conjunto[codigo]
+        for codigo in codigos_dos_conjuntos
+        if codigo in dados.tabelas.inicio_de_cada_conjunto
+    ]
+    if len(inicios) < len(codigos_dos_conjuntos):
+        return dados.clima.primeiro_dia
+    return max(dados.clima.primeiro_dia, min(inicios, default=dados.clima.primeiro_dia))
+
+
+def _dias_desde(dias: pd.DataFrame, inicio: date) -> pd.DataFrame:
+    return dias[dias["data"] >= inicio].reset_index(drop=True)
 
 
 def _contar_dias_sem_dado(dias: pd.DataFrame) -> int:
@@ -453,7 +480,10 @@ def _resumir_clima_de_cada_ano(
 
 
 def _montar_localidade(
-    dados: DadosDeEntrada, codigos_das_estacoes: tuple[str, ...], interrupcoes: pd.DataFrame
+    dados: DadosDeEntrada,
+    codigos_das_estacoes: tuple[str, ...],
+    interrupcoes: pd.DataFrame,
+    inicio: date,
 ) -> LocalidadeAnalisada:
     nao_programadas = interrupcoes[interrupcoes["entra_na_contagem"] & ~interrupcoes["programada"]]
     return LocalidadeAnalisada(
@@ -462,6 +492,7 @@ def _montar_localidade(
             for codigo in codigos_das_estacoes
         ),
         interrupcoes_por_dia=nao_programadas.groupby(nao_programadas["inicio"].dt.date).size(),
+        primeiro_dia=inicio,
     )
 
 
@@ -531,9 +562,10 @@ def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
         interrupcoes = _recortar_interrupcoes(
             _selecionar_interrupcoes_dos_conjuntos(dados, (codigo_do_conjunto,)), ultimo_dia
         )
-        localidades.append(_montar_localidade(dados, estacoes, interrupcoes))
+        inicio = _inicio_da_exposicao(dados, (codigo_do_conjunto,))
+        localidades.append(_montar_localidade(dados, estacoes, interrupcoes, inicio))
         dias_sem_dado_so_com_a_mais_proxima += _contar_dias_sem_dado_so_com_a_mais_proxima(
-            dados, estacoes, ultimo_dia
+            dados, estacoes, inicio, ultimo_dia
         )
     return {
         "periodo": {"inicio": dados.clima.primeiro_dia.isoformat(), "fim": ultimo_dia.isoformat()},

@@ -16,7 +16,10 @@ from caiualuz.limpeza.interrupcoes import padronizar_interrupcoes
 from caiualuz.limpeza.limites import padronizar_limites
 from caiualuz.metricas.clima import listar_dias_com_mais_interrupcoes, resumir_por_tipo_de_dia
 from caiualuz.metricas.compensacoes import somar_compensacoes_por_ano
-from caiualuz.metricas.indicadores_anuais import calcular_indicadores_anuais
+from caiualuz.metricas.indicadores_anuais import (
+    calcular_indicadores_anuais,
+    encontrar_inicio_de_cada_conjunto,
+)
 from caiualuz.metricas.interrupcoes import (
     contar_interrupcoes_por_causa,
     contar_interrupcoes_por_mes,
@@ -425,3 +428,21 @@ def test_distribuidora_que_entra_no_meio_do_ano_nao_tem_os_meses_anteriores_list
     lacunas = listar_meses_sem_interrupcoes(interrupcoes, {1: "PACTO"}, date(2025, 12, 31))
 
     assert lacunas == []
+
+
+def test_inicio_do_conjunto_e_o_primeiro_mes_com_dec_publicado() -> None:
+    """O conjunto criado em 2022 só existe a partir do primeiro mês com DEC."""
+    mensais = pd.DataFrame(
+        {
+            "codigo_do_conjunto": [10, 10, 20, 20, 20],
+            "indicador": ["DEC", "DEC", "FEC", "DEC", "DEC"],
+            "ano": [2020, 2020, 2022, 2022, 2023],
+            "mes": [1, 2, 2, 3, 1],
+            "valor": [1.0, 0.5, 0.2, 0.3, 0.4],
+        }
+    )
+
+    inicios = encontrar_inicio_de_cada_conjunto(mensais)
+
+    # O FEC de fevereiro de 2022 não conta: o início é o primeiro mês com DEC.
+    assert inicios == {10: date(2020, 1, 1), 20: date(2022, 3, 1)}

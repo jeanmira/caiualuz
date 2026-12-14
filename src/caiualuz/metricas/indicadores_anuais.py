@@ -5,6 +5,8 @@ FEC é a frequência equivalente (número de interrupções). A ANEEL publica os
 dois por mês; o valor do ano é a soma dos meses.
 """
 
+from datetime import date
+
 import pandas as pd
 
 from caiualuz.esquemas import ESQUEMA_DOS_INDICADORES_ANUAIS, validar
@@ -114,3 +116,18 @@ def _nome_mais_recente_de_cada_conjunto(indicadores: pd.DataFrame) -> pd.DataFra
         ]
         .reset_index(drop=True)
     )
+
+
+def encontrar_inicio_de_cada_conjunto(indicadores: pd.DataFrame) -> dict[int, date]:
+    """Primeiro dia do primeiro mês com DEC publicado de cada conjunto.
+
+    A ANEEL publica o DEC de um conjunto a partir da sua criação. Contar dias
+    antes disso poria na conta dias em que o conjunto não existia, sem nenhuma
+    interrupção registrada, e baixaria as interrupções por dia.
+    """
+    dec = indicadores[indicadores["indicador"] == "DEC"]
+    primeiro_mes = dec.sort_values(["ano", "mes"]).drop_duplicates("codigo_do_conjunto")
+    return {
+        int(linha.codigo_do_conjunto): date(int(linha.ano), int(linha.mes), 1)
+        for linha in primeiro_mes.itertuples()
+    }

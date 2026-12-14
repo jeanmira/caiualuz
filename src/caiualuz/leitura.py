@@ -25,7 +25,10 @@ from caiualuz.limpeza.municipios import (
     padronizar_ligacao_entre_conjuntos_e_municipios,
 )
 from caiualuz.limpeza.penalidades import padronizar_autos_de_infracao
-from caiualuz.metricas.indicadores_anuais import calcular_indicadores_anuais
+from caiualuz.metricas.indicadores_anuais import (
+    calcular_indicadores_anuais,
+    encontrar_inicio_de_cada_conjunto,
+)
 
 registro = logging.getLogger(__name__)
 
@@ -51,6 +54,8 @@ class TabelasDasDistribuidoras:
     conjuntos_do_estado: frozenset[int]
     populacao_por_municipio: dict[str, int]
     nome_por_municipio: dict[str, str]
+    # Primeiro dia do primeiro mês com DEC publicado: a criação do conjunto.
+    inicio_de_cada_conjunto: dict[int, date]
     data_dos_indicadores: date
     data_da_ligacao_com_municipios: str | None
     data_dos_autos_de_infracao: str | None
@@ -113,6 +118,7 @@ def ler_tabelas_das_distribuidoras(
             indicadores, configuracao.sigla_por_cnpj_numerico
         ),
         populacao_por_municipio=ler_populacao_dos_municipios(arquivo_de_populacao),
+        inicio_de_cada_conjunto=encontrar_inicio_de_cada_conjunto(indicadores),
         nome_por_municipio=ler_nomes_dos_municipios(arquivo_de_populacao),
         data_dos_indicadores=indicadores["data_de_geracao"].max(),
         data_da_ligacao_com_municipios=_ler_data_de_geracao_do_csv(ligacao_bruta),

@@ -35,6 +35,9 @@ class LocalidadeAnalisada:
     clima_por_estacao: tuple[tuple[str, pd.DataFrame], ...]
     # Índice: data de início. Valor: quantas interrupções começaram no dia.
     interrupcoes_por_dia: pd.Series
+    # Primeiro dia em que a localidade existe (o conjunto mais antigo dela);
+    # sem ele, vale o primeiro dia do período analisado.
+    primeiro_dia: date | None = None
 
 
 def analisar_sensibilidade(
@@ -80,6 +83,8 @@ def _somar_dias_e_interrupcoes(
             clima = combinar_clima_das_estacoes(localidade.clima_por_estacao, limiares)
             dias_por_estacoes[codigos] = classificar_dias(clima, limiares, primeiro_dia, ultimo_dia)
         dias = dias_por_estacoes[codigos]
+        if localidade.primeiro_dia is not None:
+            dias = dias[dias["data"] >= localidade.primeiro_dia]
         interrupcoes = dias["data"].map(localidade.interrupcoes_por_dia).fillna(0)
         totais_por_localidade.append(
             pd.DataFrame({"dias": 1, "interrupcoes": interrupcoes})
