@@ -293,5 +293,7 @@ test("a página de um município com conjunto criado depois de 2020 avisa a queb
   const paginaDeToledo = readFileSync(path.join(PASTA_DO_SITE, "municipio", "toledo", "index.html"), "utf-8");
 
   assert.match(paginaDeGuarapuava, /Os conjuntos Guarapuava \(desde 2022\)[^<]*não os incluem/);
+  const paginaDeCampoBonito = readFileSync(path.join(PASTA_DO_SITE, "municipio", "campo-bonito", "index.html"), "utf-8");
+  assert.match(paginaDeCampoBonito, /O conjunto Pinheiros \(desde 2022\) só aparece[^<]*não o incluem/);
   assert.doesNotMatch(paginaDeToledo, /só aparecem? nos dados da ANEEL a partir/);
 });
