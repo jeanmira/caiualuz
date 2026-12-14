@@ -27,6 +27,10 @@
   negado pelo modo automático; não contornei. O gitleaks roda só na CI, em
   workflow separado; se acusar falso positivo (lockfiles, dados públicos), o
   próximo ciclo cria .gitleaks.toml com allowlist por caminho.
+- Enviado em 0d26da2. CI e Segurança: sucesso nos cinco jobs; o gitleaks não
+  achou segredo no histórico. Os alertas do CodeQL (se houver) ficam na aba
+  Security; a API deles exige login, então o autor confere por lá.
+- Próximo: tarefa 7 (complexidade, duplicação, axe).
 
 ## 14/12/2026 03h25 — ciclo 7, tarefa 5 (links e texto)
 
