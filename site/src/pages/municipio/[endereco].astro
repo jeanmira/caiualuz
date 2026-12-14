@@ -12,6 +12,7 @@ import {
   carregarMunicipios,
   carregarRanking,
 } from "../../dados/carregar";
+import { montarAvisoDosConjuntosNovos } from "../../dados/conjuntos_novos";
 import { montarAvisoDosMesesSemDados } from "../../dados/meses_sem_dados";
 import { FONTES } from "../../dados/fontes";
 import type { DadosDoMunicipio, IndicadoresDeUmAno } from "../../dados/tipos";
@@ -43,6 +44,8 @@ const ULTIMO_DIA_DO_ANO = "12-31";
 const { dados } = Astro.props;
 const { municipio, conjuntos, interrupcoes, clima } = dados;
 const dadosDasDistribuidoras = carregarDadosDasDistribuidoras();
+// A série usa os conjuntos de hoje; os criados depois de 2020 faltam nos anos anteriores.
+const avisoDosConjuntosNovos = montarAvisoDosConjuntosNovos(conjuntos, carregarMetadados().primeiro_ano);
 // Só os meses que faltam das distribuidoras que atendem este município.
 const avisoDosMesesSemDados = montarAvisoDosMesesSemDados(
   dadosDasDistribuidoras.meses_sem_interrupcoes_no_arquivo,
@@ -322,6 +325,7 @@ import {
         textoDoPeriodoIncompleto={textoDoAnoIncompleto}
       />
       {avisoDosMesesSemDados && <p class="nota-do-grafico">{avisoDosMesesSemDados}</p>}
+      {avisoDosConjuntosNovos && <p class="nota-do-grafico">{avisoDosConjuntosNovos}</p>}
       <TabelaDeDados
         cabecalhos={[
           "Ano",

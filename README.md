@@ -81,8 +81,8 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 
 | Item | Resultado |
 |---|---|
-| Testes do pipeline (pytest) | 238, cobertura de 97% |
-| Testes do site | 49 de regras (node --test) e 51 do site construído e no navegador (Playwright), contra o build de produção |
+| Testes do pipeline (pytest) | 242, cobertura de 97% |
+| Testes do site | 52 de regras (node --test) e 53 do site construído e no navegador (Playwright), contra o build de produção |
 | Navegadores | Chromium (sem interface e com janela visível) e Firefox, com e sem movimento reduzido |
 | Lighthouse, página inicial, celular simulado | desempenho 96, acessibilidade 100, boas práticas 100, SEO 100 (mediana de três rodadas) |
 | Lighthouse, página inicial, computador | 100 em tudo |
@@ -168,6 +168,9 @@ Para rodar o pipeline e conferir os números na sua máquina, veja o [guia de de
   avisa ao lado de cada total. O DEC e o FEC vêm de outro arquivo, completo.
 - O arquivo de 2026 mudou de formato: um mesmo evento pode aparecer uma vez por
   município atingido. Por isso 2026 fica fora das comparações entre anos.
+- A página de cada município usa os conjuntos de hoje. Em 66 municípios há
+  conjuntos que só aparecem nos dados a partir de 2021, 2022 ou 2023; nos anos
+  anteriores os números não os incluem, e a página avisa.
 - Alguns registros de interrupção têm duração de semanas ou meses e são
   mantidos como publicados.
 - O INMET não declara uma licença para os dados históricos e informa que o uso e
