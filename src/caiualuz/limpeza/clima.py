@@ -17,6 +17,7 @@ LINHAS_DE_IDENTIFICACAO_DA_ESTACAO = 8
 # Brasília, então o dia do clima é contado nesse fuso.
 FUSO_HORARIO_LOCAL = "America/Sao_Paulo"
 DURACAO_DE_UMA_MEDICAO = pd.Timedelta(hours=1)
+CASAS_DECIMAIS_DA_CHUVA = 1
 METROS_POR_SEGUNDO_PARA_QUILOMETROS_POR_HORA = 3.6
 # O INMET já usou -9999 para marcar medição ausente; nos arquivos recentes o
 # campo fica vazio. Nenhuma medição real de chuva ou vento é negativa.
@@ -82,7 +83,12 @@ def resumir_clima_por_dia(medicoes_horarias: pd.DataFrame) -> pd.DataFrame:
     clima_diario = pd.DataFrame(
         {
             # min_count=1: um dia sem nenhuma medição de chuva fica ausente, não zero.
-            "chuva_em_milimetros": medicoes_por_dia["chuva_em_milimetros"].sum(min_count=1),
+            # Arredondada a 0,1 mm (o pluviômetro mede de 0,2 em 0,2): a soma em ponto
+            # flutuante deixava 30,0 mm como 29,999999999999996, abaixo do limiar.
+            "chuva_em_milimetros": medicoes_por_dia["chuva_em_milimetros"]
+            .sum(min_count=1)
+            .astype("float64")
+            .round(CASAS_DECIMAIS_DA_CHUVA),
             "rajada_maxima_em_quilometros_por_hora": medicoes_por_dia[
                 "rajada_em_metros_por_segundo"
             ].max()

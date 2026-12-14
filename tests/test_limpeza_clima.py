@@ -157,3 +157,17 @@ def test_dia_com_rajada_forte_e_pluviometro_parado_continua_na_leitura_da_estaca
     assert len(clima_diario) == 1
     assert clima_diario.iloc[0]["horas_medidas"] == 0
     assert clima_diario.iloc[0]["rajada_maxima_em_quilometros_por_hora"] == pytest.approx(72.0)
+
+
+def test_chuva_do_dia_e_somada_sem_residuo_de_ponto_flutuante() -> None:
+    """A soma em ponto flutuante deixa resíduos: 0,1 + 0,2 dá 0,30000000000000004.
+
+    Nos dados reais, em 30/09/2025 a A862 mediu 30,0 mm, e a soma do ano inteiro
+    agrupada por dia chegava a 29,999999999999996, abaixo do limiar de 30 mm. O
+    pluviômetro mede de 0,2 em 0,2 mm: a chuva do dia é arredondada a 0,1 mm.
+    """
+    medicoes = medicoes_horarias([("2025-09-30 04:00", 0.1, 5.0), ("2025-09-30 05:00", 0.2, 5.0)])
+
+    clima_diario = resumir_clima_por_dia(medicoes)
+
+    assert clima_diario.loc[0, "chuva_em_milimetros"] == 0.3
