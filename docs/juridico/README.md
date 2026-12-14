@@ -1,16 +1,20 @@
-# Documentos jurídicos em rascunho
+# Documentos jurídicos
 
-Estes textos **não estão publicados** e não valem enquanto não houver venda.
-Foram preparados para quando o projeto oferecer relatórios pagos. Antes de
-usar, revise com um advogado e preencha os campos entre colchetes.
+O projeto é um portfólio: não vende relatórios nem outros produtos a
+consumidores. O código pode ser licenciado a empresas para uso comercial.
 
-- [termos-de-venda-de-relatorios.md](termos-de-venda-de-relatorios.md): termos
-  de uso e de compra dos relatórios.
-- [pagina-de-oferta.md](pagina-de-oferta.md): texto da página que apresenta o
-  relatório antes da compra.
-- [anexo-de-privacidade-para-vendas.md](anexo-de-privacidade-para-vendas.md):
-  o que entra na política de privacidade quando houver cadastro ou pagamento.
+- [modelo-licenca-comercial.md](modelo-licenca-comercial.md): rascunho do
+  contrato de licença de uso do código para empresas. Revise com um advogado
+  antes de assinar.
 
-As versões em vigor hoje, para o site gratuito, são as páginas "Termos de
-uso", "Privacidade" e "Correções e manifestações" do próprio site
-(`site/src/pages/termos.astro`, `privacidade.astro` e `correcoes.astro`).
+As versões em vigor para o site são as páginas "Termos de uso", "Privacidade" e
+"Correções e manifestações" (`site/src/pages/termos.astro`, `privacidade.astro`
+e `correcoes.astro`). A licença dos dados derivados da ANEEL está em
+[LICENSE-DATA.md](../../LICENSE-DATA.md).
+
+## Arquivo
+
+A pasta [arquivo](arquivo/) guarda os rascunhos de venda de relatórios a
+consumidores (termos de venda, página de oferta e anexo de privacidade). Eles
+foram escritos quando a venda estava em estudo e **não estão em uso**: em
+13/12/2026 o autor decidiu não vender relatórios.

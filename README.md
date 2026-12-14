@@ -149,7 +149,6 @@ Para rodar o pipeline e conferir os números na sua máquina, veja o [guia de de
 - [x] Mapa interativo com D3
 - [ ] Publicação do site
 - [ ] Comparação antes e depois de 2023
-- [ ] Relatórios em PDF por município
 
 ## ⚖️ Licença e uso comercial
 
@@ -165,7 +164,7 @@ O código está sob a **[PolyForm Noncommercial License 1.0.0](LICENSE.md)**.
 | Código deste repositório | [PolyForm Noncommercial 1.0.0](LICENSE.md): uso não comercial livre; uso comercial do código exige licença paga |
 | Dados derivados da ANEEL (`data/processed/` e os arquivos de dados servidos pelo site) | [ODbL 1.0](LICENSE-DATA.md): uso livre, **inclusive comercial**, com crédito à fonte e mantendo a mesma licença em bases derivadas |
 
-Páginas, mapas, gráficos e relatórios são obras produzidas com esses dados e trazem o aviso: "Contém dados da ANEEL, disponibilizados sob a licença ODbL 1.0."
+Páginas, mapas e gráficos são obras produzidas com esses dados e trazem o aviso: "Contém dados da ANEEL, disponibilizados sob a licença ODbL 1.0."
 
 Os conjuntos de dados da ANEEL usados estão sob a ODbL no portal da agência. A BDGD da ANEEL, o INMET e o IBGE não declaram licença e são usados com crédito à fonte, pela regra geral de livre utilização dos dados do Poder Executivo federal (Decreto nº 8.777/2016, arts. 3º, IV, e 4º). O INMET informa que "o uso e aplicação desses dados é de responsabilidade do usuário" ([fonte](https://portal.inmet.gov.br/noticias/saiba-como-acessar-os-dados-meteorol%C3%B3gicos-dispon%C3%ADveis-no-site-do-inmet)). Detalhes em [LICENSE-DATA.md](LICENSE-DATA.md).
 

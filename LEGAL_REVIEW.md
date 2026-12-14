@@ -11,6 +11,23 @@ Convenção: **verificado** significa que o texto da lei, da decisão ou da pág
 foi lido na fonte indicada em 13/12/2026; **não verificado** significa que não
 foi possível ler a fonte primária.
 
+## Decisão do autor: portfólio com licença comercial do código (13/12/2026)
+
+- O projeto passa a ser só portfólio. **Não haverá venda de relatórios a
+  consumidores.** Os rascunhos de venda foram para `docs/juridico/arquivo/` e
+  saíram do README e do roteiro. Os riscos 9 (venda de relatórios) e a parte
+  "venda de relatórios" do item 9 da lista para o advogado deixam de se
+  aplicar enquanto essa decisão valer.
+- O autor pode vender **licenças comerciais de uso do código** a empresas. O
+  código segue sob PolyForm Noncommercial 1.0.0 e os dados derivados da ANEEL
+  sob ODbL 1.0. Modelo de contrato em `docs/juridico/modelo-licenca-comercial.md`
+  (rascunho, revisar com advogado). O contrato cobre só o código; os dados
+  seguem a ODbL, que já permite uso comercial.
+- Novo risco: contrato de licença com empresa (garantias, responsabilidade,
+  tributos). Medidas no modelo: sem garantias, limitação de responsabilidade
+  ao valor pago, dados fora do objeto. Pendência: advogado e contador antes da
+  primeira assinatura.
+
 ## Atualização de 13/12/2026 (segunda rodada)
 
 - **Autos de infração:** a tabela agora traz só os autos lavrados pela ANEEL
@@ -73,7 +90,7 @@ foi possível ler a fonte primária.
 | 7 | Uso de dados sem licença declarada (BDGD, INMET, IBGE) | Baixa | Decreto 8.777/2016, arts. 3º, IV, e 4º; Lei 12.527/2011 | Crédito à fonte em cada gráfico e na metodologia; condição de uso do INMET citada com link | Conferir os termos do IBGE (acesso bloqueado) |
 | 7a | Descumprir a ODbL: banco derivado sem a mesma licença, obra sem aviso ou venda da base | Média | ODbL 1.0, seções 4.2, 4.3, 4.4 e 4.5; Lei 9.610/1998, art. 29 | LICENSE-DATA.md com ODbL 1.0 e crédito à ANEEL; aviso em todo gráfico e página; termos de venda vendem só o relatório pronto | Advogado confirmar (seção 9, item 9) |
 | 8 | Tratamento de dados pessoais | Baixa hoje | Lei 13.709/2018 | Sem coleta; política de privacidade publicada; anexo pronto para vendas | Revisar o anexo antes de vender |
-| 9 | Venda de relatórios sem informações obrigatórias | Alta, quando houver venda | CDC, arts. 6º, III, 31 e 49; Decreto 7.962/2013, art. 2º | Rascunhos de termos e oferta com escopo, limites, arrependimento e foro | Advogado e contador antes de vender |
+| 9 | Venda de relatórios sem informações obrigatórias (não se aplica: venda descartada em 13/12/2026) | Nenhuma enquanto não houver venda | CDC, arts. 6º, III, 31 e 49; Decreto 7.962/2013, art. 2º | Rascunhos de termos e oferta com escopo, limites, arrependimento e foro | Advogado e contador antes de vender |
 | 10 | Pedido de direito de resposta | Baixa | Lei 13.188/2015, arts. 2º e 3º | Política de correções oferece publicar a manifestação com o mesmo destaque | Nenhuma |
 | 11 | Conflito com o contrato de trabalho do autor | Desconhecida | CLT, art. 482, c; Lei 9.609/1998, art. 4º | Nenhuma (depende do contrato) | Autor verificar — seção 6 |
 | 12 | E-mail pessoal do autor visível nos commits públicos | Baixa | — | Nenhuma | Decisão do autor (reescrever histórico é condição de parada) |
@@ -259,6 +276,9 @@ arts. 186, 187 e 927; CF, art. 5º, IV, IX e XIV, e art. 220; LGPD, art. 4º, I 
 II, "a"; Lei 12.965/2014, arts. 15 e 19.
 
 ## 9. Levar a um advogado humano
+
+0. O modelo de licença comercial do código (`docs/juridico/modelo-licenca-comercial.md`)
+   antes da primeira assinatura, incluindo a tributação da receita de licenças.
 
 1. Se o site, por ser de uma pessoa física e sem fins econômicos hoje, está
    fora da LGPD pelo art. 4º, I, e o que muda quando começar a vender.
