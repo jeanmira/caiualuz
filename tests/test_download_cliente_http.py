@@ -172,6 +172,49 @@ def test_arquivo_inexistente_no_servidor_tem_erro_proprio(tmp_path: Path) -> Non
         )
 
 
+def test_endereco_fora_dos_dominios_das_fontes_e_recusado_antes_de_qualquer_requisicao(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(ErroDeDownload, match="dados.exemplo.org não está entre os domínios"):
+        baixar_arquivo(criar_sessao(), "https://dados.exemplo.org/a.csv", tmp_path / "a.csv")
+
+
+@pytest.mark.parametrize(
+    "endereco",
+    [
+        "https://dadosabertos.aneel.gov.br/dataset/x/resource/y/download/a.csv",
+        "https://portal.inmet.gov.br/uploads/dadoshistoricos/2025.zip",
+        "https://servicodados.ibge.gov.br/api/v4/malhas/estados/41",
+        "https://www.arcgis.com/sharing/rest/content/items/abc/data",
+    ],
+)
+def test_os_dominios_das_quatro_fontes_sao_aceitos(endereco: str) -> None:
+    cliente_http.exigir_dominio_permitido(endereco)
+
+
+def test_dominio_parecido_com_o_de_uma_fonte_nao_e_aceito() -> None:
+    for endereco in (
+        "https://dadosabertos.aneel.gov.br.exemplo.org/a.csv",
+        "https://exemplo.org/?https://dadosabertos.aneel.gov.br",
+        "https://usuario@exemplo.org/portal.inmet.gov.br",
+    ):
+        with pytest.raises(ErroDeDownload, match="não está entre os domínios"):
+            cliente_http.exigir_dominio_permitido(endereco)
+
+
+@responses.activate
+def test_redirecionamento_para_fora_dos_dominios_e_recusado(tmp_path: Path) -> None:
+    responses.get(
+        ENDERECO, status=302, headers={"Location": "https://outro.exemplo.org/arquivo.parquet"}
+    )
+    responses.get("https://outro.exemplo.org/arquivo.parquet", body=b"x")
+
+    with pytest.raises(ErroDeDownload, match="outro.exemplo.org não está entre os domínios"):
+        baixar_arquivo(criar_sessao(), ENDERECO, tmp_path / "a.parquet", esperar=nao_esperar)
+
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_endereco_sem_https_e_recusado_antes_de_qualquer_requisicao(tmp_path: Path) -> None:
     with pytest.raises(ErroDeDownload, match="https"):
         baixar_arquivo(criar_sessao(), "http://exemplo.test/arquivo.csv", tmp_path / "a.csv")
