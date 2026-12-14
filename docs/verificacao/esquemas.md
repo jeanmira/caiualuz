@@ -29,10 +29,10 @@ faixa de cada valor são conferidos depois da limpeza.
 
 | Tabela | Onde é validada | Colunas obrigatórias |
 |---|---|---|
-| Interrupções, formato até 2025 | `limpeza/interrupcoes.py`, ao ler cada arquivo anual | NumCPFCNPJ, IdeConjuntoUnidadeConsumidora (preenchida), NumOrdemInterrupcao, DscConjuntoUnidadeConsumidora, DatInicioInterrupcao, DatFimInterrupcao, DscTipoInterrupcao, DscFatoGeradorInterrupcao, IdeMotivoInterrupcao, NumUnidadeConsumidora |
-| Interrupções, formato a partir de 2026 | idem | NumCNPJDistribuidora, CodConjUnidadeConsumidora (preenchida), CodInterrupcao, DscConjuntoUnidadeConsumidora, CodMunicipioIBGE, DatInicioInterrupcao, DatFimInterrupcao, DscFatoGeradorTipo, DscFatoGeradorCausa, DscMotivoExpurgo, QtdConsumidoresAfetados |
-| Indicadores mensais (DEC, FEC, consumidores) | `limpeza/indicadores.py` | NumCNPJ, IdeConjUndConsumidoras (preenchida), DscConjUndConsumidoras, SigIndicador, AnoIndice, NumPeriodoIndice, VlrIndiceEnviado, DatGeracaoConjuntoDados |
-| Limites de DEC e FEC | `limpeza/limites.py` | NumCNPJ, IdeConjUndConsumidoras (preenchida), SigIndicador, AnoLimiteQualidade, VlrLimite |
+| Interrupções, formato até 2025 | `limpeza/interrupcoes.py`, ao ler cada arquivo anual | `NumCPFCNPJ`, `IdeConjuntoUnidadeConsumidora` (preenchida), `NumOrdemInterrupcao`, `DscConjuntoUnidadeConsumidora`, `DatInicioInterrupcao`, `DatFimInterrupcao`, `DscTipoInterrupcao`, `DscFatoGeradorInterrupcao`, `IdeMotivoInterrupcao`, `NumUnidadeConsumidora` |
+| Interrupções, formato a partir de 2026 | idem | `NumCNPJDistribuidora`, `CodConjUnidadeConsumidora` (preenchida), `CodInterrupcao`, `DscConjuntoUnidadeConsumidora`, `CodMunicipioIBGE`, `DatInicioInterrupcao`, `DatFimInterrupcao`, `DscFatoGeradorTipo`, `DscFatoGeradorCausa`, `DscMotivoExpurgo`, `QtdConsumidoresAfetados` |
+| Indicadores mensais (DEC, FEC, consumidores) | `limpeza/indicadores.py` | `NumCNPJ`, `IdeConjUndConsumidoras` (preenchida), `DscConjUndConsumidoras`, `SigIndicador`, `AnoIndice`, `NumPeriodoIndice`, `VlrIndiceEnviado`, `DatGeracaoConjuntoDados` |
+| Limites de DEC e FEC | `limpeza/limites.py` | `NumCNPJ`, `IdeConjUndConsumidoras` (preenchida), `SigIndicador`, `AnoLimiteQualidade`, `VlrLimite` |
 
 ## Limpo
 
