@@ -11,3 +11,18 @@
   novo a cada ciclo; não reescrever o histórico.
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
+
+## 13/12/2026 23h55 — ciclo 1 (em andamento)
+
+- Tarefa 0 [~]: auditor independente rodando sobre data/raw e data/processed
+  (relatório em /tmp/.../auditoria/relatorio.md, a incorporar em
+  docs/auditoria-dados.md). Já feitos: teste dos números do README e dos ADRs
+  contra os dados (site/tests/numeros_publicados.test.ts) e testes de chave
+  única e ligação município–conjunto sobre data/processed
+  (tests/test_dados_processados.py).
+- Tarefa 1 [~] adiantada em paralelo: verificador de palavra grudada em link
+  (falhava em todas as 405 páginas), espaços corrigidos; <title> dos SVGs da
+  página inicial trocado por <desc>. Aguardando o revisor antes do commit do
+  segundo item.
+- Push: continua falhando (conexão fechada pelo GitHub no meio da
+  transferência dos vídeos). Commits locais acumulados; nada foi perdido.
