@@ -51,3 +51,14 @@ test("com antecessores, o aviso diz de onde vêm os números dos anos anteriores
       "liga a este município e que deixaram de ter dados publicados.",
   );
 });
+
+test("com um antecessor só, a origem fica no singular", () => {
+  assert.equal(
+    montarAvisoDosConjuntosNovos([conjunto("Pinheiros", [2022, 2023])], 2020, [
+      { nome_do_conjunto: "Pinheiros", ultimo_dia_com_dados: "2021-12-31" },
+    ]),
+    "O conjunto Pinheiros (desde 2022) só aparece nos dados da ANEEL a partir desse ano. Antes dele, os " +
+      "números desta página vêm do conjunto Pinheiros (até 12/2021), que a ANEEL liga a este município e que " +
+      "deixou de ter dados publicados.",
+  );
+});

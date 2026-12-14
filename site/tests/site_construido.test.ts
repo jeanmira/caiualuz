@@ -288,13 +288,17 @@ test("as páginas de clima dizem que 2026 fica fora da comparação", () => {
   }
 });
 
-test("a página de um município com conjunto criado depois de 2020 avisa a quebra da série", () => {
+test("a página de um município com conjunto criado depois de 2020 avisa a quebra da série ou o antecessor", () => {
   const paginaDeGuarapuava = readFileSync(path.join(PASTA_DO_SITE, "municipio", "guarapuava", "index.html"), "utf-8");
   const paginaDeToledo = readFileSync(path.join(PASTA_DO_SITE, "municipio", "toledo", "index.html"), "utf-8");
 
   assert.match(paginaDeGuarapuava, /Os conjuntos Guarapuava \(desde 2022\)[^<]*não os incluem/);
   const paginaDeCampoBonito = readFileSync(path.join(PASTA_DO_SITE, "municipio", "campo-bonito", "index.html"), "utf-8");
-  assert.match(paginaDeCampoBonito, /O conjunto Pinheiros \(desde 2022\) só aparece[^<]*não o incluem/);
+  // Campo Bonito só tem o conjunto novo: os anos anteriores vêm do antecessor ligado pela ANEEL.
+  assert.match(
+    paginaDeCampoBonito,
+    /O conjunto Pinheiros \(desde 2022\) só aparece[^<]*vêm do conjunto Pinheiros \(até 12\/2021\)/,
+  );
   assert.doesNotMatch(paginaDeToledo, /só aparecem? nos dados da ANEEL a partir/);
 });
 

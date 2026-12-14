@@ -47,7 +47,11 @@ export function montarAvisoDosConjuntosNovos(
     const inicio = umSo
       ? `O conjunto ${trechos} só aparece nos dados da ANEEL a partir desse ano. Antes dele`
       : `Os conjuntos ${trechos} só aparecem nos dados da ANEEL a partir desses anos. Antes deles`;
-    return `${inicio}, os números desta página vêm dos conjuntos ${descreverAntecessores(antecessores)}, que a ANEEL liga a este município e que deixaram de ter dados publicados.`;
+    const origem =
+      antecessores.length === 1
+        ? `do conjunto ${descreverAntecessores(antecessores)}, que a ANEEL liga a este município e que deixou`
+        : `dos conjuntos ${descreverAntecessores(antecessores)}, que a ANEEL liga a este município e que deixaram`;
+    return `${inicio}, os números desta página vêm ${origem} de ter dados publicados.`;
   }
   return umSo
     ? `O conjunto ${trechos} só aparece nos dados da ANEEL a partir desse ano; antes disso, os números desta ` +
