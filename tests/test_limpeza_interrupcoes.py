@@ -140,9 +140,14 @@ def test_causa_e_lida_com_qualquer_separador_publicado(fato_gerador, causa_esper
 
 @pytest.mark.parametrize(
     ("causa_de_2026", "rotulo_esperado"),
-    [("Alívio de Carga", "Alívio de carga"), ("Origem Externa e Tipo Programada", "Origem externa")],
+    [
+        ("Alívio de Carga", "Alívio de carga"),
+        ("Origem Externa e Tipo Programada", "Origem externa"),
+    ],
 )
-def test_causas_que_so_aparecem_no_formato_de_2026_tem_rotulo(causa_de_2026, rotulo_esperado) -> None:
+def test_causas_que_so_aparecem_no_formato_de_2026_tem_rotulo(
+    causa_de_2026, rotulo_esperado
+) -> None:
     tabela_bruta = amostras.interrupcoes_brutas_a_partir_de_2026().head(1).copy()
     tabela_bruta["DscFatoGeradorCausa"] = causa_de_2026
 
