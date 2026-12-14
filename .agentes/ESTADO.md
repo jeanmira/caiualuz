@@ -12,6 +12,43 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
+## 14/12/2026 18h30 — tarefas 7b e 8, a pedido do autor (fora do ciclo noturno)
+
+- 7b feita: os 11 arquivos do código do navegador cabem nos limites; a lista
+  de exceções saiu do eslint.config.mjs e o npm run estrutura aceita zero
+  avisos (antes, 15). Revisão independente: nada alto; os médios foram
+  aplicados (hasOwn no lugar de "in", seletores conferidos pelo tipo,
+  duração nula explícita no painel, testes de borda de separarProgresso).
+- 8 feita: Lighthouse CI (site/lighthouserc.json, npm run lighthouse) em
+  início, município, ranking e metodologia, celular simulado, mediana de
+  três rodadas; desempenho 90, acessibilidade 100 e 90 kB de JavaScript
+  reprovam a integração contínua.
+- Para passar, duas correções de desempenho (não baixei o mínimo):
+  o mapa explorável não refaz mais, ao ligar, as 399 formas e as 399
+  linhas da tabela que já vêm do HTML, e as sugestões da busca só são
+  criadas no foco do campo; os 167 medidores do ranking enchem pelo CSS
+  (animation-timeline) em vez de um gatilho de script cada um.
+
+**Números que mudaram (em destaque)**
+
+| Número | Antes | Depois | Motivo |
+|---|---|---|---|
+| Lighthouse, página inicial, celular (README) | 96 | 94 | o 96 era de antes da página inicial nova desta madrugada; medido de novo, dava 84 a 88, e 94 depois das correções |
+| Lighthouse, ranking, celular | 90 a 93 | 100 | medidores pelo CSS |
+| Lighthouse, computador (README) | 100 em tudo | linha removida | não é medido pelo Lighthouse CI |
+| "Páginas de leitura sem JavaScript" (README) | só o botão de tema | município e ranking têm o movimento (GSAP) | a frase estava imprecisa |
+
+- Dependabot: o autor fez o merge dos 6 pull requests. O #6 levava o
+  TypeScript ao 7, que o @astrojs/check não aceita (o npm ci falha com
+  ERESOLVE). Mantive o TypeScript em ^6.0.3 no merge e o dependabot.yml
+  passa a ignorar o salto de versão principal do TypeScript até o
+  @astrojs/check aceitar o 7. Os outros cinco (checkout 7, cache 6,
+  setup-python 7, upload-artifact 7, download-artifact 8) ficaram.
+- No WSL, o chrome-launcher criava pastas "C:\Users\...\lighthouse.*" na
+  pasta atual; o Lighthouse agora roda numa pasta temporária apagada no fim.
+- README: selos repetidos no topo juntados numa linha só.
+- Próximo: tarefa 9 (auditoria independente do repositório).
+
 ## 14/12/2026 06h07 — ENCERRAMENTO do ciclo autônomo
 
 - Às 06h00 nenhuma tarefa estava em andamento: o ciclo 11 terminou às 05h21
