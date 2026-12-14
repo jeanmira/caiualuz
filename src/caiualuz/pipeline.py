@@ -34,7 +34,7 @@ from caiualuz.leitura import (
     ler_interrupcoes_de_todos_os_anos,
     ler_tabelas_das_distribuidoras,
 )
-from caiualuz.limpeza.interrupcoes import descompactar_interrupcoes
+from caiualuz.limpeza.interrupcoes import PRIMEIRO_ANO_DO_FORMATO_NOVO, descompactar_interrupcoes
 from caiualuz.metricas.clima import listar_dias_com_mais_interrupcoes, resumir_por_tipo_de_dia
 from caiualuz.metricas.compensacoes import somar_compensacoes_por_ano
 from caiualuz.metricas.interrupcoes import (
@@ -369,24 +369,54 @@ def _montar_resumo_do_clima(
     interrupcoes: pd.DataFrame,
     dias: pd.DataFrame,
 ) -> dict[str, Any]:
-    """Resume as interrupções por tipo de dia e mostra o efeito das escolhas feitas."""
-    so_com_a_mais_proxima = dados.clima.classificar(municipio.codigos_das_estacoes[:1])
+    """Resume as interrupções por tipo de dia e mostra o efeito das escolhas feitas.
+
+    O resumo por ano cobre todos os anos. As análises que juntam anos (resumo do
+    período, dias com mais interrupções e sensibilidade) param no último dia do
+    formato antigo do arquivo de interrupções; ver ``_ultimo_dia_comparavel``.
+    """
+    ultimo_dia = _ultimo_dia_comparavel(dados)
+    interrupcoes_comparaveis = _recortar_interrupcoes(interrupcoes, ultimo_dia)
+    dias_comparaveis = _recortar_dias(dias, ultimo_dia)
+    so_com_a_mais_proxima = _recortar_dias(
+        dados.clima.classificar(municipio.codigos_das_estacoes[:1]), ultimo_dia
+    )
     sensibilidade = _analisar_sensibilidade(
-        dados, [_montar_localidade(dados, municipio.codigos_das_estacoes, interrupcoes)]
+        dados,
+        [_montar_localidade(dados, municipio.codigos_das_estacoes, interrupcoes_comparaveis)],
     )
     return {
-        "periodo": {
-            "inicio": dados.clima.primeiro_dia.isoformat(),
-            "fim": dados.clima.ultimo_dia.isoformat(),
-        },
-        "resumo": converter_tabela_em_registros(resumir_por_tipo_de_dia(interrupcoes, dias)),
+        "periodo": {"inicio": dados.clima.primeiro_dia.isoformat(), "fim": ultimo_dia.isoformat()},
+        "resumo": converter_tabela_em_registros(
+            resumir_por_tipo_de_dia(interrupcoes_comparaveis, dias_comparaveis)
+        ),
         "resumo_por_ano": _resumir_clima_de_cada_ano(interrupcoes, dias),
         "dias_sem_dado_so_com_a_estacao_mais_proxima": _contar_dias_sem_dado(so_com_a_mais_proxima),
         "dias_com_mais_interrupcoes": converter_tabela_em_registros(
-            listar_dias_com_mais_interrupcoes(interrupcoes, dias)
+            listar_dias_com_mais_interrupcoes(interrupcoes_comparaveis, dias_comparaveis)
         ),
         "sensibilidade": converter_tabela_em_registros(sensibilidade),
     }
+
+
+def _ultimo_dia_comparavel(dados: DadosDeEntrada) -> date:
+    """Último dia das análises que juntam anos: 31/12 do último ano do formato antigo.
+
+    A partir de 2026 o arquivo de interrupções registra um mesmo evento uma vez
+    por município atingido e muda a granularidade; somar esses anos aos
+    anteriores inflaria os dias recentes. Sem nenhum ano do formato novo, vale o
+    último dia com dados.
+    """
+    ultimo_dia_do_formato_antigo = date(PRIMEIRO_ANO_DO_FORMATO_NOVO - 1, 12, 31)
+    return min(dados.clima.ultimo_dia, ultimo_dia_do_formato_antigo)
+
+
+def _recortar_interrupcoes(interrupcoes: pd.DataFrame, ultimo_dia: date) -> pd.DataFrame:
+    return interrupcoes[interrupcoes["inicio"].dt.date <= ultimo_dia]
+
+
+def _recortar_dias(dias: pd.DataFrame, ultimo_dia: date) -> pd.DataFrame:
+    return dias[pd.to_datetime(dias["data"]).dt.date <= ultimo_dia]
 
 
 def _contar_dias_sem_dado(dias: pd.DataFrame) -> int:
@@ -427,7 +457,7 @@ def _analisar_sensibilidade(
         sensibilidade.limiares_de_chuva_em_milimetros_por_dia,
         sensibilidade.limiares_de_rajada_em_quilometros_por_hora,
         dados.clima.primeiro_dia,
-        dados.clima.ultimo_dia,
+        _ultimo_dia_comparavel(dados),
     )
 
 
@@ -468,6 +498,7 @@ def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
     sede_por_conjunto = escolher_municipio_sede_de_cada_conjunto(
         dados.parcelas_por_conjunto, municipios_aceitos=municipio_por_codigo.keys()
     )
+    ultimo_dia = _ultimo_dia_comparavel(dados)
     localidades = []
     dias_sem_dado_so_com_a_mais_proxima = 0
     for codigo_do_conjunto, codigo_ibge in sorted(sede_por_conjunto.items()):
@@ -479,16 +510,15 @@ def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
             )
             continue
         estacoes = municipio_por_codigo[codigo_ibge].codigos_das_estacoes
-        interrupcoes = _selecionar_interrupcoes_dos_conjuntos(dados, (codigo_do_conjunto,))
+        interrupcoes = _recortar_interrupcoes(
+            _selecionar_interrupcoes_dos_conjuntos(dados, (codigo_do_conjunto,)), ultimo_dia
+        )
         localidades.append(_montar_localidade(dados, estacoes, interrupcoes))
         dias_sem_dado_so_com_a_mais_proxima += _contar_dias_sem_dado(
-            dados.clima.classificar(estacoes[:1])
+            _recortar_dias(dados.clima.classificar(estacoes[:1]), ultimo_dia)
         )
     return {
-        "periodo": {
-            "inicio": dados.clima.primeiro_dia.isoformat(),
-            "fim": dados.clima.ultimo_dia.isoformat(),
-        },
+        "periodo": {"inicio": dados.clima.primeiro_dia.isoformat(), "fim": ultimo_dia.isoformat()},
         "quantidade_de_conjuntos": len(localidades),
         "dias_sem_dado_so_com_a_estacao_mais_proxima": dias_sem_dado_so_com_a_mais_proxima,
         "sensibilidade": converter_tabela_em_registros(_analisar_sensibilidade(dados, localidades)),
