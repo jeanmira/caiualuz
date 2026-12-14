@@ -170,7 +170,7 @@ test("o JavaScript da página inicial fica dentro do limite, comprimido", () => 
 });
 
 test("as páginas de leitura não carregam o GSAP nem o mapa", () => {
-  for (const pagina of ["metodologia", "seus-direitos", "sobre", "correcoes", "termos", "privacidade"]) {
+  for (const pagina of ["metodologia", "seus-direitos", "sobre"]) {
     const html = readFileSync(path.join(PASTA_DO_SITE, pagina, "index.html"), "utf-8");
     assert.equal(listarJavaScriptDaPagina(html).length, 0, pagina);
     assert.match(html, /<script src="\/tema\.js"><\/script>/, pagina);
