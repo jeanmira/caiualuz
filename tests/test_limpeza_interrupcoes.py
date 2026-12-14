@@ -106,6 +106,32 @@ def test_programada_e_causa_ficam_em_colunas_proprias() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("fato_gerador", "causa_esperada"),
+    [
+        ("INTERNA-NAO PROGRAMADA-MEIO AMBIENTE-ARVORE OU VEGETACAO", "Meio ambiente"),
+        ("INTERNA-NAO-PROGRAMADA-MEIO AMBIENTE-CORROSAO", "Meio ambiente"),
+        ("INTERNA;NAO PROGRAMADA;PROPRIAS DO SISTEMA;FALHA DE MATERIAL", "Próprias do sistema"),
+        ("Interna/Nao Programada/Proprias do Sistema/Nao identificada", "Próprias do sistema"),
+        ("INTERNO - NAO PROGRAMADA - TERCEIROS - ABALROAMENTO", "Terceiros"),
+        ("INTERNA - NAO PROGRAMADA - PROPRIAS DO SISTEMA;NAO IDENTIFICADA", "Próprias do sistema"),
+        ("INTERNA NAO PROGRAMADA PROPRIAS DO SISTEMA-FALHA DE MATERIAL", "Próprias do sistema"),
+        ("Interna-Não programada-Não classificada", "Não classificada"),
+        ("EXTERNA-NAO-PROGRAMADA", "Não classificada"),
+        ("---", "Não classificada"),
+    ],
+)
+def test_causa_e_lida_com_qualquer_separador_publicado(fato_gerador, causa_esperada) -> None:
+    """A ANEEL separa ORIGEM, TIPO, CAUSA e DETALHE com hífen, ponto e vírgula ou barra.
+
+    De 2020 a 2022 boa parte das linhas usa "NAO-PROGRAMADA", com hífen dentro do tipo.
+    """
+    tabela_bruta = amostras.interrupcoes_brutas_ate_2025().head(1).copy()
+    tabela_bruta["DscFatoGeradorInterrupcao"] = fato_gerador
+
+    assert padronizar_interrupcoes(tabela_bruta)["causa"].tolist() == [causa_esperada]
+
+
 def test_motivo_do_expurgo_usa_os_mesmos_rotulos_nos_dois_esquemas() -> None:
     interrupcoes = padronizar_interrupcoes(amostras.interrupcoes_brutas_ate_2025())
 
