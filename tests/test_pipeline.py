@@ -11,8 +11,9 @@ import amostras
 from caiualuz.configuracao import Configuracao, carregar_configuracao
 from caiualuz.exportacao import converter_tabela_em_registros, gravar_json
 from caiualuz.leitura import ler_tabelas_das_distribuidoras
+from caiualuz.limpeza.interrupcoes import PRIMEIRO_ANO_DO_FORMATO_NOVO
 from caiualuz.linha_de_comando import executar
-from caiualuz.pipeline import processar
+from caiualuz.pipeline import calcular_ultimo_dia_comparavel, processar
 
 DATA_DA_EXECUCAO = date(2026, 12, 13)
 
@@ -347,3 +348,25 @@ def test_comando_processar_sem_dados_brutos_devolve_erro_sem_interromper_com_exc
     )
 
     assert codigo_de_saida == 1
+
+
+@pytest.mark.parametrize(
+    ("ultimo_dia_com_dados", "ultimo_dia_comparavel"),
+    [
+        (date(2026, 9, 30), date(2025, 12, 31)),
+        (date(2025, 6, 30), date(2025, 6, 30)),
+    ],
+)
+def test_ultimo_dia_comparavel_para_antes_do_formato_novo_ou_no_ultimo_dia_com_dados(
+    ultimo_dia_com_dados: date, ultimo_dia_comparavel: date
+) -> None:
+    assert calcular_ultimo_dia_comparavel(ultimo_dia_com_dados) == ultimo_dia_comparavel
+
+
+def test_pipeline_e_site_usam_o_mesmo_primeiro_ano_do_formato_novo() -> None:
+    """A constante existe nos dois lados; se uma mudar sozinha, os recortes divergem."""
+    texto_do_site = (
+        Path(__file__).resolve().parent.parent / "site" / "src" / "dados" / "anos_parciais.ts"
+    ).read_text(encoding="utf-8")
+
+    assert f"PRIMEIRO_ANO_DO_FORMATO_NOVO = {PRIMEIRO_ANO_DO_FORMATO_NOVO};" in texto_do_site
