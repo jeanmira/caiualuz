@@ -12,6 +12,20 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
+## 14/12/2026 02h25 — ciclo 5, tarefa 3 (CI/CD)
+
+- Integração contínua: push em main, pull requests, todo dia às 03:23 e
+  disparo manual; pytest com cobertura mínima de 90% (97% hoje), ruff, bandit
+  em src e scripts, pip-audit nos dois locks com hashes, npm audit,
+  verificação de tipos (astro check, 0 erros depois de corrigir 13), testes,
+  build, verificador e navegador. Ações fixadas por hash (já estavam), cache
+  de pip e npm, Dependabot (pip, npm, ações), selos no README.
+- Teste novo: tests/test_integracao_continua.py.
+- Decisão: o Dependabot não regenera os locks do pip-compile; regeneração
+  manual documentada, pip-audit diário cobre vulnerabilidades novas.
+- Revisão de segurança: nada alto; ajustes aplicados (concorrência por
+  evento, teste mais estrito).
+
 ## 14/12/2026 01h50 — ciclo 4, tarefa 0e (textos); auditoria concluída
 
 - Metodologia, página inicial e README declaram: recorte de cinco

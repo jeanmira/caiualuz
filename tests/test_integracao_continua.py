@@ -47,14 +47,18 @@ def test_integracao_continua_roda_em_main_em_pull_request_e_toda_madrugada() -> 
 
     assert gatilhos["push"]["branches"] == ["main"]
     assert "pull_request" in gatilhos
-    assert gatilhos["schedule"][0]["cron"].split()[2:] == ["*", "*", "*"]
+    minuto, hora, *dia_mes_e_semana = gatilhos["schedule"][0]["cron"].split()
+    assert dia_mes_e_semana == ["*", "*", "*"]
+    assert minuto.isdigit() and hora.isdigit()
 
 
 def test_pipeline_exige_cobertura_de_90_por_cento_e_audita_as_dependencias() -> None:
     comandos = comandos_do_job(ler_yaml(INTEGRACAO_CONTINUA), "pipeline")
 
     assert "--cov-fail-under=90" in comandos
-    assert "pip-audit" in comandos and "--require-hashes" in comandos
+    auditoria = next(linha for linha in comandos.splitlines() if "pip-audit" in linha)
+    for opcao in ("--strict", "--require-hashes", "--disable-pip", "requirements.lock"):
+        assert opcao in auditoria, opcao
     assert "bandit" in comandos and "ruff check" in comandos
 
 
