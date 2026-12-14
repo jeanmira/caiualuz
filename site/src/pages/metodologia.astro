@@ -1,6 +1,7 @@
 ---
 /** Metodologia, fontes com endereços oficiais e limitações conhecidas. */
 import FonteDosDados from "../components/FonteDosDados.astro";
+import { AVISO_DO_PERIODO_DO_CLIMA } from "../dados/anos_parciais";
 import TabelaDeSensibilidade from "../components/TabelaDeSensibilidade.astro";
 import { carregarClimaDoEstado, carregarMapa, carregarMetadados } from "../dados/carregar";
 import { FONTES, type Fonte } from "../dados/fontes";
@@ -290,7 +291,7 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     resultado depende deles, a separação foi refeita com chuva de 30, 40 e 50 mm e rajada de 50, 60
     e 70 km/h, somando os {formatarInteiro(clima.quantidade_de_conjuntos)} conjuntos elétricos do
     estado de {formatarData(clima.periodo.inicio)} a {formatarData(clima.periodo.fim)}. Cada
-    conjunto usa o clima do município em que teve mais interrupções.
+    conjunto usa o clima do município em que teve mais interrupções. {AVISO_DO_PERIODO_DO_CLIMA}
   </p>
   <TabelaDeSensibilidade linhas={clima.sensibilidade} />
   <FonteDosDados fontes={[FONTES.interrupcoes, FONTES.clima]} />

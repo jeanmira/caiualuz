@@ -378,8 +378,8 @@ def _montar_resumo_do_clima(
     ultimo_dia = _ultimo_dia_comparavel(dados)
     interrupcoes_comparaveis = _recortar_interrupcoes(interrupcoes, ultimo_dia)
     dias_comparaveis = _recortar_dias(dias, ultimo_dia)
-    so_com_a_mais_proxima = _recortar_dias(
-        dados.clima.classificar(municipio.codigos_das_estacoes[:1]), ultimo_dia
+    dias_sem_dado_so_com_a_mais_proxima = _contar_dias_sem_dado_so_com_a_mais_proxima(
+        dados, municipio.codigos_das_estacoes, ultimo_dia
     )
     sensibilidade = _analisar_sensibilidade(
         dados,
@@ -391,7 +391,7 @@ def _montar_resumo_do_clima(
             resumir_por_tipo_de_dia(interrupcoes_comparaveis, dias_comparaveis)
         ),
         "resumo_por_ano": _resumir_clima_de_cada_ano(interrupcoes, dias),
-        "dias_sem_dado_so_com_a_estacao_mais_proxima": _contar_dias_sem_dado(so_com_a_mais_proxima),
+        "dias_sem_dado_so_com_a_estacao_mais_proxima": dias_sem_dado_so_com_a_mais_proxima,
         "dias_com_mais_interrupcoes": converter_tabela_em_registros(
             listar_dias_com_mais_interrupcoes(interrupcoes_comparaveis, dias_comparaveis)
         ),
@@ -400,6 +400,10 @@ def _montar_resumo_do_clima(
 
 
 def _ultimo_dia_comparavel(dados: DadosDeEntrada) -> date:
+    return calcular_ultimo_dia_comparavel(dados.clima.ultimo_dia)
+
+
+def calcular_ultimo_dia_comparavel(ultimo_dia_com_dados: date) -> date:
     """Último dia das análises que juntam anos: 31/12 do último ano do formato antigo.
 
     A partir de 2026 o arquivo de interrupções registra um mesmo evento uma vez
@@ -408,7 +412,7 @@ def _ultimo_dia_comparavel(dados: DadosDeEntrada) -> date:
     último dia com dados.
     """
     ultimo_dia_do_formato_antigo = date(PRIMEIRO_ANO_DO_FORMATO_NOVO - 1, 12, 31)
-    return min(dados.clima.ultimo_dia, ultimo_dia_do_formato_antigo)
+    return min(ultimo_dia_com_dados, ultimo_dia_do_formato_antigo)
 
 
 def _recortar_interrupcoes(interrupcoes: pd.DataFrame, ultimo_dia: date) -> pd.DataFrame:
@@ -417,6 +421,14 @@ def _recortar_interrupcoes(interrupcoes: pd.DataFrame, ultimo_dia: date) -> pd.D
 
 def _recortar_dias(dias: pd.DataFrame, ultimo_dia: date) -> pd.DataFrame:
     return dias[pd.to_datetime(dias["data"]).dt.date <= ultimo_dia]
+
+
+def _contar_dias_sem_dado_so_com_a_mais_proxima(
+    dados: DadosDeEntrada, codigos_das_estacoes: tuple[str, ...], ultimo_dia: date
+) -> int:
+    """Dias sem dado no período comparável se só a estação mais próxima valesse."""
+    dias = dados.clima.classificar(codigos_das_estacoes[:1])
+    return _contar_dias_sem_dado(_recortar_dias(dias, ultimo_dia))
 
 
 def _contar_dias_sem_dado(dias: pd.DataFrame) -> int:
@@ -514,8 +526,8 @@ def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
             _selecionar_interrupcoes_dos_conjuntos(dados, (codigo_do_conjunto,)), ultimo_dia
         )
         localidades.append(_montar_localidade(dados, estacoes, interrupcoes))
-        dias_sem_dado_so_com_a_mais_proxima += _contar_dias_sem_dado(
-            _recortar_dias(dados.clima.classificar(estacoes[:1]), ultimo_dia)
+        dias_sem_dado_so_com_a_mais_proxima += _contar_dias_sem_dado_so_com_a_mais_proxima(
+            dados, estacoes, ultimo_dia
         )
     return {
         "periodo": {"inicio": dados.clima.primeiro_dia.isoformat(), "fim": ultimo_dia.isoformat()},
