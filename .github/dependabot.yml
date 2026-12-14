@@ -26,6 +26,11 @@ updates:
     groups:
       dependencias-do-site:
         patterns: ["*"]
+    ignore:
+      # O @astrojs/check (npm run tipos) só aceita TypeScript 5 e 6: com o 7,
+      # o npm ci nem instala. Volta quando o @astrojs/check aceitar o 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

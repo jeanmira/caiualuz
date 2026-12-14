@@ -7,20 +7,15 @@
 [![Integração contínua](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml/badge.svg?branch=main)](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml)
 [![Segurança](https://github.com/jeanmira/caiualuz/actions/workflows/seguranca.yml/badge.svg?branch=main)](https://github.com/jeanmira/caiualuz/actions/workflows/seguranca.yml)
 ![Cobertura mínima](https://img.shields.io/badge/cobertura_m%C3%ADnima-90%25-informational)
-![Python](https://img.shields.io/badge/Python-3.12-informational)
-![Node](https://img.shields.io/badge/Node-22-informational)
-[![Licença do código](https://img.shields.io/badge/c%C3%B3digo-PolyForm_Noncommercial-lightgrey)](LICENSE.md)
-[![Licença dos dados](https://img.shields.io/badge/dados-ODbL-lightgrey)](LICENSE-DATA.md)
-
-<a href="docs/capturas/demo-completa.mp4"><img src="docs/capturas/demo-readme.gif" width="960" alt="Demonstração do site: o mapa do Paraná, colorido pelo número de interrupções por mil unidades consumidoras, acompanha a rolagem; os 35 conjuntos elétricos acima do limite de DEC aparecem hachurados e a linha do tempo pinta o estado ano a ano. A pessoa digita Toledo na busca, o mapa aproxima até a cidade e mostra o DEC e o FEC dos conjuntos comparados aos limites. No explorador, o cursor passa sobre municípios de várias regiões, abre o painel de Maringá e troca o indicador."></a>
-
-[![Integração contínua](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml/badge.svg)](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml)
-[![Licença do código: PolyForm Noncommercial](https://img.shields.io/badge/c%C3%B3digo-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE.md)
-[![Licença dos dados: ODbL](https://img.shields.io/badge/dados-ODbL%201.0-2ea44f)](LICENSE-DATA.md)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Node](https://img.shields.io/badge/Node-22-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Astro](https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white)](https://astro.build/)
 [![D3](https://img.shields.io/badge/D3-mapas%20e%20gr%C3%A1ficos-F9A03C?logo=d3dotjs&logoColor=white)](https://d3js.org/)
 [![GSAP](https://img.shields.io/badge/GSAP-coreografia-0AE448)](https://gsap.com/)
+[![Licença do código: PolyForm Noncommercial](https://img.shields.io/badge/c%C3%B3digo-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE.md)
+[![Licença dos dados: ODbL](https://img.shields.io/badge/dados-ODbL%201.0-2ea44f)](LICENSE-DATA.md)
+
+<a href="docs/capturas/demo-completa.mp4"><img src="docs/capturas/demo-readme.gif" width="960" alt="Demonstração do site: o mapa do Paraná, colorido pelo número de interrupções por mil unidades consumidoras, acompanha a rolagem; os 35 conjuntos elétricos acima do limite de DEC aparecem hachurados e a linha do tempo pinta o estado ano a ano. A pessoa digita Toledo na busca, o mapa aproxima até a cidade e mostra o DEC e o FEC dos conjuntos comparados aos limites. No explorador, o cursor passa sobre municípios de várias regiões, abre o painel de Maringá e troca o indicador."></a>
 
 **[Ver demonstração completa (1 min 30 s)](docs/capturas/demo-completa.mp4)** · [versão de celular (38 s)](docs/capturas/demo-celular.mp4)
 
@@ -90,12 +85,12 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 | Item | Resultado |
 |---|---|
 | Testes do pipeline (pytest) | 262, cobertura de 97%; complexidade máxima 8 e funções de até 40 linhas |
-| Testes do site | 61 de regras (node --test), 70 do site construído e no navegador e 14 de regressão com 10 capturas de referência (celular e computador), todos com Playwright contra o build de produção |
+| Testes do site | 63 de regras (node --test), 71 do site construído e no navegador e 14 de regressão com 10 capturas de referência (celular e computador), todos com Playwright contra o build de produção |
+| Estrutura do código do site (ESLint e jscpd) | complexidade máxima 8, funções de até 40 linhas e no máximo 5 parâmetros, sem exceções; nenhum trecho duplicado |
 | Navegadores | Chromium (sem interface e com janela visível) e Firefox, com e sem movimento reduzido |
-| Lighthouse, página inicial, celular simulado | desempenho 96, acessibilidade 100, boas práticas 100, SEO 100 (mediana de três rodadas) |
-| Lighthouse, página inicial, computador | 100 em tudo |
+| Lighthouse CI, a cada push (celular simulado, mediana de três rodadas) | mínimos que reprovam a integração contínua: desempenho 90 e acessibilidade 100 em quatro páginas (início, município, ranking e metodologia). Hoje: desempenho 94 no início e 100 nas outras três; acessibilidade, boas práticas e SEO 100 em todas |
 | JavaScript da página inicial (comprimido) | 83 kB, com orçamento de 90 kB verificado por teste |
-| Páginas de leitura | sem JavaScript, além de 1 kB do botão de tema |
+| Páginas de leitura | metodologia e fontes só com o botão de tema (1 kB); município e ranking com o movimento ligado à rolagem (GSAP), que nada essencial exige |
 | Links e texto | links internos e âncoras das 405 páginas a cada push; 426 links externos toda madrugada; ortografia em português com cspell; nenhuma palavra grudada em link |
 | Acessibilidade (axe-core) | nenhuma violação WCAG 2.2 A e AA em 7 páginas, nos temas claro e escuro, e com o painel do explorador aberto |
 | Contraste e daltonismo | [relatório](docs/acessibilidade-das-cores.md) gerado por código |

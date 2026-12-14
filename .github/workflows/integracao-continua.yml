@@ -122,3 +122,19 @@ jobs:
           path: site/tests/capturas-de-referencia/diferencas
           retention-days: 7
           if-no-files-found: ignore
+
+      # Mínimos da página inicial, de uma página de município, do ranking e da
+      # metodologia no celular simulado: desempenho 90, acessibilidade 100 e
+      # até 90 kB de JavaScript comprimido (lighthouserc.json).
+      - name: Lighthouse
+        working-directory: site
+        run: npm run lighthouse
+
+      - name: Guardar os relatórios do Lighthouse
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: relatorios-do-lighthouse
+          path: site/.lighthouseci/relatorios
+          retention-days: 7
+          if-no-files-found: ignore
