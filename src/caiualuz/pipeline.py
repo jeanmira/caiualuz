@@ -619,13 +619,6 @@ def _montar_metadados(dados: DadosDeEntrada, data_da_execucao: date) -> dict[str
     O site mostra essas datas junto de cada gráfico.
     """
     configuracao = dados.configuracao
-    tabelas = dados.tabelas
-    limiares = configuracao.limiares_de_clima
-    ultimo_dia_de_clima = max(
-        clima.clima_diario["data"].max()
-        for clima in dados.clima_por_estacao.values()
-        if not clima.clima_diario.empty
-    )
     return {
         "gerado_em": data_da_execucao.isoformat(),
         "primeiro_ano": configuracao.primeiro_ano,
@@ -639,6 +632,15 @@ def _montar_metadados(dados: DadosDeEntrada, data_da_execucao: date) -> dict[str
             for distribuidora in configuracao.distribuidoras
         ],
         "quantidade_de_municipios": len(dados.municipios),
+        **_montar_escolhas_do_metodo(configuracao),
+        "fontes": _montar_datas_das_fontes(dados),
+    }
+
+
+def _montar_escolhas_do_metodo(configuracao: Configuracao) -> dict[str, Any]:
+    """Limiares de clima e regras de escolha de conjuntos e estações, que a metodologia cita."""
+    limiares = configuracao.limiares_de_clima
+    return {
         "limiares_de_clima": {
             "rajada_em_quilometros_por_hora": limiares.rajada_em_quilometros_por_hora,
             "chuva_em_milimetros_por_dia": limiares.chuva_em_milimetros_por_dia,
@@ -657,11 +659,21 @@ def _montar_metadados(dados: DadosDeEntrada, data_da_execucao: date) -> dict[str
                 configuracao.escolha_de_estacoes.distancia_maxima_em_quilometros
             ),
         },
-        "fontes": {
-            "indicadores": {"atualizado_em": tabelas.data_dos_indicadores.isoformat()},
-            "municipios_dos_conjuntos": {"atualizado_em": tabelas.data_da_ligacao_com_municipios},
-            "autos_de_infracao": {"atualizado_em": tabelas.data_dos_autos_de_infracao},
-            "interrupcoes": {"atualizado_em": dados.interrupcoes.data_de_geracao},
-            "clima": {"atualizado_em": ultimo_dia_de_clima.isoformat()},
-        },
+    }
+
+
+def _montar_datas_das_fontes(dados: DadosDeEntrada) -> dict[str, dict[str, str]]:
+    """Data de atualização de cada fonte, mostrada junto de cada gráfico."""
+    tabelas = dados.tabelas
+    ultimo_dia_de_clima = max(
+        clima.clima_diario["data"].max()
+        for clima in dados.clima_por_estacao.values()
+        if not clima.clima_diario.empty
+    )
+    return {
+        "indicadores": {"atualizado_em": tabelas.data_dos_indicadores.isoformat()},
+        "municipios_dos_conjuntos": {"atualizado_em": tabelas.data_da_ligacao_com_municipios},
+        "autos_de_infracao": {"atualizado_em": tabelas.data_dos_autos_de_infracao},
+        "interrupcoes": {"atualizado_em": dados.interrupcoes.data_de_geracao},
+        "clima": {"atualizado_em": ultimo_dia_de_clima.isoformat()},
     }
