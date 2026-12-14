@@ -25,6 +25,8 @@
 - Revisão: nada alto; aplicados --max-warnings 19 (função nova acima do
   limite reprova mesmo nos arquivos da lista), jscpd com limite 0, lacuna dos
   scripts em .astro registrada e ligarContadores (sem uso) removida.
+- Enviado em 86cada1; CI e Segurança: sucesso. Próximo: tarefa 7b
+  (refatorar os arquivos da lista) ou 8 (Lighthouse CI).
 
 ## 14/12/2026 04h20 — ciclo 9, tarefa 7 (parte 1)
 
