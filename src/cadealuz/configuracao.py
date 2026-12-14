@@ -157,9 +157,8 @@ def carregar_configuracao(caminho_do_arquivo: Path) -> Configuracao:
             bases_geograficas=tuple(
                 _montar_base_geografica(dados) for dados in conteudo["bases_geograficas"]
             ),
-            agentes_fiscalizadores_dos_autos=tuple(
-                str(agente)
-                for agente in conteudo.get("autos_de_infracao", {}).get(
+            agentes_fiscalizadores_dos_autos=_montar_agentes_fiscalizadores(
+                conteudo.get("autos_de_infracao", {}).get(
                     "agentes_fiscalizadores_aceitos", ["ANEEL"]
                 )
             ),
@@ -169,6 +168,21 @@ def carregar_configuracao(caminho_do_arquivo: Path) -> Configuracao:
             f"Falta o campo {campo_ausente.args[0]!r} em {caminho_do_arquivo.name}."
         ) from campo_ausente
     return configuracao
+
+
+def _montar_agentes_fiscalizadores(valor: Any) -> tuple[str, ...]:
+    """Siglas dos órgãos cujos autos de infração entram, padronizadas em maiúsculas.
+
+    Um texto solto em vez de lista seria lido letra por letra, e uma lista
+    vazia tiraria todos os autos sem aviso: os dois casos são recusados.
+    """
+    siglas = tuple(str(sigla).strip().upper() for sigla in valor) if isinstance(valor, list) else ()
+    if not siglas or not all(siglas):
+        raise ValueError(
+            "agentes_fiscalizadores_aceitos deve ser uma lista com ao menos uma sigla, "
+            'por exemplo ["ANEEL"].'
+        )
+    return siglas
 
 
 def _montar_distribuidoras(lista: Any) -> tuple[Distribuidora, ...]:

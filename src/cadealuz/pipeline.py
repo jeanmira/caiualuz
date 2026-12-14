@@ -213,7 +213,9 @@ def _montar_dados_das_distribuidoras(
     """Números somados de todos os conjuntos do estado e a lista das distribuidoras.
 
     As interrupções são contadas uma vez por conjunto: somar as páginas dos
-    municípios contaria várias vezes o conjunto que atende mais de um.
+    municípios contaria várias vezes o conjunto que atende mais de um. Um
+    conjunto de divisa entra inteiro, inclusive a parte em outro estado, como
+    no DEC e no FEC publicados pela ANEEL.
     """
     siglas_dos_conjuntos = list(tabelas.sigla_da_distribuidora_por_conjunto.values())
     return {

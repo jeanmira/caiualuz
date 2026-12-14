@@ -7,6 +7,7 @@ import pandas as pd
 from cadealuz.limpeza.numeros import converter_texto_com_virgula_decimal
 
 TEXTO_PARA_CAMPO_VAZIO = "Não informado"
+COLUNA_DO_AGENTE_FISCALIZADOR = "SigAgenteFiscalizador"
 
 
 def padronizar_autos_de_infracao(
@@ -29,8 +30,22 @@ def padronizar_autos_de_infracao(
     senão, o decidido em juízo de reconsideração; senão, fica ausente.
     """
     cnpj_de_cada_auto = pd.to_numeric(tabela_bruta["NumCPFCNPJAgenteFiscalizado"], errors="coerce")
+    if COLUNA_DO_AGENTE_FISCALIZADOR not in tabela_bruta.columns:
+        raise ValueError(
+            f"O arquivo de autos de infração não tem a coluna {COLUNA_DO_AGENTE_FISCALIZADOR}; "
+            "o formato publicado pela ANEEL pode ter mudado."
+        )
+    # Os dois lados são comparados sem espaços e em maiúsculas: "Aneel " e
+    # "ANEEL" são o mesmo órgão.
+    siglas_aceitas = [sigla.strip().upper() for sigla in agentes_fiscalizadores_aceitos]
     agente_aceito = (
-        tabela_bruta["SigAgenteFiscalizador"].str.strip().isin(list(agentes_fiscalizadores_aceitos))
+        tabela_bruta[COLUNA_DO_AGENTE_FISCALIZADOR]
+        .astype("string")
+        .str.strip()
+        .str.upper()
+        .isin(siglas_aceitas)
+        .fillna(False)
+        .astype(bool)
     )
     das_distribuidoras = cnpj_de_cada_auto.isin(list(sigla_por_cnpj_numerico)) & agente_aceito
     autos_da_distribuidora = tabela_bruta[das_distribuidoras]
