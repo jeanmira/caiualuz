@@ -254,3 +254,19 @@ def test_autos_de_infracao_trazem_a_sigla_da_distribuidora() -> None:
     )
 
     assert set(autos["sigla_da_distribuidora"]) == {"COPEL-DIS"}
+
+
+def test_sigla_do_orgao_fiscalizador_com_espacos_ou_minusculas_ainda_e_aceita() -> None:
+    autos_brutos = amostras.autos_de_infracao_brutos()
+    autos_brutos["SigAgenteFiscalizador"] = [" Aneel", "ANEEL ", "ANEEL", "ARSESP"]
+
+    autos = padronizar_autos_de_infracao(autos_brutos, amostras.SIGLA_POR_CNPJ, ("ANEEL",))
+
+    assert autos["numero_do_auto"].tolist() == ["0023/2020-SFE", "0055/2025-SFT"]
+
+
+def test_arquivo_de_autos_sem_a_coluna_do_orgao_fiscalizador_da_erro_claro() -> None:
+    autos_brutos = amostras.autos_de_infracao_brutos().drop(columns=["SigAgenteFiscalizador"])
+
+    with pytest.raises(ValueError, match="SigAgenteFiscalizador"):
+        padronizar_autos_de_infracao(autos_brutos, amostras.SIGLA_POR_CNPJ, ("ANEEL",))
