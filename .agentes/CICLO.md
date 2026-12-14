@@ -33,3 +33,18 @@ roda os testes, faz commit e push se tudo passar e atualiza o ESTADO.md.
 cd site && export PATH=$HOME/.nvm/versions/node/v22.24.0/bin:$PATH \
   && npm test && npm run build && npm run verificar && npm run test:site
 ```
+
+## Como enviar (push) nesta máquina
+
+O push direto cai perto dos 7 MB quando há arquivos grandes. Se `git push origin main`
+falhar com "the remote end hung up unexpectedly", envie com a taxa limitada:
+
+```bash
+GIT_SSH_COMMAND="ssh -o ProxyCommand='python3 scripts/enviar_com_taxa_limitada.py ssh.github.com 443 700000'" \
+  git push ssh://git@ssh.github.com:443/jeanmira/caiualuz.git main && git fetch origin
+```
+
+## Integração contínua
+
+Sem o gh instalado, confira pela API pública (sem dados pessoais):
+`curl -s "https://api.github.com/repos/jeanmira/caiualuz/actions/runs?per_page=5"`.
