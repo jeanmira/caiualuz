@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 import pandas as pd
 
-from cadealuz.configuracao import LimiaresDeClima
+from caiualuz.configuracao import LimiaresDeClima
 
 
 def combinar_clima_das_estacoes(

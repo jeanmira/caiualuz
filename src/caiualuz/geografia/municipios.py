@@ -8,8 +8,8 @@ from itertools import pairwise
 from pathlib import Path
 from typing import NamedTuple
 
-from cadealuz.configuracao import EscolhaDeEstacoes
-from cadealuz.limpeza.estacoes import EstacaoMeteorologica
+from caiualuz.configuracao import EscolhaDeEstacoes
+from caiualuz.limpeza.estacoes import EstacaoMeteorologica
 
 RAIO_MEDIO_DA_TERRA_EM_QUILOMETROS = 6371.0
 

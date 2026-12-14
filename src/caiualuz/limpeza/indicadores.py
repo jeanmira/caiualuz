@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from cadealuz.limpeza.arquivos_da_aneel import ler_parquet_das_distribuidoras
-from cadealuz.limpeza.textos import padronizar_nome_proprio
+from caiualuz.limpeza.arquivos_da_aneel import ler_parquet_das_distribuidoras
+from caiualuz.limpeza.textos import padronizar_nome_proprio
 
 COLUNA_DO_CNPJ = "NumCNPJ"
 

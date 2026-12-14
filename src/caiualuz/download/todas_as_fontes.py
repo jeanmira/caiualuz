@@ -5,9 +5,9 @@ from pathlib import Path
 
 import requests
 
-from cadealuz.configuracao import Configuracao
-from cadealuz.download import aneel, ibge, inmet
-from cadealuz.download.cliente_http import ArquivoNaoPublicado
+from caiualuz.configuracao import Configuracao
+from caiualuz.download import aneel, ibge, inmet
+from caiualuz.download.cliente_http import ArquivoNaoPublicado
 
 registro = logging.getLogger(__name__)
 

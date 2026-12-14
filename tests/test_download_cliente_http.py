@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 import responses
 
-from cadealuz.download import cliente_http
-from cadealuz.download.cliente_http import (
+from caiualuz.download import cliente_http
+from caiualuz.download.cliente_http import (
     ArquivoNaoPublicado,
     ErroDeDownload,
     baixar_arquivo,

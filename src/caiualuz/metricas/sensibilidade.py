@@ -12,8 +12,8 @@ from itertools import product
 
 import pandas as pd
 
-from cadealuz.configuracao import LimiaresDeClima
-from cadealuz.juncao.classificacao_do_dia import (
+from caiualuz.configuracao import LimiaresDeClima
+from caiualuz.juncao.classificacao_do_dia import (
     CLIMA_SEVERO,
     SEM_DADO_METEOROLOGICO,
     TEMPO_BOM,

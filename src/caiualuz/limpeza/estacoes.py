@@ -8,8 +8,8 @@ estação fica, sem depender de um cadastro à parte.
 from dataclasses import dataclass
 from pathlib import Path
 
-from cadealuz.limpeza.clima import LINHAS_DE_IDENTIFICACAO_DA_ESTACAO
-from cadealuz.limpeza.textos import padronizar_nome_proprio
+from caiualuz.limpeza.clima import LINHAS_DE_IDENTIFICACAO_DA_ESTACAO
+from caiualuz.limpeza.textos import padronizar_nome_proprio
 
 ROTULO_DO_NOME = "ESTACAO"
 ROTULO_DO_CODIGO = "CODIGO (WMO)"

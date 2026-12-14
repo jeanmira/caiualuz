@@ -31,7 +31,7 @@ function lerArquivo<Formato>(caminhoRelativo: string): Formato {
     return JSON.parse(readFileSync(caminho, "utf-8")) as Formato;
   } catch (erro) {
     throw new Error(
-      `Não foi possível ler ${caminho}. Execute antes o pipeline: python -m cadealuz processar`,
+      `Não foi possível ler ${caminho}. Execute antes o pipeline: python -m caiualuz processar`,
       { cause: erro },
     );
   }
@@ -64,7 +64,7 @@ export function carregarMalhaDosMunicipios(): Topology {
 
 /**
  * Contorno dos conjuntos elétricos, extraído das bases geográficas das
- * distribuidoras por "python -m cadealuz conjuntos". Esse comando baixa mais
+ * distribuidoras por "python -m caiualuz conjuntos". Esse comando baixa mais
  * de 1 GB e não faz parte da atualização semanal; sem o arquivo, o site é
  * construído só com a camada de municípios.
  */

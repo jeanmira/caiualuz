@@ -5,9 +5,9 @@ from datetime import date
 
 import pandas as pd
 
-from cadealuz.configuracao import LimiaresDeClima
-from cadealuz.juncao.classificacao_do_dia import classificar_dias
-from cadealuz.juncao.clima_combinado import combinar_clima_das_estacoes
+from caiualuz.configuracao import LimiaresDeClima
+from caiualuz.juncao.classificacao_do_dia import classificar_dias
+from caiualuz.juncao.clima_combinado import combinar_clima_das_estacoes
 
 
 class ClimaDosMunicipios:

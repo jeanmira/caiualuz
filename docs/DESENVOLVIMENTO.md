@@ -2,7 +2,7 @@
 
 Como rodar o pipeline e o site na sua máquina. As fontes, a metodologia e as
 limitações estão no [README](../README.md). O pacote Python e as pastas ainda
-usam o nome `cadealuz` (veja [Como renomear](#como-renomear)).
+usam o nome `caiualuz` (veja [Como renomear](#como-renomear)).
 
 ## Como reproduzir
 
@@ -14,9 +14,9 @@ Requisitos: Python 3.12 ou mais novo e Node.js 22 (a versão exata está em
 python -m venv .venv
 .venv/bin/pip install --require-hashes -r requirements-dev.lock
 .venv/bin/pip install --no-deps -e .
-.venv/bin/python -m cadealuz baixar      # baixa os arquivos para data/raw (alguns GB)
-.venv/bin/python -m cadealuz processar   # grava os JSON em data/processed (cerca de 3 minutos)
-.venv/bin/python -m cadealuz conjuntos   # opcional: contorno dos conjuntos (baixa 2 GB; muda uma vez por ano)
+.venv/bin/python -m caiualuz baixar      # baixa os arquivos para data/raw (alguns GB)
+.venv/bin/python -m caiualuz processar   # grava os JSON em data/processed (cerca de 3 minutos)
+.venv/bin/python -m caiualuz conjuntos   # opcional: contorno dos conjuntos (baixa 2 GB; muda uma vez por ano)
 
 # 2. Testes e estilo
 .venv/bin/pytest
@@ -62,7 +62,7 @@ são arquivos JSON (cerca de 14 MB), e o site é construído só a partir deles.
 
 ```
 config/projeto.toml     distribuidoras, estado, estações e limiares de clima
-src/cadealuz/           pipeline: download, limpeza, junção, métricas, exportação
+src/caiualuz/           pipeline: download, limpeza, junção, métricas, exportação
 tests/                  testes do pipeline (pytest)
 data/raw/               arquivos baixados (fora do git)
 data/processed/         JSON lidos pelo site
@@ -99,12 +99,12 @@ site/tests/             testes do mapa (node --test e Playwright)
 - **Estações de um município:** por padrão valem as mais próximas. Para fixar à
   mão, use `[estacoes_meteorologicas.definidas_por_municipio]`.
 - **Contorno dos conjuntos:** a ANEEL publica uma base nova por ano. Atualize os
-  identificadores em `[[bases_geograficas]]` e rode `python -m cadealuz conjuntos`.
+  identificadores em `[[bases_geograficas]]` e rode `python -m caiualuz conjuntos`.
 
 ## Como renomear
 
 O nome aparece em poucos lugares: `name` em `pyproject.toml`, a pasta
-`src/cadealuz` (e os `import`), `NOME_DO_SITE` em
+`src/caiualuz` (e os `import`), `NOME_DO_SITE` em
 `site/src/configuracao_do_site.ts`, `name` em `site/package.json`, o README e este guia.
 
 ## Licença

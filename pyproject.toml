@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-# Nome provisório: para trocar, altere aqui, o diretório src/cadealuz
+# Para renomear o pacote, altere aqui, o diretório src/caiualuz
 # e site/src/configuracao_do_site.ts.
-name = "cadealuz"
+name = "caiualuz"
 version = "0.1.0"
 description = "Indicadores públicos de interrupção de energia elétrica, a partir de dados abertos."
 readme = "README.md"
@@ -47,7 +47,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["cadealuz"]
+source = ["caiualuz"]
 
 [tool.coverage.report]
 fail_under = 80

@@ -18,7 +18,7 @@ import pyogrio.errors
 import pyogrio.raw
 import shapely
 
-from cadealuz.limpeza.textos import padronizar_nome_proprio
+from caiualuz.limpeza.textos import padronizar_nome_proprio
 
 registro = logging.getLogger(__name__)
 

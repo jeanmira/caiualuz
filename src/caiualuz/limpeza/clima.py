@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from cadealuz.limpeza.numeros import converter_texto_com_virgula_decimal
+from caiualuz.limpeza.numeros import converter_texto_com_virgula_decimal
 
 LINHAS_DE_IDENTIFICACAO_DA_ESTACAO = 8
 # As interrupções da ANEEL estão em horário local. O Paraná segue o horário de

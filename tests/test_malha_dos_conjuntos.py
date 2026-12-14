@@ -9,11 +9,11 @@ import pyogrio.raw
 import pytest
 import shapely
 
-from cadealuz.configuracao import carregar_configuracao
-from cadealuz.download import aneel
-from cadealuz.geografia import conjuntos
-from cadealuz.geografia.conjuntos import extrair_malha_dos_conjuntos
-from cadealuz.linha_de_comando import executar
+from caiualuz.configuracao import carregar_configuracao
+from caiualuz.download import aneel
+from caiualuz.geografia import conjuntos
+from caiualuz.geografia.conjuntos import extrair_malha_dos_conjuntos
+from caiualuz.linha_de_comando import executar
 
 pytestmark = pytest.mark.integration
 

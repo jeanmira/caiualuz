@@ -5,17 +5,17 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from cadealuz.configuracao import LimiaresDeClima
-from cadealuz.juncao.classificacao_do_dia import CLIMA_SEVERO, SEM_DADO_METEOROLOGICO, TEMPO_BOM
-from cadealuz.juncao.clima_combinado import combinar_clima_das_estacoes
-from cadealuz.juncao.conjuntos_principais import (
+from caiualuz.configuracao import LimiaresDeClima
+from caiualuz.juncao.classificacao_do_dia import CLIMA_SEVERO, SEM_DADO_METEOROLOGICO, TEMPO_BOM
+from caiualuz.juncao.clima_combinado import combinar_clima_das_estacoes
+from caiualuz.juncao.conjuntos_principais import (
     calcular_parcela_de_cada_conjunto,
     escolher_conjuntos_principais,
     escolher_municipio_sede_de_cada_conjunto,
 )
-from cadealuz.metricas.clima import calcular_percentual_em_tempo_bom
-from cadealuz.metricas.mapa import calcular_indicadores_do_mapa
-from cadealuz.metricas.sensibilidade import LocalidadeAnalisada, analisar_sensibilidade
+from caiualuz.metricas.clima import calcular_percentual_em_tempo_bom
+from caiualuz.metricas.mapa import calcular_indicadores_do_mapa
+from caiualuz.metricas.sensibilidade import LocalidadeAnalisada, analisar_sensibilidade
 
 pytestmark = pytest.mark.unit
 

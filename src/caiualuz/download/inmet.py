@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 
 import requests
 
-from cadealuz.download.cliente_http import ErroDeDownload, baixar_arquivo
+from caiualuz.download.cliente_http import ErroDeDownload, baixar_arquivo
 
 ENDERECO_DOS_DADOS_HISTORICOS = "https://portal.inmet.gov.br/uploads/dadoshistoricos"
 # Um ano de medições horárias de uma estação ocupa menos de 1 MB. O teto evita

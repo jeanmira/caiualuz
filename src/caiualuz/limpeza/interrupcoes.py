@@ -16,11 +16,11 @@ from typing import Literal
 
 import pandas as pd
 
-from cadealuz.limpeza.arquivos_da_aneel import (
+from caiualuz.limpeza.arquivos_da_aneel import (
     ler_parquet_das_distribuidoras,
     listar_colunas_do_parquet,
 )
-from cadealuz.limpeza.textos import (
+from caiualuz.limpeza.textos import (
     padronizar_nome_proprio,
     remover_acentos_e_passar_para_maiusculas,
 )

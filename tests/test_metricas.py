@@ -6,24 +6,24 @@ import pandas as pd
 import pytest
 
 import amostras
-from cadealuz.juncao.classificacao_do_dia import (
+from caiualuz.juncao.classificacao_do_dia import (
     CLIMA_SEVERO,
     SEM_DADO_METEOROLOGICO,
     TEMPO_BOM,
 )
-from cadealuz.limpeza.indicadores import padronizar_indicadores
-from cadealuz.limpeza.interrupcoes import padronizar_interrupcoes
-from cadealuz.limpeza.limites import padronizar_limites
-from cadealuz.metricas.clima import listar_dias_com_mais_interrupcoes, resumir_por_tipo_de_dia
-from cadealuz.metricas.compensacoes import somar_compensacoes_por_ano
-from cadealuz.metricas.indicadores_anuais import calcular_indicadores_anuais
-from cadealuz.metricas.interrupcoes import (
+from caiualuz.limpeza.indicadores import padronizar_indicadores
+from caiualuz.limpeza.interrupcoes import padronizar_interrupcoes
+from caiualuz.limpeza.limites import padronizar_limites
+from caiualuz.metricas.clima import listar_dias_com_mais_interrupcoes, resumir_por_tipo_de_dia
+from caiualuz.metricas.compensacoes import somar_compensacoes_por_ano
+from caiualuz.metricas.indicadores_anuais import calcular_indicadores_anuais
+from caiualuz.metricas.interrupcoes import (
     contar_interrupcoes_por_causa,
     contar_interrupcoes_por_mes,
     distribuir_por_faixa_de_duracao,
     resumir_interrupcoes_por_ano,
 )
-from cadealuz.metricas.ranking import (
+from caiualuz.metricas.ranking import (
     contar_conjuntos_acima_do_limite_por_ano,
     montar_ranking,
     ultimo_ano_completo,
