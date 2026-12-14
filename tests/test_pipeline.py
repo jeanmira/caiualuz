@@ -234,6 +234,26 @@ def test_distribuidora_tem_compensacoes_e_autos_de_infracao(pasta_processada: Pa
 
 
 @pytest.mark.integration
+def test_estado_soma_as_interrupcoes_registradas_de_cada_ano(pasta_processada: Path) -> None:
+    distribuidoras = ler_json_estrito(pasta_processada / "distribuidoras.json")
+    toledo = ler_json_estrito(pasta_processada / "municipios" / "toledo.json")
+
+    # Na amostra o estado tem um só conjunto, o mesmo que atende Toledo.
+    por_ano_no_estado = {
+        linha["ano"]: linha["quantidade"] for linha in distribuidoras["interrupcoes_por_ano"]
+    }
+    por_ano_em_toledo = {
+        linha["ano"]: linha["quantidade"] for linha in toledo["interrupcoes"]["por_ano"]
+    }
+    assert por_ano_no_estado == por_ano_em_toledo
+    assert set(distribuidoras["interrupcoes_por_ano"][0]) == {
+        "ano",
+        "quantidade",
+        "quantidade_nao_programada",
+    }
+
+
+@pytest.mark.integration
 def test_conjunto_que_so_atende_outro_estado_fica_fora(
     tmp_path: Path, configuracao: Configuracao
 ) -> None:
