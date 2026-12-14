@@ -6,23 +6,28 @@
  */
 import FonteDosDados from "../FonteDosDados.astro";
 import { FONTES } from "../../dados/fontes";
+import { AVISO_DO_FORMATO_NOVO } from "../../dados/anos_parciais";
 import { formatarData, formatarInteiro } from "../../formatacao";
 
 interface Props {
+  /** Soma dos anos do formato antigo do arquivo de interrupções. */
   total: number;
-  primeiroDia: string;
+  primeiroAno: number;
+  ultimoAno: number;
+  /** Anos do formato novo, mostrados à parte e fora da soma. */
+  anosDoFormatoNovo: { ano: number; quantidade: number }[];
   ultimoDia: string;
   quantidadeDeConjuntos: number;
 }
 
-const { total, primeiroDia, ultimoDia, quantidadeDeConjuntos } = Astro.props;
+const { total, primeiroAno, ultimoAno, anosDoFormatoNovo, ultimoDia, quantidadeDeConjuntos } = Astro.props;
 const totalFormatado = formatarInteiro(total);
 ---
 
 <section class="numero-do-estado" id="o-numero" aria-labelledby="titulo-do-numero">
   <figure class="figura-do-numero">
     <p class="antes-do-numero" id="titulo-do-numero">
-      De {formatarData(primeiroDia)} a {formatarData(ultimoDia)}, os arquivos da ANEEL registram
+      De {primeiroAno} a {ultimoAno}, os arquivos da ANEEL registram
     </p>
     <p class="numero-gigante" data-contador aria-hidden="true">{totalFormatado}</p>
     <p class="visualmente-oculto">{totalFormatado} interrupções de energia.</p>
@@ -31,6 +36,15 @@ const totalFormatado = formatarInteiro(total);
       que atendem o Paraná. Cada interrupção é um trecho da rede que ficou sem energia; ela pode
       atingir uma casa ou milhares.
     </p>
+    {
+      anosDoFormatoNovo.map((linha) => (
+        <p class="formato-novo">
+          Em {linha.ano}, até {formatarData(ultimoDia)}, os arquivos registram{" "}
+          {formatarInteiro(linha.quantidade)}{" "}
+          interrupções, que ficam fora da soma ({AVISO_DO_FORMATO_NOVO}).
+        </p>
+      ))
+    }
     <FonteDosDados fontes={[FONTES.interrupcoes]} />
   </figure>
 </section>
@@ -62,5 +76,11 @@ const totalFormatado = formatarInteiro(total);
   }
   .depois-do-numero {
     margin: 1rem 0 1.5rem;
+  }
+  .formato-novo {
+    max-width: 34rem;
+    margin: 0 0 1.5rem;
+    color: var(--texto-secundario);
+    font-size: 0.95rem;
   }
 </style>

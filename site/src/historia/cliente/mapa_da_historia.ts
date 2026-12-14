@@ -1,34 +1,32 @@
 /**
- * Coreografia do mapa preso na tela. Cada passo do texto chama uma função que
- * leva o mapa a um estado completo: entrar num passo, rolando para baixo ou
- * para cima, sempre dá o mesmo resultado. O D3 desenhou o mapa na construção;
- * aqui só se decide o que aparece, quando e com que transição.
+ * Coreografia do mapa preso na tela, nos dois modos:
+ *
+ * - com movimento: cada cena acompanha a rolagem (ScrollTrigger com scrub).
+ *   Rolou um pouco, a cena avança um pouco; rolou para cima, ela volta. Os
+ *   blocos de texto entram e saem, a hachura dos conjuntos acima do limite
+ *   cresce, a linha do tempo interpola a cor ano a ano, e o zoom no município
+ *   escolhido aproxima conforme a rolagem. Um snap suave acomoda cada passo
+ *   no centro, sem prender a rolagem.
+ * - com movimento reduzido: cada passo leva o mapa direto ao estado final,
+ *   sem nada se mover.
+ *
+ * O mapa nunca perde a cor: as cenas mudam o destaque (hachura, contorno e
+ * opacidade, no mínimo 55%), o zoom e a cor de cada ano.
  */
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-import { type Caixa, calcularEnquadramento, type Enquadramento } from "../geometria";
-import { escolherPosicaoDoAno, lerFaixasDeCadaAno } from "../linha_do_tempo";
-import { DURACAO_DE_TRANSICAO, type Ritmo } from "../../movimento/ritmo";
+import { type Caixa, calcularCaixaDoDesenho, calcularEnquadramento, type Enquadramento } from "../geometria";
+import { escolherPosicaoDoAno } from "../linha_do_tempo";
+import { criarPintorDoMapa, type PintorDoMapa } from "./pintor_do_mapa";
 
-const NOMES_DOS_PASSOS = ["estado", "acima-do-limite", "municipio", "linha-do-tempo"] as const;
-type NomeDoPasso = (typeof NOMES_DOS_PASSOS)[number];
-const ESTADO_SEM_SCRIPT = "resumo";
-// Classes que o script troca nos municípios; as demais ficam intactas.
-const CLASSE_DE_COR = /^(faixa-\d+|sem-dado)$/;
-
-function ehNomeDoPasso(nome: string | undefined): nome is NomeDoPasso {
-  return NOMES_DOS_PASSOS.includes(nome as NomeDoPasso);
-}
-
-// Enquadramentos do zoom: perto do município, e um pouco mais aberto na linha
-// do tempo, para os vizinhos aparecerem pintados.
-const ZOOM_NO_MUNICIPIO = { margem: 0.32, escalaMaxima: 7 };
-const ZOOM_NA_LINHA_DO_TEMPO = { margem: 0.1, escalaMaxima: 2.6 };
+const OPACIDADE_FORA_DO_DESTAQUE = 0.55;
+const SUAVIZACAO_DA_ROLAGEM = 0.6;
+const ZOOM_NO_MUNICIPIO = { margem: 0.3, escalaMaxima: 6 };
 const SEM_ZOOM: Enquadramento = { escala: 1, deslocamentoHorizontal: 0, deslocamentoVertical: 0 };
-// A onda de entrada dos municípios leva até este tempo para cruzar o estado.
-const DURACAO_DA_ONDA = 1.1;
-const OPACIDADE_DOS_MUNICIPIOS_AO_FUNDO = 0.45;
+const ESTADO_SEM_SCRIPT = "resumo";
+// O snap só acomoda o passo quando a pessoa para a menos de 12% de uma tela do centro dele.
+const DISTANCIA_MAXIMA_DO_SNAP_EM_TELAS = 0.12;
 
 interface ElementosDoMapa {
   desenho: SVGSVGElement;
@@ -36,229 +34,296 @@ interface ElementosDoMapa {
   grupoDosMunicipios: SVGGElement;
   municipios: SVGPathElement[];
   conjuntosAcimaDoLimite: SVGGElement;
-  contornoDoMunicipio: SVGPathElement;
+  contornoDoEscolhido: SVGPathElement;
   anoEmDestaque: HTMLElement;
-  valoresDeCadaAno: HTMLElement[];
+  numeroDoAno: HTMLElement;
+  avisoDoAno: HTMLElement;
+}
+
+interface Cena {
+  elementos: ElementosDoMapa;
+  pintor: PintorDoMapa;
+  anos: string[];
+  zoomNoEscolhido: Enquadramento;
+}
+
+export function ligarMapaDaHistoria(raiz: HTMLElement, movimentoPermitido: boolean, chaveDoEscolhido: string | null): () => void {
+  const elementos = buscarElementos(raiz);
+  const anos = (elementos?.desenho.dataset.anos ?? "").split(" ").filter(Boolean);
+  if (!elementos || anos.length === 0) return () => {};
+  const formaDoEscolhido = chaveDoEscolhido
+    ? elementos.municipios.find((forma) => forma.dataset.chave === chaveDoEscolhido)
+    : undefined;
+  elementos.contornoDoEscolhido.setAttribute("d", formaDoEscolhido?.getAttribute("d") ?? "");
+  const cena: Cena = {
+    elementos,
+    anos,
+    pintor: criarPintorDoMapa(
+      { ...elementos, itensDosAnos: [...raiz.querySelectorAll<HTMLElement>("[data-anos-do-escolhido] li")] },
+      anos,
+      movimentoPermitido ? 0.2 : 0,
+    ),
+    zoomNoEscolhido: formaDoEscolhido ? enquadrar(formaDoEscolhido, elementos.desenho) : SEM_ZOOM,
+  };
+  // Com movimento, o estado "cena" deixa todo o destaque por conta das
+  // animações; sem movimento, cada passo troca o estado (ver o CSS).
+  elementos.desenho.dataset.estado = movimentoPermitido ? "cena" : "estado";
+  if (movimentoPermitido) montarCenasPresasARolagem(raiz, cena);
+  else montarEstadosInstantaneos(raiz, cena);
+  return () => {
+    cena.pintor.limpar();
+    // Os estados aplicados dentro de gatilhos da rolagem ficam fora do
+    // registro do gsap.context: são apagados aqui, um a um.
+    gsap.set([elementos.grupoDosMunicipios, elementos.conjuntosAcimaDoLimite, elementos.contornoDoEscolhido, elementos.anoEmDestaque], {
+      clearProps: "opacity",
+    });
+    gsap.set(elementos.camera, { clearProps: "transform" });
+    elementos.desenho.dataset.estado = ESTADO_SEM_SCRIPT;
+    elementos.contornoDoEscolhido.setAttribute("d", "");
+  };
+}
+
+function enquadrar(forma: SVGPathElement, desenho: SVGSVGElement): Enquadramento {
+  const caixa: Caixa = calcularCaixaDoDesenho(forma.getAttribute("d") ?? "");
+  const tela = { largura: Number(desenho.dataset.largura), altura: Number(desenho.dataset.altura) };
+  if (!(tela.largura > 0 && tela.altura > 0 && caixa.largura > 0)) return SEM_ZOOM;
+  return calcularEnquadramento(caixa, tela, ZOOM_NO_MUNICIPIO);
+}
+
+function propriedadesDoZoom(enquadramento: Enquadramento): gsap.TweenVars {
+  return {
+    x: enquadramento.deslocamentoHorizontal,
+    y: enquadramento.deslocamentoVertical,
+    scale: enquadramento.escala,
+    svgOrigin: "0 0",
+  };
+}
+
+function passosVisiveis(raiz: HTMLElement): HTMLElement[] {
+  return [...raiz.querySelectorAll<HTMLElement>("[data-passo]")].filter((passo) => !passo.hidden);
+}
+
+function buscarPasso(raiz: HTMLElement, nome: string): HTMLElement | null {
+  const passo = raiz.querySelector<HTMLElement>(`[data-passo="${nome}"]`);
+  return passo && !passo.hidden ? passo : null;
+}
+
+/* ---------- Com movimento: cenas presas à rolagem ---------- */
+
+function montarCenasPresasARolagem(raiz: HTMLElement, cena: Cena): void {
+  const { elementos } = cena;
+  gsap.fromTo(
+    elementos.desenho,
+    { opacity: 0, scale: 0.94, transformOrigin: "50% 50%" },
+    {
+      opacity: 1,
+      scale: 1,
+      ease: "none",
+      scrollTrigger: { trigger: raiz, start: "top 90%", end: "top 20%", scrub: SUAVIZACAO_DA_ROLAGEM },
+    },
+  );
+  for (const passo of passosVisiveis(raiz)) animarTextoDoPasso(passo);
+  animarConjuntosAcimaDoLimite(raiz, elementos);
+  animarLinhaDoTempo(buscarPasso(raiz, "linha-do-tempo"), cena, false);
+  animarZoomNoEscolhido(raiz, cena);
+  animarMedidasDoEscolhido(buscarPasso(raiz, "municipio-conjuntos"));
+  animarLinhaDoTempo(buscarPasso(raiz, "municipio-linha-do-tempo"), cena, true);
+  animarClimaDoEscolhido(buscarPasso(raiz, "municipio-clima"));
+  ligarSnapDosPassos(raiz);
+}
+
+/** O bloco de texto entra subindo, fica no centro e sai subindo, preso à rolagem. */
+function animarTextoDoPasso(passo: HTMLElement): void {
+  const conteudo = passo.querySelector(".conteudo-do-passo");
+  if (!conteudo) return;
+  gsap
+    .timeline({ scrollTrigger: { trigger: passo, start: "top bottom", end: "bottom top", scrub: SUAVIZACAO_DA_ROLAGEM } })
+    .fromTo(conteudo, { opacity: 0.15, y: 60 }, { opacity: 1, y: 0, ease: "power1.out", duration: 1 })
+    .to(conteudo, { opacity: 1, duration: 1 })
+    .to(conteudo, { opacity: 0.15, y: -60, ease: "power1.in", duration: 1 });
+}
+
+/** A hachura dos conjuntos acima do limite cresce conjunto a conjunto e some ao sair do passo. */
+function animarConjuntosAcimaDoLimite(raiz: HTMLElement, elementos: ElementosDoMapa): void {
+  const passo = buscarPasso(raiz, "acima-do-limite");
+  if (!passo) return;
+  const conjuntos = elementos.conjuntosAcimaDoLimite.querySelectorAll("path");
+  gsap.set(elementos.conjuntosAcimaDoLimite, { opacity: 1 });
+  gsap.set(conjuntos, { opacity: 0 });
+  gsap
+    .timeline({ scrollTrigger: { trigger: passo, start: "top 80%", end: "bottom 20%", scrub: SUAVIZACAO_DA_ROLAGEM } })
+    .to(conjuntos, { opacity: 1, stagger: { amount: 0.8 }, duration: 0.2 }, 0)
+    .to(elementos.grupoDosMunicipios, { opacity: OPACIDADE_FORA_DO_DESTAQUE, duration: 1 }, 0)
+    .to({}, { duration: 1 })
+    .to(conjuntos, { opacity: 0, duration: 1 }, ">")
+    .to(elementos.grupoDosMunicipios, { opacity: 1, duration: 1 }, "<");
 }
 
 /**
- * Liga a coreografia e devolve a função que desfaz tudo o que não é tween:
- * o estado do mapa, as cores dos municípios e o ano mostrado. Ela roda quando
- * a preferência de movimento muda com a página aberta, antes de ligar de novo.
+ * A linha do tempo avança ano a ano com a rolagem: um objeto intermediário
+ * recebe o progresso já suavizado pelo scrub, e o pintor interpola as cores.
  */
-export function ligarMapaDaHistoria(raiz: HTMLElement, ritmo: Ritmo): () => void {
-  const elementos = buscarElementos(raiz);
-  if (!elementos) return () => {};
-  const anos = elementos.valoresDeCadaAno.map((item) => item.dataset.anoDaLista ?? "");
-  const faixasDeCadaMunicipio = new Map(
-    elementos.municipios.map((forma) => [forma, lerFaixasDeCadaAno(forma.dataset.faixas ?? "")]),
-  );
-  const caixaDoMunicipio = lerCaixaDoMunicipio(elementos.desenho.dataset.caixaDoMunicipio);
-  const tela = {
-    largura: Number(elementos.desenho.dataset.largura),
-    altura: Number(elementos.desenho.dataset.altura),
-  };
-  const enquadramentoPossivel = caixaDoMunicipio !== null && tela.largura > 0 && tela.altura > 0;
-  const classesOriginais = new Map(elementos.municipios.map((forma) => [forma, forma.getAttribute("class")]));
-  const anoOriginal = elementos.anoEmDestaque.textContent;
-  // A onda de entrada só faz sentido se a pessoa ainda não passou pelo mapa.
-  // Os municípios começam apagados e acendem no primeiro passo; se a pessoa
-  // pular direto para outro passo, eles aparecem de uma vez.
-  let ondaPendente = raiz.getBoundingClientRect().top > 0 && ritmo.movimentoPermitido;
-  if (ondaPendente) gsap.set(elementos.municipios, { opacity: 0 });
-  let posicaoDoAnoMostrado = -1;
+function animarLinhaDoTempo(passo: HTMLElement | null, cena: Cena, doEscolhido: boolean): void {
+  if (!passo) return;
+  const progresso = { valor: 0 };
+  const ultimo = cena.anos.length - 1;
+  // Depois que o passo termina, a suavização do scrub ainda anda alguns
+  // quadros: o pintor só obedece enquanto o passo está ativo.
+  // O ScrollTrigger já chama onUpdate ao criar a animação, antes de a variável existir.
+  let tween: gsap.core.Tween | undefined;
+  tween = gsap.to(progresso, {
+    valor: ultimo,
+    ease: "none",
+    scrollTrigger: {
+      trigger: passo,
+      start: "top 60%",
+      end: "bottom 40%",
+      scrub: SUAVIZACAO_DA_ROLAGEM,
+      onLeaveBack: () => cena.pintor.voltarAoAnoDeReferencia(),
+      onLeave: () => doEscolhido || cena.pintor.voltarAoAnoDeReferencia(),
+    },
+    onUpdate: () => {
+      if (tween?.scrollTrigger?.isActive) cena.pintor.pintarProgresso(progresso.valor);
+    },
+  });
+  gsap
+    .timeline({ scrollTrigger: { trigger: passo, start: "top 70%", end: "bottom 30%", scrub: SUAVIZACAO_DA_ROLAGEM } })
+    .fromTo(cena.elementos.anoEmDestaque, { opacity: 0 }, { opacity: 1, duration: 1 })
+    .to(cena.elementos.anoEmDestaque, { opacity: 1, duration: 3 })
+    .to(cena.elementos.anoEmDestaque, { opacity: 0, duration: 1 });
+}
 
-  function acenderMunicipiosSemOnda(): void {
-    if (!ondaPendente) return;
-    ondaPendente = false;
-    gsap.set(elementos.municipios, { opacity: 1 });
+/** O mapa aproxima do município escolhido conforme a rolagem e se afasta ao voltar. */
+function animarZoomNoEscolhido(raiz: HTMLElement, cena: Cena): void {
+  const passo = buscarPasso(raiz, "municipio-zoom");
+  if (!passo) return;
+  gsap
+    .timeline({ scrollTrigger: { trigger: passo, start: "top bottom", end: "center center", scrub: SUAVIZACAO_DA_ROLAGEM } })
+    .fromTo(cena.elementos.camera, propriedadesDoZoom(SEM_ZOOM), { ...propriedadesDoZoom(cena.zoomNoEscolhido), ease: "power1.inOut" }, 0)
+    .fromTo(cena.elementos.contornoDoEscolhido, { opacity: 0 }, { opacity: 1 }, 0.5);
+}
+
+function animarMedidasDoEscolhido(passo: HTMLElement | null): void {
+  if (!passo) return;
+  gsap.from(passo.querySelectorAll(".preenchimento-da-medida"), {
+    scaleX: 0,
+    stagger: 0.1,
+    ease: "none",
+    scrollTrigger: { trigger: passo, start: "top 75%", end: "center 45%", scrub: SUAVIZACAO_DA_ROLAGEM },
+  });
+}
+
+function animarClimaDoEscolhido(passo: HTMLElement | null): void {
+  if (!passo) return;
+  const linhaDoTempo = gsap.timeline({
+    scrollTrigger: { trigger: passo, start: "top 75%", end: "center 40%", scrub: SUAVIZACAO_DA_ROLAGEM },
+  });
+  for (const nome of ["severo", "tempo-bom"]) {
+    linhaDoTempo
+      .fromTo(passo.querySelector(`[data-barra-do-${nome}]`), { drawSVG: "0%" }, { drawSVG: "100%", duration: 1 })
+      .fromTo(passo.querySelector(`[data-numero-do-${nome}]`), { opacity: 0 }, { opacity: 1, duration: 0.3 });
   }
+}
 
-  function mudarEstado(nome: NomeDoPasso): void {
-    elementos.desenho.dataset.estado = nome;
-  }
-
-  function moverCamera(enquadramento: Enquadramento): void {
-    gsap.to(elementos.camera, {
-      x: enquadramento.deslocamentoHorizontal,
-      y: enquadramento.deslocamentoVertical,
-      scale: enquadramento.escala,
-      svgOrigin: "0 0",
-      duration: ritmo.duracao(0.9),
-      ease: "power2.inOut",
-      overwrite: "auto",
-    });
-  }
-
-  function mostrarCamada(alvo: Element, opacidade: number): void {
-    gsap.to(alvo, { opacity: opacidade, duration: ritmo.duracao(DURACAO_DE_TRANSICAO), overwrite: "auto" });
-  }
-
-  function enquadrarMunicipio(opcoes: { margem: number; escalaMaxima: number }): Enquadramento {
-    return enquadramentoPossivel && caixaDoMunicipio
-      ? calcularEnquadramento(caixaDoMunicipio, tela, opcoes)
-      : SEM_ZOOM;
-  }
-
-  /** Passo 1: o estado inteiro, com os municípios acendendo em onda a partir do município da história. */
-  function mostrarEstado(): void {
-    mudarEstado("estado");
-    moverCamera(SEM_ZOOM);
-    mostrarCamada(elementos.grupoDosMunicipios, 1);
-    mostrarCamada(elementos.conjuntosAcimaDoLimite, 0);
-    mostrarCamada(elementos.contornoDoMunicipio, 0);
-    if (!ondaPendente) return;
-    ondaPendente = false;
-    gsap.fromTo(
-      elementos.municipios,
-      { opacity: 0 },
-      {
-        opacity: 1,
-        duration: 0.35,
-        ease: "power1.out",
-        delay: (_posicao, forma: SVGPathElement) => Number(forma.dataset.atraso) * DURACAO_DA_ONDA,
+/**
+ * Snap suave: ao parar de rolar perto do centro de um passo, a página acomoda
+ * o passo no centro. Longe dos centros não há snap, para a pessoa poder parar
+ * no meio da linha do tempo, em qualquer ano.
+ */
+function ligarSnapDosPassos(raiz: HTMLElement): void {
+  const passos = passosVisiveis(raiz);
+  const container = raiz.querySelector<HTMLElement>(".passos-da-historia");
+  if (!container || passos.length === 0) return;
+  ScrollTrigger.create({
+    trigger: container,
+    start: "top top",
+    end: "bottom bottom",
+    snap: {
+      snapTo: (valor: number) => {
+        const altura = container.offsetHeight - window.innerHeight;
+        const centros = passos.map((passo) => (passo.offsetTop + passo.offsetHeight / 2 - window.innerHeight / 2) / altura);
+        const maisPerto = centros.reduce((escolhido, centro) =>
+          Math.abs(centro - valor) < Math.abs(escolhido - valor) ? centro : escolhido,
+        );
+        const distanciaEmTelas = (Math.abs(maisPerto - valor) * altura) / window.innerHeight;
+        return distanciaEmTelas <= DISTANCIA_MAXIMA_DO_SNAP_EM_TELAS ? maisPerto : valor;
       },
-    );
-  }
+      duration: { min: 0.2, max: 0.6 },
+      delay: 0.2,
+      ease: "power1.inOut",
+    },
+  });
+}
 
-  /** Passo 2: os conjuntos com DEC acima do limite acendem, com hachura e contorno. */
-  function destacarConjuntosAcimaDoLimite(): void {
-    acenderMunicipiosSemOnda();
-    mudarEstado("acima-do-limite");
-    moverCamera(SEM_ZOOM);
-    mostrarCamada(elementos.grupoDosMunicipios, OPACIDADE_DOS_MUNICIPIOS_AO_FUNDO);
-    mostrarCamada(elementos.conjuntosAcimaDoLimite, 1);
-    mostrarCamada(elementos.contornoDoMunicipio, 0);
-  }
+/* ---------- Com movimento reduzido: estados finais, sem transição ---------- */
 
-  /** Passo 3: o mapa aproxima até o município da história e destaca o contorno dele. */
-  function aproximarMunicipio(): void {
-    acenderMunicipiosSemOnda();
-    mudarEstado("municipio");
-    moverCamera(enquadrarMunicipio(ZOOM_NO_MUNICIPIO));
-    mostrarCamada(elementos.grupoDosMunicipios, 1);
-    mostrarCamada(elementos.conjuntosAcimaDoLimite, 0.2);
-    mostrarCamada(elementos.contornoDoMunicipio, 1);
-  }
-
-  /** Passo 4: a rolagem passa pelos anos; o mapa pinta cada ano e o ano aparece grande. */
-  function animarLinhaDoTempo(progresso: number): void {
-    if (anos.length === 0) return;
-    acenderMunicipiosSemOnda();
-    const posicaoDoAno = escolherPosicaoDoAno(progresso, anos.length);
-    if (elementos.desenho.dataset.estado !== "linha-do-tempo") {
-      mudarEstado("linha-do-tempo");
-      moverCamera(enquadrarMunicipio(ZOOM_NA_LINHA_DO_TEMPO));
-      mostrarCamada(elementos.grupoDosMunicipios, 1);
-      mostrarCamada(elementos.conjuntosAcimaDoLimite, 0);
-      mostrarCamada(elementos.contornoDoMunicipio, 1);
-      posicaoDoAnoMostrado = -1;
-    }
-    if (posicaoDoAno === posicaoDoAnoMostrado) return;
-    posicaoDoAnoMostrado = posicaoDoAno;
-    pintarAno(posicaoDoAno);
-  }
-
-  function pintarAno(posicaoDoAno: number): void {
-    for (const [forma, faixas] of faixasDeCadaMunicipio) {
-      const faixa = faixas[posicaoDoAno];
-      trocarClasseDeCor(forma, faixa === null || faixa === undefined ? "sem-dado" : `faixa-${faixa}`);
-    }
-    elementos.anoEmDestaque.textContent = anos[posicaoDoAno];
-    gsap.fromTo(
-      elementos.anoEmDestaque,
-      { opacity: 0.4, y: 8 },
-      { opacity: 1, y: 0, duration: ritmo.duracao(0.25), overwrite: "auto", clearProps: "opacity" },
-    );
-    elementos.valoresDeCadaAno.forEach((item, posicao) =>
-      item.classList.toggle("ano-atual", posicao === posicaoDoAno),
-    );
-  }
-
-  const acaoDeCadaPasso: Record<NomeDoPasso, () => void> = {
-    estado: mostrarEstado,
-    "acima-do-limite": destacarConjuntosAcimaDoLimite,
-    municipio: aproximarMunicipio,
-    "linha-do-tempo": () => animarLinhaDoTempo(1),
+function montarEstadosInstantaneos(raiz: HTMLElement, cena: Cena): void {
+  const { elementos, pintor } = cena;
+  // Sem movimento, cada passo só troca o atributo data-estado: o CSS aplica a
+  // opacidade e o destaque finais. Só o zoom e as cores do ano são do script.
+  const entrar = (nome: string, zoom: Enquadramento) => {
+    elementos.desenho.dataset.estado = nome;
+    gsap.set(elementos.camera, propriedadesDoZoom(zoom));
   };
-
-  for (const passo of raiz.querySelectorAll<HTMLElement>("[data-passo]")) {
-    const nome = passo.dataset.passo;
-    if (!ehNomeDoPasso(nome)) continue;
-    const entrarNoPasso = acaoDeCadaPasso[nome];
-    if (nome === "linha-do-tempo") {
-      // A rolagem escolhe o ano. Ao sair por baixo fica o último ano, mesmo que
-      // a rolagem tenha sido rápida demais para passar por todos.
-      ScrollTrigger.create({
-        trigger: passo,
-        start: "top 55%",
-        end: "bottom 55%",
-        onEnter: (gatilho) => animarLinhaDoTempo(gatilho.progress),
-        onEnterBack: (gatilho) => animarLinhaDoTempo(gatilho.progress),
-        onUpdate: (gatilho) => gatilho.isActive && animarLinhaDoTempo(gatilho.progress),
-        onLeave: () => animarLinhaDoTempo(1),
-      });
-      continue;
-    }
+  const acoes: Record<string, (progresso: number) => void> = {
+    estado: () => {
+      entrar("estado", SEM_ZOOM);
+      pintor.voltarAoAnoDeReferencia();
+    },
+    "acima-do-limite": () => {
+      entrar("acima-do-limite", SEM_ZOOM);
+      pintor.voltarAoAnoDeReferencia();
+    },
+    "linha-do-tempo": (progresso) => {
+      entrar("linha-do-tempo", SEM_ZOOM);
+      pintor.pintarProgresso(escolherPosicaoDoAno(progresso, cena.anos.length));
+    },
+    "municipio-zoom": () => {
+      entrar("municipio-zoom", cena.zoomNoEscolhido);
+      pintor.voltarAoAnoDeReferencia();
+    },
+    "municipio-conjuntos": () => entrar("municipio-conjuntos", cena.zoomNoEscolhido),
+    "municipio-linha-do-tempo": (progresso) => {
+      entrar("municipio-linha-do-tempo", cena.zoomNoEscolhido);
+      pintor.pintarProgresso(escolherPosicaoDoAno(progresso, cena.anos.length));
+    },
+    "municipio-clima": () => entrar("municipio-clima", cena.zoomNoEscolhido),
+  };
+  for (const passo of passosVisiveis(raiz)) {
+    const acao = acoes[passo.dataset.passo ?? ""];
+    if (!acao) continue;
     ScrollTrigger.create({
       trigger: passo,
       start: "top 55%",
       end: "bottom 55%",
-      onEnter: entrarNoPasso,
-      onEnterBack: entrarNoPasso,
+      onEnter: (gatilho) => acao(gatilho.progress),
+      onEnterBack: (gatilho) => acao(gatilho.progress),
+      onUpdate: (gatilho) => gatilho.isActive && acao(gatilho.progress),
     });
-  }
-
-  return () => {
-    elementos.desenho.dataset.estado = ESTADO_SEM_SCRIPT;
-    for (const [forma, classe] of classesOriginais) {
-      if (classe !== null) forma.setAttribute("class", classe);
-    }
-    elementos.anoEmDestaque.textContent = anoOriginal;
-    for (const item of elementos.valoresDeCadaAno) item.classList.remove("ano-atual");
-  };
-}
-
-function trocarClasseDeCor(forma: SVGPathElement, novaClasse: string): void {
-  for (const classe of [...forma.classList]) {
-    if (CLASSE_DE_COR.test(classe)) forma.classList.remove(classe);
-  }
-  forma.classList.add(novaClasse);
-}
-
-/** Lê a caixa gravada no HTML; se ela vier quebrada, o mapa segue sem o zoom. */
-function lerCaixaDoMunicipio(texto: string | undefined): Caixa | null {
-  try {
-    const caixa: unknown = JSON.parse(texto ?? "null");
-    const campos = ["x", "y", "largura", "altura"] as const;
-    const valida =
-      typeof caixa === "object" &&
-      caixa !== null &&
-      campos.every((campo) => Number.isFinite((caixa as Record<string, unknown>)[campo]));
-    return valida ? (caixa as Caixa) : null;
-  } catch {
-    return null;
   }
 }
 
 function buscarElementos(raiz: HTMLElement): ElementosDoMapa | null {
-  const desenho = raiz.querySelector<SVGSVGElement>("[data-desenho-da-historia]");
-  const camera = raiz.querySelector<SVGGElement>("[data-camera-da-historia]");
-  const grupoDosMunicipios = raiz.querySelector<SVGGElement>("[data-municipios-da-historia]");
-  const conjuntosAcimaDoLimite = raiz.querySelector<SVGGElement>("[data-conjuntos-acima-do-limite]");
-  const contornoDoMunicipio = raiz.querySelector<SVGPathElement>("[data-contorno-do-municipio]");
-  const anoEmDestaque = raiz.querySelector<HTMLElement>("[data-ano-em-destaque]");
-  if (!desenho || !camera || !grupoDosMunicipios || !conjuntosAcimaDoLimite || !contornoDoMunicipio || !anoEmDestaque) {
-    return null;
-  }
+  const buscar = <Elemento extends Element>(seletor: string) => raiz.querySelector<Elemento>(seletor);
+  const desenho = buscar<SVGSVGElement>("[data-desenho-da-historia]");
+  const camera = buscar<SVGGElement>("[data-camera-da-historia]");
+  const grupoDosMunicipios = buscar<SVGGElement>("[data-municipios-da-historia]");
+  const conjuntosAcimaDoLimite = buscar<SVGGElement>("[data-conjuntos-acima-do-limite]");
+  const contornoDoEscolhido = buscar<SVGPathElement>("[data-contorno-do-escolhido]");
+  const anoEmDestaque = buscar<HTMLElement>("[data-ano-em-destaque]");
+  const numeroDoAno = buscar<HTMLElement>("[data-numero-do-ano]");
+  const avisoDoAno = buscar<HTMLElement>("[data-aviso-do-ano]");
+  if (!desenho || !camera || !grupoDosMunicipios || !conjuntosAcimaDoLimite || !contornoDoEscolhido) return null;
+  if (!anoEmDestaque || !numeroDoAno || !avisoDoAno) return null;
   return {
     desenho,
     camera,
     grupoDosMunicipios,
     municipios: [...grupoDosMunicipios.querySelectorAll<SVGPathElement>("path")],
     conjuntosAcimaDoLimite,
-    contornoDoMunicipio,
+    contornoDoEscolhido,
     anoEmDestaque,
-    valoresDeCadaAno: [...raiz.querySelectorAll<HTMLElement>("[data-valores-de-cada-ano] li")],
+    numeroDoAno,
+    avisoDoAno,
   };
 }

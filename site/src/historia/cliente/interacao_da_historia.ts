@@ -1,0 +1,96 @@
+/**
+ * O mapa da história já responde à pessoa: passar o mouse (ou tocar) mostra
+ * a dica com o nome e o valor do ano mostrado, com o contorno em destaque, e
+ * clicar escolhe o município: a história passa a contar a história dele.
+ */
+import { pedirEscolhaDeMunicipio } from "../../mapa/eventos";
+
+const DISTANCIA_DA_DICA_AO_PONTEIRO = 14;
+
+interface ElementosDaInteracao {
+  palco: HTMLElement;
+  desenho: SVGSVGElement;
+  dica: HTMLElement;
+  contorno: SVGPathElement;
+  convite: HTMLElement;
+}
+
+export function ligarInteracaoDaHistoria(raiz: HTMLElement, anos: string[]): () => void {
+  const elementos = buscarElementos(raiz);
+  if (!elementos) return () => {};
+  elementos.convite.hidden = false;
+  const numeroDoAno = raiz.querySelector<HTMLElement>("[data-numero-do-ano]");
+
+  /** Posição do ano que o mapa mostra agora; o ano está escrito no destaque ao lado do mapa. */
+  function lerAnoMostrado(): number {
+    return Math.max(0, anos.indexOf(numeroDoAno?.textContent ?? ""));
+  }
+
+  function destacar(forma: SVGPathElement, evento: PointerEvent): void {
+    const posicaoDoAno = lerAnoMostrado();
+    const valor = (forma.dataset.valores ?? "").split("|")[posicaoDoAno] ?? "";
+    elementos.contorno.setAttribute("d", forma.getAttribute("d") ?? "");
+    escreverDica(elementos.dica, forma.dataset.nome ?? "", `${valor} em ${anos[posicaoDoAno] ?? ""}`);
+    posicionarDica(elementos, evento);
+  }
+
+  function apagarDestaque(): void {
+    elementos.contorno.setAttribute("d", "");
+    elementos.dica.hidden = true;
+  }
+
+  function aoMoverPonteiro(evento: PointerEvent): void {
+    const forma = evento.target instanceof SVGPathElement && evento.target.dataset.chave ? evento.target : null;
+    if (forma) destacar(forma, evento);
+    else apagarDestaque();
+  }
+
+  function aoClicar(evento: MouseEvent): void {
+    const forma = evento.target instanceof SVGPathElement ? evento.target : null;
+    const endereco = forma?.dataset.endereco;
+    if (endereco && forma?.closest("[data-municipios-da-historia]")) pedirEscolhaDeMunicipio(endereco);
+  }
+
+  elementos.desenho.addEventListener("pointermove", aoMoverPonteiro);
+  elementos.desenho.addEventListener("pointerdown", aoMoverPonteiro);
+  elementos.desenho.addEventListener("pointerleave", apagarDestaque);
+  elementos.desenho.addEventListener("click", aoClicar);
+  return () => {
+    elementos.desenho.removeEventListener("pointermove", aoMoverPonteiro);
+    elementos.desenho.removeEventListener("pointerdown", aoMoverPonteiro);
+    elementos.desenho.removeEventListener("pointerleave", apagarDestaque);
+    elementos.desenho.removeEventListener("click", aoClicar);
+    apagarDestaque();
+    elementos.convite.hidden = true;
+  };
+}
+
+function escreverDica(dica: HTMLElement, nome: string, valor: string): void {
+  const titulo = document.createElement("strong");
+  titulo.textContent = nome;
+  const linha = document.createElement("span");
+  linha.textContent = valor;
+  linha.style.display = "block";
+  dica.replaceChildren(titulo, linha);
+  dica.hidden = false;
+}
+
+function posicionarDica(elementos: ElementosDaInteracao, evento: PointerEvent): void {
+  const caixaDoPalco = elementos.palco.getBoundingClientRect();
+  const larguraDaDica = elementos.dica.offsetWidth;
+  const horizontal = evento.clientX - caixaDoPalco.left + DISTANCIA_DA_DICA_AO_PONTEIRO;
+  // Perto da borda direita, a dica passa para o outro lado do ponteiro.
+  const cabe = horizontal + larguraDaDica < caixaDoPalco.width;
+  elementos.dica.style.left = `${cabe ? horizontal : horizontal - larguraDaDica - 2 * DISTANCIA_DA_DICA_AO_PONTEIRO}px`;
+  elementos.dica.style.top = `${evento.clientY - caixaDoPalco.top + DISTANCIA_DA_DICA_AO_PONTEIRO}px`;
+}
+
+function buscarElementos(raiz: HTMLElement): ElementosDaInteracao | null {
+  const palco = raiz.querySelector<HTMLElement>("[data-palco-da-historia]");
+  const desenho = raiz.querySelector<SVGSVGElement>("[data-desenho-da-historia]");
+  const dica = raiz.querySelector<HTMLElement>("[data-dica-da-historia]");
+  const contorno = raiz.querySelector<SVGPathElement>("[data-contorno-em-destaque]");
+  const convite = raiz.querySelector<HTMLElement>("[data-convite-para-tocar]");
+  if (!palco || !desenho || !dica || !contorno || !convite) return null;
+  return { palco, desenho, dica, contorno, convite };
+}

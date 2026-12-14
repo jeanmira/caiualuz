@@ -314,9 +314,9 @@ summary {
    movimento reduzido, nada fica escondido. O script só esconde o que vai
    animar, e só quando o movimento é permitido. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root:not(.animacoes-ativadas) *,
+  :root:not(.animacoes-ativadas) *::before,
+  :root:not(.animacoes-ativadas) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

@@ -1,0 +1,99 @@
+/**
+ * Escolha do município na página inicial: pela busca grande, por um clique no
+ * mapa da história ou pelo endereço da página (?municipio=toledo). A escolha
+ * vai para o endereço, para poder ser compartilhada, e acompanha os botões
+ * voltar e avançar do navegador.
+ */
+import { encontrarPorNome } from "../../mapa/busca";
+import { EVENTO_DE_ESCOLHER_MUNICIPIO, type PedidoDeEscolha } from "../../mapa/eventos";
+import type { HistoriaDoMunicipio } from "../municipio_da_historia";
+import { preencherPassosDoMunicipio } from "./passos_do_municipio";
+
+const PARAMETRO_DO_ENDERECO = "municipio";
+
+export interface EscolhaDoMunicipio {
+  chaveEscolhida(): string | null;
+}
+
+interface OpcoesDaEscolha {
+  raizDaHistoria: HTMLElement;
+  formulario: HTMLFormElement | null;
+  /** Chamado depois que a escolha muda e os passos já foram mostrados ou escondidos. */
+  aoMudar: (rolarAteOMunicipio: boolean) => void;
+}
+
+export function ligarEscolhaDoMunicipio(opcoes: OpcoesDaEscolha): EscolhaDoMunicipio {
+  const { raizDaHistoria, formulario, aoMudar } = opcoes;
+  const formas = [...raizDaHistoria.querySelectorAll<SVGPathElement>("[data-municipios-da-historia] path")];
+  const municipios = formas
+    .filter((forma) => forma.dataset.nome)
+    .map((forma) => ({ chave: forma.dataset.chave ?? "", nome: forma.dataset.nome ?? "", endereco: forma.dataset.endereco ?? "" }));
+  let chave: string | null = null;
+
+  async function escolher(endereco: string | null, { guardarNoEndereco, rolar }: { guardarNoEndereco: boolean; rolar: boolean }) {
+    const municipio = municipios.find((candidato) => candidato.endereco === endereco) ?? null;
+    if (municipio) {
+      const resposta = await fetch(`${raizDaHistoria.dataset.enderecoDosMunicipios ?? "/municipio/"}${municipio.endereco}/historia.json`);
+      if (!resposta.ok) throw new Error(`Falha ao baixar a história de ${municipio.nome}.`);
+      preencherPassosDoMunicipio(raizDaHistoria, (await resposta.json()) as HistoriaDoMunicipio);
+    }
+    chave = municipio?.chave ?? null;
+    for (const passo of raizDaHistoria.querySelectorAll<HTMLElement>(".passo-do-municipio")) passo.hidden = !municipio;
+    if (guardarNoEndereco) atualizarEndereco(municipio?.endereco ?? null);
+    aoMudar(rolar && municipio !== null);
+  }
+
+  function escolherComAviso(endereco: string | null, guardar: boolean, rolar: boolean): void {
+    escolher(endereco, { guardarNoEndereco: guardar, rolar }).catch((erro: unknown) => {
+      console.error("Não foi possível mostrar a história do município.", erro);
+    });
+  }
+
+  ligarFormulario(formulario, municipios, (endereco) => escolherComAviso(endereco, true, true));
+  document.addEventListener(EVENTO_DE_ESCOLHER_MUNICIPIO, (evento) => {
+    escolherComAviso((evento as CustomEvent<PedidoDeEscolha>).detail.endereco, true, true);
+  });
+  raizDaHistoria.querySelector("[data-ver-o-estado]")?.addEventListener("click", () => {
+    escolherComAviso(null, true, false);
+    raizDaHistoria.scrollIntoView({ behavior: "smooth" });
+  });
+  window.addEventListener("popstate", () => escolherComAviso(lerEnderecoDaPagina(), false, false));
+  const enderecoInicial = lerEnderecoDaPagina();
+  if (enderecoInicial) escolherComAviso(enderecoInicial, false, false);
+  return { chaveEscolhida: () => chave };
+}
+
+function ligarFormulario(
+  formulario: HTMLFormElement | null,
+  municipios: { chave: string; nome: string; endereco: string }[],
+  aoEscolher: (endereco: string) => void,
+): void {
+  if (!formulario) return;
+  formulario.hidden = false;
+  const campo = formulario.querySelector<HTMLInputElement>("[data-campo-da-escolha]");
+  const aviso = formulario.querySelector<HTMLElement>("[data-aviso-da-escolha]");
+  const buscar = () => {
+    const encontrado = encontrarPorNome(campo?.value ?? "", municipios);
+    if (aviso) aviso.textContent = encontrado ? "" : "Nenhum município com esse nome.";
+    if (encontrado) aoEscolher(encontrado.endereco);
+  };
+  formulario.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    buscar();
+  });
+  // Escolher uma sugestão do autocompletar preenche o nome exato: a escolha vale na hora.
+  campo?.addEventListener("input", () => {
+    if (municipios.some((municipio) => municipio.nome === campo.value)) buscar();
+  });
+}
+
+function lerEnderecoDaPagina(): string | null {
+  return new URLSearchParams(window.location.search).get(PARAMETRO_DO_ENDERECO);
+}
+
+function atualizarEndereco(endereco: string | null): void {
+  const url = new URL(window.location.href);
+  if (endereco) url.searchParams.set(PARAMETRO_DO_ENDERECO, endereco);
+  else url.searchParams.delete(PARAMETRO_DO_ENDERECO);
+  window.history.pushState({ municipio: endereco }, "", url);
+}

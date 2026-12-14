@@ -1,7 +1,7 @@
 /**
- * Testes das contas da história contada na página inicial: o enquadramento do
- * zoom, o ano mostrado conforme a rolagem e as faixas de cada ano guardadas no
- * HTML. São funções puras, sem GSAP nem navegador.
+ * Testes das contas da história contada na página inicial: o ano mostrado
+ * conforme a rolagem e as faixas de cada ano guardadas no HTML. São funções
+ * puras, sem GSAP nem navegador.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
