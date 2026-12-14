@@ -1,0 +1,22 @@
+# 0007. Clima com estações de reserva e dias sem dado à parte
+
+**Contexto.** A estação do INMET mais próxima de Toledo (A820) ficou sem medir
+em 213 dias do período. Contar esses dias como "tempo bom" distorceria a
+comparação entre clima severo e tempo bom.
+
+**Decisão.**
+
+- Dia sem medição suficiente (menos de 18 horas) fica "sem dado", fora das
+  duas categorias.
+- Nesses dias vale a próxima estação automática mais próxima com medição, até
+  3 estações a até 100 km (configurável). A página de cada município mostra
+  as estações, a distância e em quantos dias cada uma valeu.
+- Um registro severo da estação mais próxima vale mesmo com poucas horas
+  medidas: uma estação mais distante não apaga o que foi medido perto.
+- Análise de sensibilidade com nove combinações de limiares (chuva de 30, 40
+  e 50 mm; rajada de 50, 60 e 70 km/h).
+
+**Consequências.** Em Toledo os dias sem dado caíram de 213 para 30. Nas nove
+combinações, um dia de clima severo tem de 2,6 a 3,6 vezes as interrupções de
+um dia de tempo bom, e de 78% a 93% das interrupções começam em dias de tempo
+bom: a conclusão não depende do limiar escolhido.
