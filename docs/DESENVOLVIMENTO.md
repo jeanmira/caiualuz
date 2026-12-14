@@ -39,6 +39,7 @@ npm run test:site  # mapa, história e temas no site construído e no navegador 
 npm run test:firefox  # os testes de navegador em Firefox (npx playwright install firefox)
 npm run test:janela   # os mesmos testes em Chromium com a janela visível
 npm run test:visual   # regressão: fluxos e capturas de referência (celular e computador)
+npm run test:acessibilidade  # axe-core (WCAG 2.2 A e AA) nas páginas principais
 ATUALIZAR_CAPTURAS=1 npm run test:visual   # grava capturas novas depois de uma mudança visual
                                             # proposital ou de um reprocessamento que mude números
 npm run cores      # relatório de contraste e daltonismo (docs/acessibilidade-das-cores.md)
