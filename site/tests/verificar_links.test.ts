@@ -57,3 +57,29 @@ test("só 404 e 410 reprovam um link externo; demora e recusa viram aviso", () =
   assert.equal(classificarResposta(503), "aviso");
   assert.equal(classificarResposta(null), "aviso");
 });
+
+test("com caminho base, o prefixo sai antes de procurar o arquivo em dist", () => {
+  const pasta = criarSiteDeExemplo({
+    "index.html": '<a href="/caiualuz/sobre/">Sobre</a>',
+    "sobre/index.html": "<h1>Sobre</h1>",
+  });
+
+  assert.deepEqual(verificarLinksInternos(pasta, "/caiualuz"), []);
+});
+
+test("endereços dentro de script e estilo embutidos não são tratados como links", () => {
+  const pasta = criarSiteDeExemplo({
+    "index.html": '<script>const modelo = \' href="/nao-existe/"\';</script><style>a{} </style><a href="/">x</a>',
+  });
+
+  assert.deepEqual(verificarLinksInternos(pasta), []);
+});
+
+test("endereço com codificação inválida vira problema relatado, sem interromper a verificação", () => {
+  const pasta = criarSiteDeExemplo({ "index.html": '<a href="/%E0%A4%A/">x</a> <a href="/falta/">y</a>' });
+
+  assert.deepEqual(verificarLinksInternos(pasta), [
+    "index.html: link para /%E0%A4%A/, com codificação inválida",
+    "index.html: link para /falta/, que não existe",
+  ]);
+});
