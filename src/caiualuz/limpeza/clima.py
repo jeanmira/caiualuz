@@ -57,14 +57,16 @@ def resumir_clima_por_dia(medicoes_horarias: pd.DataFrame) -> pd.DataFrame:
     Returns:
         Tabela com ``data``, ``chuva_em_milimetros`` (soma do dia),
         ``rajada_maxima_em_quilometros_por_hora`` e ``horas_medidas`` (quantas
-        horas do dia tiveram alguma medição de chuva ou de rajada).
+        horas do dia tiveram medição de chuva e de rajada).
     """
     # Ao juntar arquivos de anos seguidos, a mesma hora pode aparecer duas vezes.
     medicoes_horarias = medicoes_horarias.drop_duplicates("instante_em_utc")
     instante_local = medicoes_horarias["instante_em_utc"].dt.tz_convert(FUSO_HORARIO_LOCAL)
+    # Só conta a hora em que os dois sensores mediram: com um deles parado, um dia
+    # de chuva forte ou de vento forte poderia passar por tempo bom.
     houve_medicao = (
         medicoes_horarias["chuva_em_milimetros"].notna()
-        | medicoes_horarias["rajada_em_metros_por_segundo"].notna()
+        & medicoes_horarias["rajada_em_metros_por_segundo"].notna()
     )
     medicoes = medicoes_horarias.assign(data=instante_local.dt.date, houve_medicao=houve_medicao)
     medicoes_por_dia = medicoes.groupby("data")
