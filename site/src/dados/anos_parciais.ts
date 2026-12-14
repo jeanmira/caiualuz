@@ -1,7 +1,7 @@
 /**
  * Regras do ano parcial e do formato novo do arquivo de interrupções.
  *
- * Em 2026 a ANEEL passou a publicar as interrupções num arquivo de formato
+ * Em 2026 a ANEEL passou a disponibilizar as interrupções num arquivo de formato
  * novo, com outras colunas (entre elas o município de cada ocorrência) e outra
  * forma de registrar cada interrupção. Os números desse formato não são
  * comparáveis aos dos anos anteriores: o site os mostra separados, com aviso,
