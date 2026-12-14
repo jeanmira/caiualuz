@@ -9,6 +9,7 @@
  * explicação.
  */
 import { juntarComE } from "../formatacao.ts";
+
 interface ConjuntoComSerie {
   nome_do_conjunto: string;
   indicadores_por_ano: readonly { ano: number }[];
@@ -20,6 +21,8 @@ export function montarAvisoDosConjuntosNovos(
   primeiroAnoDaSerie: number,
 ): string | null {
   const novos = conjuntos
+    // Sem nenhum ano de indicador não há primeiro ano a citar.
+    .filter((conjunto) => conjunto.indicadores_por_ano.length > 0)
     .map((conjunto) => ({
       nome: conjunto.nome_do_conjunto,
       primeiroAno: Math.min(...conjunto.indicadores_por_ano.map((linha) => linha.ano)),

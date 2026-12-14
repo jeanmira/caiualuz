@@ -198,7 +198,9 @@ em 2022). O caso restante (Ventania) não tem conjunto novo e fica como
 publicado.
 
 **Correção.** A página do município lista os conjuntos que começam depois de
-2020 e diz que os anos anteriores não os incluem (66 páginas). A série não é
+2020 e diz que os anos anteriores não os incluem. São 66 páginas: as 61 com
+queda e outras 5 em que o conjunto novo pesa pouco e a série não chega a cair
+pela metade. A série não é
 completada com estimativa. Testes: `site/tests/conjuntos_novos.test.ts` e
 `site/tests/site_construido.test.ts`.
 

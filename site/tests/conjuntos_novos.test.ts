@@ -33,3 +33,7 @@ test("com um conjunto só, a frase fica no singular", () => {
 test("sem conjunto novo não há aviso", () => {
   assert.equal(montarAvisoDosConjuntosNovos([conjunto("Toledo", [2020, 2025])], 2020), null);
 });
+
+test("conjunto sem nenhum ano de indicador não entra no aviso", () => {
+  assert.equal(montarAvisoDosConjuntosNovos([conjunto("Sem série", [])], 2020), null);
+});
