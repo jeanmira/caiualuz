@@ -27,6 +27,8 @@
   ficam com os testes de regras e de navegador.
 - Se a CI acusar diferença só de plataforma: regravar as referências e,
   se persistir, subir a tolerância com o motivo registrado aqui.
+- Enviado em 3c44877; CI: sucesso, inclusive a regressão visual com as
+  capturas gravadas no WSL. Próximo: tarefa 5 (links e ortografia).
 
 ## 14/12/2026 02h25 — ciclo 5, tarefa 3 (CI/CD)
 
