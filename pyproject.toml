@@ -27,6 +27,7 @@ geografia = [
 ]
 desenvolvimento = [
     "bandit>=1.7",
+    "pip-audit>=2.7",
     "pyogrio>=0.10",
     "shapely>=2.0",
     "pytest>=8",
@@ -50,7 +51,7 @@ markers = [
 source = ["caiualuz"]
 
 [tool.coverage.report]
-fail_under = 80
+fail_under = 90
 show_missing = true
 
 [tool.ruff]
