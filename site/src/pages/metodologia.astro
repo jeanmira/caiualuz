@@ -116,7 +116,7 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
 
   <h2>Distribuidoras e municípios incluídos</h2>
   <p>
-    Entram todas as distribuidoras com concessão no Paraná:
+    Entram cinco distribuidoras que atendem o Paraná:
     {
       metadados.distribuidoras
         .map((distribuidora) => `${distribuidora.nome} (CNPJ ${distribuidora.cnpj})`)
@@ -134,8 +134,13 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     )}.
   </p>
   <p>
-    Distribuidoras de estados vizinhos aparecem com poucas interrupções em alguns municípios de
-    divisa. Elas não foram incluídas porque em nenhum município são a principal.
+    Outras distribuidoras também têm conjuntos ligados a municípios paranaenses nos arquivos da
+    ANEEL, como as registradas com as siglas CELESC, CERAL-DIS e CASTRO-DIS. Elas ficam fora deste
+    recorte; nos municípios em que atuam, a página mostra só os conjuntos das cinco distribuidoras
+    acima. O arquivo de interrupções de 2026 informa o município de cada interrupção, mas alguns
+    códigos não batem com a área atendida: há municípios homônimos de Santa Catarina gravados com
+    o código do Paraná e linhas em municípios de São Paulo e de Minas Gerais. Os códigos são usados
+    como publicados; as linhas de distribuidoras fora do recorte ficam de fora pelo CNPJ.
   </p>
   <p>
     O site não usa mapas de falta de energia em tempo real nem faz coleta contínua de nenhum
@@ -239,8 +244,20 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     </li>
     <li>Registros repetidos nos arquivos são contados uma única vez.</li>
     <li>
-      Alguns registros têm duração de semanas ou meses. Eles são mantidos como estão nos arquivos e
-      entram na faixa de mais de 24 horas; é por causa deles que o site usa a mediana, e não a média.
+      Alguns registros têm duração de semanas ou meses, e no arquivo de 2026 há fins registrados
+      anos depois do início. Eles são mantidos como estão nos arquivos e entram na faixa de mais de
+      24 horas; é por causa deles que o site usa a mediana, e não a média.
+    </li>
+    <li>
+      Os arquivos não trazem todos os meses de todas as distribuidoras: o de 2025 não tem junho da
+      Copel, e o de 2022 não tem agosto da COCEL. Os totais desses anos não incluem esses meses e
+      não são completados com estimativa; o site avisa ao lado de cada total. O DEC e o FEC vêm de
+      outro arquivo, que tem esses meses.
+    </li>
+    <li>
+      A partir de 2026 o arquivo mudou de formato e registra um mesmo evento uma vez por município
+      atingido. Por isso 2026 aparece separado nas séries e fica fora das comparações entre anos e
+      da análise de clima.
     </li>
   </ul>
 
@@ -273,7 +290,10 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
       {limiares.minimo_de_horas_medidas_por_dia} horas, e nenhum registro alcança os limiares
       acima. Esses dias ficam fora das duas categorias: não contam como tempo bom.
     </li>
-    <li>Os demais dias são de <strong>tempo bom</strong>.</li>
+    <li>
+      Os demais dias são de <strong>tempo bom</strong>, no sentido de sem clima severo registrado:
+      entram dias com chuva ou vento abaixo dos limiares.
+    </li>
     <li>
       Só as interrupções não programadas entram nessa comparação, cada uma no dia em que começou.
     </li>
@@ -285,6 +305,12 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     de um total de
     {formatarInteiro(emUso.dias_sem_dado + emUso.dias_de_clima_severo + emUso.dias_de_tempo_bom)}.
     "Dia de conjunto" é um dia do calendário em um conjunto elétrico.
+  </p>
+  <p>
+    Como a maior parte dos dias com medição é de tempo bom, é esperado que a maior parte das
+    interrupções comece nesses dias, mesmo que um dia de clima severo tenha bem mais interrupções.
+    Por isso o site mostra também as interrupções por dia em cada grupo, que levam em conta
+    quantos dias há em cada um.
   </p>
 
   <h3>Análise de sensibilidade</h3>
@@ -366,6 +392,19 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     <li>
       Os indicadores são médias por conjunto. A situação de uma rua ou de um bairro pode ser bem
       diferente da média.
+    </li>
+    <li>
+      A análise de sensibilidade varia só os limiares de chuva e de rajada. Ela não varia o mínimo
+      de horas medidas, a distância máxima das estações nem a exigência de chuva e rajada medidas.
+    </li>
+    <li>
+      O indicador "interrupções por mil unidades consumidoras" dá o mesmo peso a uma interrupção que
+      atinge uma unidade e a outra que atinge milhares, e soma o conjunto inteiro, inclusive a parte
+      em municípios vizinhos. Para a experiência média do consumidor, a referência é o FEC.
+    </li>
+    <li>
+      A página de cada município usa os conjuntos de hoje. Conjuntos criados depois de 2020 faltam
+      nos anos anteriores, e a página avisa quando isso acontece.
     </li>
   </ul>
 </Pagina>

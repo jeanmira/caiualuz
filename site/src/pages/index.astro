@@ -111,7 +111,9 @@ import { AVISO_DO_ANO_PARCIAL, ehAnoDoFormatoNovo } from "../dados/anos_parciais
   <p class="sobretitulo-da-secao">O estado em números</p>
   <h2 id="titulo-dos-numeros-do-estado">Quem distribui a energia no Paraná</h2>
   <p>
-    O site reúne os conjuntos elétricos de todas as distribuidoras com concessão no estado:
+    O site reúne os conjuntos elétricos destas distribuidoras; outras com conjuntos no estado ficam
+    fora do recorte, como explica a{" "}
+    <a href={montarEndereco("/metodologia/")}>metodologia</a>:
   </p>
   <ul>
     {
@@ -155,7 +157,7 @@ import { AVISO_DO_ANO_PARCIAL, ehAnoDoFormatoNovo } from "../dados/anos_parciais
   <h2>Conjuntos com DEC acima do limite, por ano</h2>
   <p>
     Número de conjuntos elétricos que atendem o Paraná em que o DEC apurado no ano ficou acima do
-    limite daquele ano, somando todas as distribuidoras. Em {ranking.ano_de_referencia}, o último
+    limite daquele ano, somando as distribuidoras do recorte. Em {ranking.ano_de_referencia}, o último
     ano completo, eram {ranking.conjuntos.filter((conjunto) => conjunto.razao_de_dec > 1).length} dos{" "}
     {ranking.conjuntos.length} conjuntos.
   </p>
