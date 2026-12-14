@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 import amostras
-from cadealuz.limpeza.interrupcoes import (
+from caiualuz.limpeza.interrupcoes import (
     EsquemaDesconhecido,
     descompactar_interrupcoes,
     identificar_esquema,

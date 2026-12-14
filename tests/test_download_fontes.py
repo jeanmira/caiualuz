@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 import responses
 
-from cadealuz.download import aneel, ibge, inmet
-from cadealuz.download.cliente_http import ErroDeDownload, criar_sessao
+from caiualuz.download import aneel, ibge, inmet
+from caiualuz.download.cliente_http import ErroDeDownload, criar_sessao
 
 pytestmark = pytest.mark.unit
 

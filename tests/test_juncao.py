@@ -5,14 +5,14 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from cadealuz.configuracao import LimiaresDeClima
-from cadealuz.juncao.classificacao_do_dia import (
+from caiualuz.configuracao import LimiaresDeClima
+from caiualuz.juncao.classificacao_do_dia import (
     CLIMA_SEVERO,
     SEM_DADO_METEOROLOGICO,
     TEMPO_BOM,
     classificar_dias,
 )
-from cadealuz.juncao.interrupcoes_com_clima import juntar_interrupcoes_com_tipo_de_dia
+from caiualuz.juncao.interrupcoes_com_clima import juntar_interrupcoes_com_tipo_de_dia
 
 pytestmark = pytest.mark.unit
 

@@ -4,7 +4,7 @@ from datetime import date
 
 import pandas as pd
 
-from cadealuz.configuracao import LimiaresDeClima
+from caiualuz.configuracao import LimiaresDeClima
 
 CLIMA_SEVERO = "clima_severo"
 TEMPO_BOM = "tempo_bom"

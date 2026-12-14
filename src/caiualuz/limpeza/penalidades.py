@@ -4,7 +4,7 @@ from collections.abc import Collection, Mapping
 
 import pandas as pd
 
-from cadealuz.limpeza.numeros import converter_texto_com_virgula_decimal
+from caiualuz.limpeza.numeros import converter_texto_com_virgula_decimal
 
 TEXTO_PARA_CAMPO_VAZIO = "Não informado"
 COLUNA_DO_AGENTE_FISCALIZADOR = "SigAgenteFiscalizador"

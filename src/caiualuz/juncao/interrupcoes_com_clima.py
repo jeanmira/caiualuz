@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from cadealuz.juncao.classificacao_do_dia import SEM_DADO_METEOROLOGICO
+from caiualuz.juncao.classificacao_do_dia import SEM_DADO_METEOROLOGICO
 
 
 def juntar_interrupcoes_com_tipo_de_dia(

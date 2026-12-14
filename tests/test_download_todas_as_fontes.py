@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 import responses
 
-from cadealuz.configuracao import Configuracao, carregar_configuracao
-from cadealuz.download import aneel, ibge, inmet
-from cadealuz.download.cliente_http import ErroDeDownload, criar_sessao
-from cadealuz.download.todas_as_fontes import baixar_todas_as_fontes
+from caiualuz.configuracao import Configuracao, carregar_configuracao
+from caiualuz.download import aneel, ibge, inmet
+from caiualuz.download.cliente_http import ErroDeDownload, criar_sessao
+from caiualuz.download.todas_as_fontes import baixar_todas_as_fontes
 
 pytestmark = pytest.mark.unit
 

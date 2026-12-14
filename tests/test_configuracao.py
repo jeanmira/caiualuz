@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from cadealuz.configuracao import carregar_configuracao
+from caiualuz.configuracao import carregar_configuracao
 
 pytestmark = pytest.mark.unit
 

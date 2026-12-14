@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 import amostras
-from cadealuz.limpeza.clima import (
+from caiualuz.limpeza.clima import (
     ler_medicoes_horarias_do_inmet,
     resumir_clima_por_dia,
 )

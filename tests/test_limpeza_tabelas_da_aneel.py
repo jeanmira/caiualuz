@@ -7,18 +7,18 @@ import pandas as pd
 import pytest
 
 import amostras
-from cadealuz.limpeza.arquivos_da_aneel import (
+from caiualuz.limpeza.arquivos_da_aneel import (
     ler_csv_da_aneel,
     ler_parquet_das_distribuidoras,
 )
-from cadealuz.limpeza.indicadores import padronizar_indicadores
-from cadealuz.limpeza.limites import padronizar_limites
-from cadealuz.limpeza.municipios import (
+from caiualuz.limpeza.indicadores import padronizar_indicadores
+from caiualuz.limpeza.limites import padronizar_limites
+from caiualuz.limpeza.municipios import (
     ler_populacao_dos_municipios,
     padronizar_ligacao_entre_conjuntos_e_municipios,
 )
-from cadealuz.limpeza.numeros import converter_texto_com_virgula_decimal
-from cadealuz.limpeza.penalidades import padronizar_autos_de_infracao
+from caiualuz.limpeza.numeros import converter_texto_com_virgula_decimal
+from caiualuz.limpeza.penalidades import padronizar_autos_de_infracao
 
 pytestmark = pytest.mark.unit
 

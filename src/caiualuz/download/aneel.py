@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 
 import requests
 
-from cadealuz.download.cliente_http import baixar_arquivo, buscar_json
+from caiualuz.download.cliente_http import baixar_arquivo, buscar_json
 
 registro = logging.getLogger(__name__)
 

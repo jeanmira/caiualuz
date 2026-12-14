@@ -6,7 +6,7 @@ from pathlib import Path
 
 import requests
 
-from cadealuz.download.cliente_http import buscar_json
+from caiualuz.download.cliente_http import buscar_json
 
 # Agregado 4709 = população residente do Censo 2022; variável 93 = pessoas.
 ENDERECO_DA_POPULACAO_DO_CENSO_2022 = (

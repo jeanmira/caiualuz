@@ -7,20 +7,20 @@ from pathlib import Path
 
 import pandas as pd
 
-from cadealuz.configuracao import Configuracao
-from cadealuz.limpeza.arquivos_da_aneel import ler_csv_da_aneel, ler_data_de_geracao_do_parquet
-from cadealuz.limpeza.clima import ler_medicoes_horarias_do_inmet, resumir_clima_por_dia
-from cadealuz.limpeza.estacoes import EstacaoMeteorologica, ler_identificacao_da_estacao
-from cadealuz.limpeza.indicadores import ler_indicadores_das_distribuidoras
-from cadealuz.limpeza.interrupcoes import ler_interrupcoes_das_distribuidoras
-from cadealuz.limpeza.limites import padronizar_limites
-from cadealuz.limpeza.municipios import (
+from caiualuz.configuracao import Configuracao
+from caiualuz.limpeza.arquivos_da_aneel import ler_csv_da_aneel, ler_data_de_geracao_do_parquet
+from caiualuz.limpeza.clima import ler_medicoes_horarias_do_inmet, resumir_clima_por_dia
+from caiualuz.limpeza.estacoes import EstacaoMeteorologica, ler_identificacao_da_estacao
+from caiualuz.limpeza.indicadores import ler_indicadores_das_distribuidoras
+from caiualuz.limpeza.interrupcoes import ler_interrupcoes_das_distribuidoras
+from caiualuz.limpeza.limites import padronizar_limites
+from caiualuz.limpeza.municipios import (
     ler_nomes_dos_municipios,
     ler_populacao_dos_municipios,
     padronizar_ligacao_entre_conjuntos_e_municipios,
 )
-from cadealuz.limpeza.penalidades import padronizar_autos_de_infracao
-from cadealuz.metricas.indicadores_anuais import calcular_indicadores_anuais
+from caiualuz.limpeza.penalidades import padronizar_autos_de_infracao
+from caiualuz.metricas.indicadores_anuais import calcular_indicadores_anuais
 
 registro = logging.getLogger(__name__)
 
@@ -161,7 +161,7 @@ def ler_clima_de_todas_as_estacoes(pasta_das_estacoes: Path) -> dict[str, ClimaD
     if not arquivos_por_estacao:
         raise FileNotFoundError(
             f"Nenhum arquivo de estação em {pasta_das_estacoes}. "
-            "Execute antes o download: python -m cadealuz baixar"
+            "Execute antes o download: python -m caiualuz baixar"
         )
     return {
         codigo: _ler_clima_de_uma_estacao(arquivos)
@@ -206,7 +206,7 @@ def _listar_arquivos(pasta: Path, padrao_dos_arquivos: str) -> list[Path]:
     if not arquivos:
         raise FileNotFoundError(
             f"Nenhum arquivo {padrao_dos_arquivos!r} em {pasta}. "
-            "Execute antes o download: python -m cadealuz baixar"
+            "Execute antes o download: python -m caiualuz baixar"
         )
     return arquivos
 

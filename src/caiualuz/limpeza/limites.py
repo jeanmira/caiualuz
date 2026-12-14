@@ -4,7 +4,7 @@ from collections.abc import Collection
 
 import pandas as pd
 
-from cadealuz.limpeza.numeros import converter_texto_com_virgula_decimal
+from caiualuz.limpeza.numeros import converter_texto_com_virgula_decimal
 
 COLUNAS_QUE_IDENTIFICAM_UM_LIMITE = ["codigo_do_conjunto", "indicador", "ano"]
 

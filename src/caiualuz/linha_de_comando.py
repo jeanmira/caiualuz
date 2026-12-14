@@ -2,10 +2,10 @@
 
 Uso::
 
-    python -m cadealuz baixar      # baixa os arquivos públicos para data/raw
-    python -m cadealuz processar   # calcula e grava data/processed
-    python -m cadealuz tudo        # as duas etapas em sequência
-    python -m cadealuz conjuntos   # baixa a base geográfica e extrai o contorno dos conjuntos
+    python -m caiualuz baixar      # baixa os arquivos públicos para data/raw
+    python -m caiualuz processar   # calcula e grava data/processed
+    python -m caiualuz tudo        # as duas etapas em sequência
+    python -m caiualuz conjuntos   # baixa a base geográfica e extrai o contorno dos conjuntos
 """
 
 import argparse
@@ -15,11 +15,11 @@ from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
-from cadealuz.configuracao import Configuracao, carregar_configuracao
-from cadealuz.download import aneel
-from cadealuz.download.cliente_http import ErroDeDownload, criar_sessao
-from cadealuz.download.todas_as_fontes import baixar_todas_as_fontes
-from cadealuz.pipeline import processar
+from caiualuz.configuracao import Configuracao, carregar_configuracao
+from caiualuz.download import aneel
+from caiualuz.download.cliente_http import ErroDeDownload, criar_sessao
+from caiualuz.download.todas_as_fontes import baixar_todas_as_fontes
+from caiualuz.pipeline import processar
 
 registro = logging.getLogger(__name__)
 
@@ -62,7 +62,7 @@ def _executar_comando(opcoes: argparse.Namespace) -> None:
 
 def _interpretar_argumentos(argumentos: Sequence[str] | None) -> argparse.Namespace:
     interpretador = argparse.ArgumentParser(
-        prog="cadealuz", description="Baixa e processa dados públicos de interrupção de energia."
+        prog="caiualuz", description="Baixa e processa dados públicos de interrupção de energia."
     )
     interpretador.add_argument("comando", choices=COMANDOS)
     interpretador.add_argument(
@@ -94,7 +94,7 @@ def _atualizar_malha_dos_conjuntos(
     uma vez por ano.
     """
     # Importado aqui porque só este comando precisa das bibliotecas geográficas.
-    from cadealuz.geografia.conjuntos import extrair_malha_dos_conjuntos
+    from caiualuz.geografia.conjuntos import extrair_malha_dos_conjuntos
 
     with criar_sessao() as sessao:
         arquivos_compactados = [

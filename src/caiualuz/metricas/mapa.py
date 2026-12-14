@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from cadealuz.metricas.clima import calcular_percentual_em_tempo_bom
+from caiualuz.metricas.clima import calcular_percentual_em_tempo_bom
 
 UNIDADES_CONSUMIDORAS_DE_REFERENCIA = 1000
 

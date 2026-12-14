@@ -1,8 +1,8 @@
 """Execução do pipeline: dos arquivos brutos aos arquivos JSON que o site lê.
 
 Este módulo só organiza a ordem das etapas e o formato dos arquivos de saída.
-A leitura fica em ``cadealuz.leitura``, as regras de limpeza em
-``cadealuz.limpeza`` e os cálculos em ``cadealuz.metricas``.
+A leitura fica em ``caiualuz.leitura``, as regras de limpeza em
+``caiualuz.limpeza`` e os cálculos em ``caiualuz.metricas``.
 """
 
 import logging
@@ -14,19 +14,19 @@ from typing import Any
 
 import pandas as pd
 
-from cadealuz.clima_dos_municipios import ClimaDosMunicipios
-from cadealuz.configuracao import Configuracao
-from cadealuz.exportacao import converter_tabela_em_registros, gravar_json
-from cadealuz.geografia.municipios import ler_centros_dos_municipios
-from cadealuz.juncao.classificacao_do_dia import (
+from caiualuz.clima_dos_municipios import ClimaDosMunicipios
+from caiualuz.configuracao import Configuracao
+from caiualuz.exportacao import converter_tabela_em_registros, gravar_json
+from caiualuz.geografia.municipios import ler_centros_dos_municipios
+from caiualuz.juncao.classificacao_do_dia import (
     COLUNA_DA_ESTACAO,
     SEM_DADO_METEOROLOGICO,
 )
-from cadealuz.juncao.conjuntos_principais import (
+from caiualuz.juncao.conjuntos_principais import (
     calcular_parcela_de_cada_conjunto,
     escolher_municipio_sede_de_cada_conjunto,
 )
-from cadealuz.leitura import (
+from caiualuz.leitura import (
     ClimaDeUmaEstacao,
     InterrupcoesDasDistribuidoras,
     TabelasDasDistribuidoras,
@@ -34,22 +34,22 @@ from cadealuz.leitura import (
     ler_interrupcoes_de_todos_os_anos,
     ler_tabelas_das_distribuidoras,
 )
-from cadealuz.limpeza.interrupcoes import descompactar_interrupcoes
-from cadealuz.metricas.clima import listar_dias_com_mais_interrupcoes, resumir_por_tipo_de_dia
-from cadealuz.metricas.compensacoes import somar_compensacoes_por_ano
-from cadealuz.metricas.interrupcoes import (
+from caiualuz.limpeza.interrupcoes import descompactar_interrupcoes
+from caiualuz.metricas.clima import listar_dias_com_mais_interrupcoes, resumir_por_tipo_de_dia
+from caiualuz.metricas.compensacoes import somar_compensacoes_por_ano
+from caiualuz.metricas.interrupcoes import (
     contar_interrupcoes_por_causa,
     distribuir_por_faixa_de_duracao,
     resumir_interrupcoes_por_ano,
 )
-from cadealuz.metricas.mapa import calcular_indicadores_do_mapa
-from cadealuz.metricas.ranking import (
+from caiualuz.metricas.mapa import calcular_indicadores_do_mapa
+from caiualuz.metricas.ranking import (
     contar_conjuntos_acima_do_limite_por_ano,
     montar_ranking,
     ultimo_ano_completo,
 )
-from cadealuz.metricas.sensibilidade import LocalidadeAnalisada, analisar_sensibilidade
-from cadealuz.municipios_atendidos import MunicipioAtendido, descobrir_municipios_atendidos
+from caiualuz.metricas.sensibilidade import LocalidadeAnalisada, analisar_sensibilidade
+from caiualuz.municipios_atendidos import MunicipioAtendido, descobrir_municipios_atendidos
 
 registro = logging.getLogger(__name__)
 

@@ -2,13 +2,13 @@
 
 import pandas as pd
 
-from cadealuz.juncao.classificacao_do_dia import (
+from caiualuz.juncao.classificacao_do_dia import (
     CLIMA_SEVERO,
     COLUNA_DA_ESTACAO,
     TEMPO_BOM,
     TIPOS_DE_DIA,
 )
-from cadealuz.juncao.interrupcoes_com_clima import juntar_interrupcoes_com_tipo_de_dia
+from caiualuz.juncao.interrupcoes_com_clima import juntar_interrupcoes_com_tipo_de_dia
 
 
 def resumir_por_tipo_de_dia(

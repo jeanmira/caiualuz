@@ -6,16 +6,16 @@ from pathlib import Path
 
 import pytest
 
-from cadealuz.configuracao import EscolhaDeEstacoes
-from cadealuz.download import inmet
-from cadealuz.geografia.municipios import (
+from caiualuz.configuracao import EscolhaDeEstacoes
+from caiualuz.download import inmet
+from caiualuz.geografia.municipios import (
     Coordenadas,
     calcular_distancia_em_quilometros,
     escolher_estacoes_proximas,
     ler_centros_dos_municipios,
 )
-from cadealuz.limpeza.estacoes import EstacaoMeteorologica, ler_identificacao_da_estacao
-from cadealuz.limpeza.textos import montar_endereco_da_pagina
+from caiualuz.limpeza.estacoes import EstacaoMeteorologica, ler_identificacao_da_estacao
+from caiualuz.limpeza.textos import montar_endereco_da_pagina
 
 pytestmark = pytest.mark.unit
 

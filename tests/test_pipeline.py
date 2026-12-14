@@ -8,11 +8,11 @@ import pandas as pd
 import pytest
 
 import amostras
-from cadealuz.configuracao import Configuracao, carregar_configuracao
-from cadealuz.exportacao import converter_tabela_em_registros, gravar_json
-from cadealuz.leitura import ler_tabelas_das_distribuidoras
-from cadealuz.linha_de_comando import executar
-from cadealuz.pipeline import processar
+from caiualuz.configuracao import Configuracao, carregar_configuracao
+from caiualuz.exportacao import converter_tabela_em_registros, gravar_json
+from caiualuz.leitura import ler_tabelas_das_distribuidoras
+from caiualuz.linha_de_comando import executar
+from caiualuz.pipeline import processar
 
 DATA_DA_EXECUCAO = date(2026, 12, 13)
 

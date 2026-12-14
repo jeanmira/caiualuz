@@ -6,11 +6,11 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from cadealuz.configuracao import Configuracao
-from cadealuz.geografia.municipios import Coordenadas, EstacaoProxima, escolher_estacoes_proximas
-from cadealuz.juncao.conjuntos_principais import escolher_conjuntos_principais
-from cadealuz.limpeza.estacoes import EstacaoMeteorologica
-from cadealuz.limpeza.textos import montar_endereco_da_pagina
+from caiualuz.configuracao import Configuracao
+from caiualuz.geografia.municipios import Coordenadas, EstacaoProxima, escolher_estacoes_proximas
+from caiualuz.juncao.conjuntos_principais import escolher_conjuntos_principais
+from caiualuz.limpeza.estacoes import EstacaoMeteorologica
+from caiualuz.limpeza.textos import montar_endereco_da_pagina
 
 registro = logging.getLogger(__name__)
 
