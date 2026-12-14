@@ -66,7 +66,7 @@ const tempoBom = buscarResumo("tempo_bom");
 const semDado = buscarResumo("sem_dado_meteorologico");
 const parcelaEmTempoBom = calcularParcelaEmTempoBom(clima.resumo);
 const estacoesUsadas = estacoes.filter((estacao) => estacao.dias_usados > 0);
-import { escreverAnoDasInterrupcoes } from "../dados/anos_parciais";
+import { AVISO_DO_PERIODO_DO_CLIMA, escreverAnoDasInterrupcoes } from "../dados/anos_parciais";
 import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom";
 ---
 
@@ -75,6 +75,7 @@ import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom";
   <p>
     As interrupções não programadas de {formatarData(clima.periodo.inicio)} a{" "}
     {formatarData(clima.periodo.fim)} foram separadas pelo tempo registrado no dia em que começaram.
+    {AVISO_DO_PERIODO_DO_CLIMA}
     É dia de <strong>clima severo</strong> quando a estação meteorológica registrou rajada de vento
     de {formatarNumero(limiares.rajada_em_quilometros_por_hora, 0)} km/h ou mais, ou chuva de{" "}
     {formatarNumero(limiares.chuva_em_milimetros_por_dia, 0)} mm ou mais. A comparação é descritiva:

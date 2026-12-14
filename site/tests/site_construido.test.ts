@@ -277,3 +277,13 @@ test("os meses que faltam nos arquivos aparecem ao lado dos totais da página in
   assert.match(paginaInicial, /não trazem interrupções[^<]*junho de 2025/);
   assert.match(paginaDeToledo, /não trazem interrupções da Copel Distribuição em junho de 2025/);
 });
+
+test("as páginas de clima dizem que 2026 fica fora da comparação", () => {
+  const paginaDoClima = readFileSync(path.join(PASTA_DO_SITE, "clima", "index.html"), "utf-8");
+  const paginaDeToledo = readFileSync(path.join(PASTA_DO_SITE, "municipio", "toledo", "index.html"), "utf-8");
+
+  for (const pagina of [paginaInicial, paginaDoClima, paginaDeToledo]) {
+    assert.match(pagina, /As interrupções de 2026 em diante ficam fora desta comparação/);
+    assert.match(pagina, /31\/12\/2025/);
+  }
+});
