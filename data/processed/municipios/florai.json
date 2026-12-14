@@ -82,7 +82,7 @@
     "tipo_de_dia": "tempo_bom"
    }
   ],
-  "dias_sem_dado_so_com_a_estacao_mais_proxima": 427,
+  "dias_sem_dado_so_com_a_estacao_mais_proxima": 426,
   "periodo": {
    "fim": "2025-12-31",
    "inicio": "2020-01-01"
@@ -299,23 +299,23 @@
    },
    {
     "ano": 2026,
-    "dias": 7,
-    "interrupcoes": 494,
-    "interrupcoes_por_dia": 70.5714,
-    "mediana_de_restabelecimento_em_minutos": 218.0417,
+    "dias": 14,
+    "interrupcoes": 1272,
+    "interrupcoes_por_dia": 90.8571,
+    "mediana_de_restabelecimento_em_minutos": 306.0583,
     "tipo_de_dia": "clima_severo",
-    "unidades_consumidoras_atingidas": 90855,
-    "unidades_consumidoras_atingidas_por_dia": 12979.2857
+    "unidades_consumidoras_atingidas": 181118,
+    "unidades_consumidoras_atingidas_por_dia": 12937.0
    },
    {
     "ano": 2026,
-    "dias": 266,
-    "interrupcoes": 8427,
-    "interrupcoes_por_dia": 31.6805,
-    "mediana_de_restabelecimento_em_minutos": 178.0,
+    "dias": 259,
+    "interrupcoes": 7649,
+    "interrupcoes_por_dia": 29.5328,
+    "mediana_de_restabelecimento_em_minutos": 171.0,
     "tipo_de_dia": "tempo_bom",
-    "unidades_consumidoras_atingidas": 775061,
-    "unidades_consumidoras_atingidas_por_dia": 2913.7632
+    "unidades_consumidoras_atingidas": 684798,
+    "unidades_consumidoras_atingidas_por_dia": 2644.0077
    },
    {
     "ano": 2026,
@@ -360,16 +360,16 @@
    {
     "chuva_em_milimetros_por_dia": 30.0,
     "dias_de_clima_severo": 90,
-    "dias_de_tempo_bom": 2043,
-    "dias_sem_dado": 59,
+    "dias_de_tempo_bom": 2042,
+    "dias_sem_dado": 60,
     "interrupcoes_em_clima_severo": 5938,
-    "interrupcoes_em_tempo_bom": 36147,
+    "interrupcoes_em_tempo_bom": 36060,
     "interrupcoes_por_dia_em_clima_severo": 65.9778,
-    "interrupcoes_por_dia_em_tempo_bom": 17.6931,
+    "interrupcoes_por_dia_em_tempo_bom": 17.6592,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 85.8905,
+    "percentual_em_tempo_bom": 85.8612,
     "rajada_em_quilometros_por_hora": 70.0,
-    "razao_entre_clima_severo_e_tempo_bom": 3.729
+    "razao_entre_clima_severo_e_tempo_bom": 3.7362
    },
    {
     "chuva_em_milimetros_por_dia": 40.0,
@@ -402,16 +402,16 @@
    {
     "chuva_em_milimetros_por_dia": 40.0,
     "dias_de_clima_severo": 55,
-    "dias_de_tempo_bom": 2078,
-    "dias_sem_dado": 59,
+    "dias_de_tempo_bom": 2077,
+    "dias_sem_dado": 60,
     "interrupcoes_em_clima_severo": 4639,
-    "interrupcoes_em_tempo_bom": 37446,
+    "interrupcoes_em_tempo_bom": 37359,
     "interrupcoes_por_dia_em_clima_severo": 84.3455,
-    "interrupcoes_por_dia_em_tempo_bom": 18.0202,
+    "interrupcoes_por_dia_em_tempo_bom": 17.987,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 88.9771,
+    "percentual_em_tempo_bom": 88.9542,
     "rajada_em_quilometros_por_hora": 70.0,
-    "razao_entre_clima_severo_e_tempo_bom": 4.6806
+    "razao_entre_clima_severo_e_tempo_bom": 4.6892
    },
    {
     "chuva_em_milimetros_por_dia": 50.0,
@@ -444,16 +444,16 @@
    {
     "chuva_em_milimetros_por_dia": 50.0,
     "dias_de_clima_severo": 36,
-    "dias_de_tempo_bom": 2097,
-    "dias_sem_dado": 59,
+    "dias_de_tempo_bom": 2096,
+    "dias_sem_dado": 60,
     "interrupcoes_em_clima_severo": 3391,
-    "interrupcoes_em_tempo_bom": 38694,
+    "interrupcoes_em_tempo_bom": 38607,
     "interrupcoes_por_dia_em_clima_severo": 94.1944,
-    "interrupcoes_por_dia_em_tempo_bom": 18.4521,
+    "interrupcoes_por_dia_em_tempo_bom": 18.4194,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 91.9425,
+    "percentual_em_tempo_bom": 91.9258,
     "rajada_em_quilometros_por_hora": 70.0,
-    "razao_entre_clima_severo_e_tempo_bom": 5.1048
+    "razao_entre_clima_severo_e_tempo_bom": 5.1139
    }
   ]
  },
@@ -765,13 +765,13 @@
  "estacoes_meteorologicas": [
   {
    "codigo_inmet": "A835",
-   "dias_usados": 1782,
+   "dias_usados": 1791,
    "distancia_em_quilometros": 43,
    "nome": "Maringa"
   },
   {
    "codigo_inmet": "A869",
-   "dias_usados": 620,
+   "dias_usados": 611,
    "distancia_em_quilometros": 60,
    "nome": "Cidade Gaucha"
   },
@@ -823,7 +823,7 @@
    "ano": 2026,
    "interrupcoes_por_mil_unidades_consumidoras": 72.4122,
    "mediana_de_restabelecimento_em_minutos": 179.0,
-   "percentual_em_tempo_bom": 94.4625
+   "percentual_em_tempo_bom": 85.7415
   }
  ],
  "interrupcoes": {
