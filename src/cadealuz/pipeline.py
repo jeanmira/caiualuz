@@ -119,7 +119,9 @@ def processar(
     arquivos_gravados = [
         gravar_json(_montar_ranking(dados.tabelas), pasta_processada / "ranking_de_conjuntos.json"),
         gravar_json(
-            _montar_dados_das_distribuidoras(configuracao, dados.tabelas),
+            _montar_dados_das_distribuidoras(
+                configuracao, dados.tabelas, dados.interrupcoes.tabela
+            ),
             pasta_processada / "distribuidoras.json",
         ),
         gravar_json(_montar_clima_do_estado(dados), pasta_processada / "clima_do_estado.json"),
@@ -206,9 +208,13 @@ def _montar_ranking(tabelas: TabelasDasDistribuidoras) -> dict[str, Any]:
 
 
 def _montar_dados_das_distribuidoras(
-    configuracao: Configuracao, tabelas: TabelasDasDistribuidoras
+    configuracao: Configuracao, tabelas: TabelasDasDistribuidoras, interrupcoes: pd.DataFrame
 ) -> dict[str, Any]:
-    """Números somados de todos os conjuntos do estado e a lista das distribuidoras."""
+    """Números somados de todos os conjuntos do estado e a lista das distribuidoras.
+
+    As interrupções são contadas uma vez por conjunto: somar as páginas dos
+    municípios contaria várias vezes o conjunto que atende mais de um.
+    """
     siglas_dos_conjuntos = list(tabelas.sigla_da_distribuidora_por_conjunto.values())
     return {
         "distribuidoras": [
@@ -226,6 +232,11 @@ def _montar_dados_das_distribuidoras(
             somar_compensacoes_por_ano(tabelas.compensacoes)
         ),
         "autos_de_infracao": converter_tabela_em_registros(tabelas.autos_de_infracao),
+        "interrupcoes_por_ano": converter_tabela_em_registros(
+            resumir_interrupcoes_por_ano(interrupcoes)[
+                ["ano", "quantidade", "quantidade_nao_programada"]
+            ]
+        ),
     }
 
 
