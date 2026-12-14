@@ -20,7 +20,8 @@
 - 0c: aviso dos conjuntos que começam depois de 2020 em 66 páginas, sem
   estimativa. Nenhum número mudou. Decisão: dado do próprio JSON (primeiro ano
   dos indicadores de cada conjunto), sem mudar o pipeline.
-- Próximo: 0d (exigir as duas medições para tempo bom).
+- 0c revisada (nada alto; ajustes baixos aplicados) e enviada em 503a83d; CI: sucesso.
+- Próximo: 0d (exigir as duas medições para tempo bom; hora conta como medida só com chuva e rajada).
 
 ## 14/12/2026 00h40 — tarefa 0b (clima sem 2026)
 
