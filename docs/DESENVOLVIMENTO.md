@@ -29,7 +29,9 @@ npm test           # regras do mapa
 npm run build      # gera site/dist
 npm run verificar  # confere o site construído
 npx playwright install chromium   # só na primeira vez
-npm run test:site  # mapa, história e temas no site construído e no navegador
+npm run test:site  # mapa, história e temas no site construído e no navegador (Chromium)
+npm run test:firefox  # os testes de navegador em Firefox (npx playwright install firefox)
+npm run test:janela   # os mesmos testes em Chromium com a janela visível
 npm run cores      # relatório de contraste e daltonismo (docs/acessibilidade-das-cores.md)
 ```
 
@@ -37,13 +39,18 @@ npm run cores      # relatório de contraste e daltonismo (docs/acessibilidade-d
 
 O GIF do README e os vídeos de `docs/capturas` saem de um roteiro automatizado
 (`site/scripts/gravar-demonstracao/`), que serve a pasta `dist` sozinho e grava
-em tela de computador (1440 x 900) e de celular (390 x 844). Precisa do ffmpeg
+em tela de computador (1440 x 900) e de celular (390 x 844), com um cursor
+desenhado que segue o mouse e círculos nos toques do celular. Precisa do ffmpeg
 com libx264; se ele não estiver no sistema, informe o caminho em `FFMPEG`:
 
 ```bash
 cd site
 npm run build && FFMPEG=/caminho/do/ffmpeg npm run demonstracao
 ```
+
+Para regravar só uma parte, passe os nomes depois de `--`:
+`npm run demonstracao -- gif celular` (as partes são `completa`, `gif` e
+`celular`).
 
 Uma forma de obter um ffmpeg com libx264 sem instalar nada no sistema:
 `python3 -m venv /tmp/ffmpeg && /tmp/ffmpeg/bin/pip install imageio-ffmpeg`,

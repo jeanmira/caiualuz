@@ -4,7 +4,7 @@
 
 **As quedas de energia do Paraná em dados públicos.**
 
-<a href="https://github.com/jeanmira/caiualuz"><img src="docs/capturas/demo-readme.gif" width="960" alt="Demonstração do site: o nome Caiu a Luz acende letra por letra sobre fundo escuro; um contador sobe até 3.458.029 interrupções; o mapa do Paraná mostra os 35 conjuntos elétricos acima do limite de DEC, aproxima até Toledo com os números dos seus conjuntos e pinta os municípios ano a ano; no mapa livre, a busca por Toledo abre o painel do município; por fim, a página de Toledo com os gráficos se desenhando."></a>
+<a href="docs/capturas/demo-completa.mp4"><img src="docs/capturas/demo-readme.gif" width="960" alt="Demonstração do site: o mapa do Paraná, colorido pelo número de interrupções por mil unidades consumidoras, acompanha a rolagem; os 35 conjuntos elétricos acima do limite de DEC aparecem hachurados e a linha do tempo pinta o estado ano a ano. A pessoa digita Toledo na busca, o mapa aproxima até a cidade e mostra o DEC e o FEC dos conjuntos comparados aos limites. No explorador, o cursor passa sobre municípios de várias regiões, abre o painel de Maringá e troca o indicador."></a>
 
 [![Integração contínua](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml/badge.svg)](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml)
 [![Licença do código: PolyForm Noncommercial](https://img.shields.io/badge/c%C3%B3digo-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE.md)
@@ -14,7 +14,9 @@
 [![D3](https://img.shields.io/badge/D3-mapas%20e%20gr%C3%A1ficos-F9A03C?logo=d3dotjs&logoColor=white)](https://d3js.org/)
 [![GSAP](https://img.shields.io/badge/GSAP-coreografia-0AE448)](https://gsap.com/)
 
-O site roda localmente ([como rodar](#como-rodar)). Vídeos: [computador, 1920 x 1080](docs/capturas/demo-linkedin.mp4) · [celular](docs/capturas/demo-celular.mp4).
+**[Ver demonstração completa (1 min 30 s)](docs/capturas/demo-completa.mp4)** · [versão de celular (38 s)](docs/capturas/demo-celular.mp4)
+
+O site roda localmente ([como rodar](#como-rodar)).
 
 </div>
 
@@ -22,7 +24,7 @@ O site roda localmente ([como rodar](#como-rodar)). Vídeos: [computador, 1920 x
 
 ## Em 30 segundos
 
-Um site que mostra, para cada um dos 399 municípios do Paraná, quantas vezes e por quanto tempo falta energia, com dados oficiais da ANEEL, do INMET e do IBGE. A página inicial conta a história em rolagem, de todo o estado até Toledo; depois, o mapa fica livre para explorar. Tudo é gerado a partir de arquivos públicos, sem servidor, e funciona sem JavaScript.
+Um site que mostra, para cada um dos 399 municípios do Paraná, quantas vezes e por quanto tempo falta energia, com dados oficiais da ANEEL, do INMET e do IBGE. A página inicial conta o Paraná em três passos que acompanham a rolagem; a pessoa escolhe o próprio município (na busca, num clique no mapa ou pelo endereço, como `?municipio=toledo`) e a rolagem passa a contar a história dele. Depois, o mapa fica livre para explorar. Tudo é gerado a partir de arquivos públicos, sem servidor, e funciona sem JavaScript.
 
 ## O problema
 
@@ -60,7 +62,7 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 - **Astro sem JavaScript por padrão** ([ADR 0001](docs/adr/0001-site-estatico-sem-javascript-por-padrao.md)). O público abre no celular, no 4G. As páginas de leitura não carregam JavaScript; a inicial carrega 77 kB comprimidos.
 - **D3 para os dados, na construção** ([ADR 0002](docs/adr/0002-d3-desenha-na-construcao.md)). O mapa chega pronto no HTML, cada município é um link. Nada de Leaflet, Mapbox ou chave de API.
 - **Dados abertos sem servidor** ([ADR 0003](docs/adr/0003-dados-abertos-sem-servidor.md)). Os JSON ficam no git: o histórico mostra quando cada número mudou.
-- **GSAP só para a coreografia** ([ADR 0004](docs/adr/0004-gsap-so-para-coreografia.md)). Cada passo da história é uma função que leva o mapa a um estado completo, nos dois sentidos da rolagem. O mapa fica preso com `position: sticky`, sem sequestrar a rolagem. Com movimento reduzido, nada se move.
+- **GSAP só para a coreografia, presa à rolagem** ([ADR 0004](docs/adr/0004-gsap-so-para-coreografia.md)). As cenas acompanham a posição da rolagem nos dois sentidos (ScrollTrigger com scrub), com snap suave só perto do centro de cada passo. O mapa nunca perde a cor: as cenas mudam o destaque, o zoom e a cor de cada ano, interpolada sem passar pelo cinza. O mapa fica preso com `position: sticky`, sem sequestrar a rolagem. Com movimento reduzido, cada passo aparece direto no estado final, e uma nota explica por que nada se move, com um botão que liga as animações só naquela visita.
 - **Escala Inferno e dois temas** ([ADR 0005](docs/adr/0005-cores-e-temas.md)). Perceptualmente uniforme e legível com daltonismo, do escuro à luz. Página inicial escura para impacto; páginas de leitura claras por padrão, com tema escuro opcional.
 - **Tipografia auto-hospedada** ([ADR 0006](docs/adr/0006-tipografia-auto-hospedada.md)). Fraunces e Public Sans servidas pelo próprio site: nenhum IP vai para terceiros.
 
@@ -79,10 +81,11 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 | Item | Resultado |
 |---|---|
 | Testes do pipeline (pytest) | 209, cobertura de 97% |
-| Testes do site | 40 de regras (node --test) e 37 do site construído e no navegador (Playwright) |
-| Lighthouse, página inicial, celular simulado | desempenho 96, acessibilidade 100, boas práticas 100, SEO 100 |
+| Testes do site | 44 de regras (node --test) e 46 do site construído e no navegador (Playwright), contra o build de produção |
+| Navegadores | Chromium (sem interface e com janela visível) e Firefox, com e sem movimento reduzido |
+| Lighthouse, página inicial, celular simulado | desempenho 96, acessibilidade 100, boas práticas 100, SEO 100 (mediana de três rodadas) |
 | Lighthouse, página inicial, computador | 100 em tudo |
-| JavaScript da página inicial (comprimido) | 77 kB, com orçamento de 90 kB verificado por teste |
+| JavaScript da página inicial (comprimido) | 83 kB, com orçamento de 90 kB verificado por teste |
 | Páginas de leitura | sem JavaScript, além de 1 kB do botão de tema |
 | Contraste e daltonismo | [relatório](docs/acessibilidade-das-cores.md) gerado por código |
 
@@ -178,8 +181,9 @@ npm run preview    # abre em http://localhost:4321
 ```
 
 Para refazer os dados, rodar os testes do pipeline e regravar a demonstração,
-veja o [guia de desenvolvimento](docs/DESENVOLVIMENTO.md). A demonstração é
-regravada com um único comando, a partir de `site/`:
+veja o [guia de desenvolvimento](docs/DESENVOLVIMENTO.md). As três gravações
+(`demo-completa.mp4`, `demo-readme.gif` e `demo-celular.mp4`) saem do build de
+produção com um único comando, a partir de `site/`:
 
 ```bash
 npm run build && FFMPEG=/caminho/do/ffmpeg npm run demonstracao
