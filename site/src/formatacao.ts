@@ -61,3 +61,8 @@ export function formatarDuracao(minutos: number | null): string {
 export function converterMinutosEmHoras(minutos: number | null): number {
   return (minutos ?? 0) / MINUTOS_POR_HORA;
 }
+
+/** Junta itens de uma lista em português: "a", "a e b", "a, b e c". */
+export function juntarComE(partes: readonly string[]): string {
+  return partes.length <= 1 ? partes.join("") : `${partes.slice(0, -1).join(", ")} e ${partes.at(-1)}`;
+}

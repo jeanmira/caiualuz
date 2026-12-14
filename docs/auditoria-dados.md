@@ -15,7 +15,7 @@ Período dos dados: 01/01/2020 a 30/09/2026.
 | Crítica | Causa da interrupção lida com um separador só: 81% de 2020 e 7% de 2025 viravam "Não classificada" | Corrigido e reprocessado |
 | Alta | Percentual em tempo bom com dois denominadores (página do município × história e mapa) | Corrigido: uma função só |
 | Alta | 2026 entra nas análises de clima que juntam anos, apesar do formato novo | Corrigido: o clima cobre 2020 a 2025 |
-| Alta | Conjuntos criados em 2022 deixam 59 municípios com 2020–2021 vazios ou truncados, sem aviso | Pendente (fila, tarefa 0c) |
+| Alta | Conjuntos criados em 2022 deixam 59 municípios com 2020–2021 vazios ou truncados, sem aviso | Declarado: 66 páginas avisam quais conjuntos começam depois de 2020 |
 | Média | Dia sem nenhuma medição de rajada (ou de chuva) pode ser classificado como tempo bom | Pendente (fila, tarefa 0d) |
 | Média | Códigos IBGE errados no arquivo de 2026 (homônimos de SC, municípios de SP e MG) e pares conjunto–município fora da ligação da ANEEL | Pendente: texto da metodologia (tarefa 0e) |
 | Média | "Todas as distribuidoras com concessão" deixa de fora CELESC, CERAL e CASTRO-DIS, com conjuntos no Paraná | Pendente: texto (tarefa 0e) |
@@ -186,7 +186,23 @@ divisão por causa.
 **Testes.** `tests/test_limpeza_interrupcoes.py`, um caso para cada grafia
 encontrada nos arquivos.
 
-## 7. Metodologia
+## 7. Conjuntos criados depois de 2020
+
+**Como.** Para cada página, comparação das interrupções de 2020 e 2021 com as
+de 2023 e do primeiro ano com indicadores de cada conjunto.
+
+**Resultado.** 62 municípios têm 2020 ou 2021 com menos da metade das
+interrupções de 2023. Em 61 deles, ao menos um conjunto da página só aparece
+nos dados a partir de 2021, 2022 ou 2023 (a Copel criou ou redividiu conjuntos
+em 2022). O caso restante (Ventania) não tem conjunto novo e fica como
+publicado.
+
+**Correção.** A página do município lista os conjuntos que começam depois de
+2020 e diz que os anos anteriores não os incluem (66 páginas). A série não é
+completada com estimativa. Testes: `site/tests/conjuntos_novos.test.ts` e
+`site/tests/site_construido.test.ts`.
+
+## 8. Metodologia
 
 Pontos levantados na leitura como revisor de artigo, a tratar nos textos:
 - "Interrupções por mil unidades consumidoras" dá o mesmo peso a um evento que

@@ -6,6 +6,7 @@
  * total do ano não inclui esse mês, e o site diz isso ao lado do número em vez
  * de esconder a lacuna ou completá-la com estimativa.
  */
+import { juntarComE } from "../formatacao.ts";
 export interface MesSemInterrupcoes {
   sigla_da_distribuidora: string;
   ano: number;
@@ -25,10 +26,6 @@ const NOMES_DOS_MESES = [
 /** Nome sem o complemento entre parênteses: "Cocel (Companhia ...)" vira "Cocel". */
 function encurtarNome(nome: string): string {
   return nome.replace(/\s*\(.*\)\s*$/, "");
-}
-
-function juntarComE(partes: string[]): string {
-  return partes.length <= 1 ? partes.join("") : `${partes.slice(0, -1).join(", ")} e ${partes.at(-1)}`;
 }
 
 /**

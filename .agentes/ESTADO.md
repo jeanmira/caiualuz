@@ -12,6 +12,16 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
+## 14/12/2026 00h45 — ciclo 2 (agendado), tarefas 0b (envio) e 0c
+
+- 0b revisada (nada alto; aplicados: aviso na metodologia, função pura com
+  teste, helper do recorte, teste da constante igual no pipeline e no site) e
+  enviada em ed12d7c.
+- 0c: aviso dos conjuntos que começam depois de 2020 em 66 páginas, sem
+  estimativa. Nenhum número mudou. Decisão: dado do próprio JSON (primeiro ano
+  dos indicadores de cada conjunto), sem mudar o pipeline.
+- Próximo: 0d (exigir as duas medições para tempo bom).
+
 ## 14/12/2026 00h40 — tarefa 0b (clima sem 2026)
 
 **Números que mudaram (em destaque)**: as análises de clima que juntam anos

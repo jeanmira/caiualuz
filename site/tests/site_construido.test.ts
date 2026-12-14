@@ -287,3 +287,11 @@ test("as páginas de clima dizem que 2026 fica fora da comparação", () => {
     assert.match(pagina, /31\/12\/2025/);
   }
 });
+
+test("a página de um município com conjunto criado depois de 2020 avisa a quebra da série", () => {
+  const paginaDeGuarapuava = readFileSync(path.join(PASTA_DO_SITE, "municipio", "guarapuava", "index.html"), "utf-8");
+  const paginaDeToledo = readFileSync(path.join(PASTA_DO_SITE, "municipio", "toledo", "index.html"), "utf-8");
+
+  assert.match(paginaDeGuarapuava, /Os conjuntos Guarapuava \(desde 2022\)[^<]*não os incluem/);
+  assert.doesNotMatch(paginaDeToledo, /só aparecem? nos dados da ANEEL a partir/);
+});
