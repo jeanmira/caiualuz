@@ -138,7 +138,7 @@ const descricao =
 <Pagina titulo={titulo} descricao={descricao} comMovimento>
   <h1>Falta de energia em {nomeComEstado}</h1>
   <p class="resumo">
-    Frequência e duração das interrupções de energia elétrica nos conjuntos elétricos que atendem
+    Frequência e duração das interrupções de energia elétrica nos conjuntos elétricos que atendem{" "}
     {municipio.nome}, comparadas com os limites definidos pela ANEEL.
   </p>
   <p>
@@ -149,8 +149,8 @@ const descricao =
         </>
       )
     }
-    A ANEEL publica os indicadores por conjunto elétrico, e não por município. Esta página usa
-    {conjuntos.length === 1 ? "o conjunto que concentra" : `os ${conjuntos.length} conjuntos que concentram`}
+    A ANEEL publica os indicadores por conjunto elétrico, e não por município. Esta página usa{" "}
+    {conjuntos.length === 1 ? "o conjunto que concentra" : `os ${conjuntos.length} conjuntos que concentram`}{" "}
     a maior parte das interrupções registradas em {municipio.nome}. Esses conjuntos também atendem
     parte de municípios vizinhos, listados abaixo.
   </p>

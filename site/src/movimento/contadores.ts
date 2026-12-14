@@ -22,7 +22,7 @@ export function ligarContadores(elementos: Iterable<HTMLElement>): () => void {
     elemento.textContent = escreverValorDoContador(partes, 0);
     ScrollTrigger.create({
       trigger: elemento,
-      start: "top 85%",
+      start: "top 95%",
       once: true,
       onEnter: () =>
         gsap.to(contagem, {
