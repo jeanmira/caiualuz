@@ -12,7 +12,8 @@ from caiualuz.download import aneel, ibge, inmet
 from caiualuz.download.cliente_http import ErroDeDownload, criar_sessao
 from caiualuz.download.todas_as_fontes import baixar_todas_as_fontes
 
-pytestmark = pytest.mark.unit
+# Os testes usam o domínio fictício exemplo.test, aceito só aqui.
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("aceitar_o_dominio_de_teste")]
 
 
 @pytest.fixture

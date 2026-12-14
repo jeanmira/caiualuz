@@ -13,7 +13,7 @@ def caminho_da_configuracao_do_projeto() -> Path:
     return PASTA_DO_REPOSITORIO / "config" / "projeto.toml"
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def aceitar_o_dominio_de_teste(monkeypatch: pytest.MonkeyPatch) -> None:
     """Os testes de download usam exemplo.test, que não é uma fonte real; aqui ele é aceito."""
     from caiualuz.download import cliente_http

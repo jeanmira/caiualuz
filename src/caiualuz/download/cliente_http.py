@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import requests
 
@@ -73,10 +73,32 @@ class _FalhaPassageira(Exception):
 
 
 def criar_sessao() -> requests.Session:
-    """Cria a sessão HTTP usada em todos os downloads, já identificada."""
+    """Cria a sessão HTTP usada em todos os downloads, já identificada.
+
+    Cada resposta de redirecionamento passa por ``_conferir_proximo_salto``
+    antes de o requests seguir para o endereço novo.
+    """
     sessao = requests.Session()
     sessao.headers["User-Agent"] = IDENTIFICACAO_DO_CLIENTE
+    sessao.hooks["response"].append(_conferir_proximo_salto)
     return sessao
+
+
+def _conferir_proximo_salto(resposta: requests.Response, *_args: Any, **_kwargs: Any) -> None:
+    """Recusa um redirecionamento para fora das fontes antes de ele ser seguido.
+
+    Conferir só o endereço final deixaria o requests pedir a um domínio
+    qualquer no meio do caminho, e uma cadeia que volta a uma fonte passaria.
+    """
+    if not resposta.is_redirect:
+        return
+    proximo = urljoin(resposta.url, resposta.headers.get("Location", ""))
+    try:
+        _exigir_endereco_seguro(proximo)
+        exigir_dominio_permitido(proximo)
+    except ErroDeDownload:
+        resposta.close()
+        raise
 
 
 def baixar_arquivo(
