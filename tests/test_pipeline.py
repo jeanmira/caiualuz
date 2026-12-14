@@ -132,7 +132,20 @@ def test_pagina_do_municipio_separa_clima_severo_de_tempo_bom(pasta_processada: 
     resumo_por_tipo = {linha["tipo_de_dia"]: linha for linha in toledo["clima"]["resumo"]}
     assert resumo_por_tipo["clima_severo"]["dias"] == 1
     assert resumo_por_tipo["clima_severo"]["interrupcoes"] == 1
-    assert toledo["clima"]["periodo"] == {"inicio": "2020-01-01", "fim": "2026-03-12"}
+    assert toledo["clima"]["periodo"] == {"inicio": "2020-01-01", "fim": "2025-12-31"}
+
+
+def test_analises_de_clima_que_juntam_anos_param_antes_do_formato_novo(
+    pasta_processada: Path,
+) -> None:
+    """O arquivo de 2026 conta um evento por município atingido: não se soma aos anteriores."""
+    toledo = ler_json_estrito(pasta_processada / "municipios" / "toledo.json")
+    estado = ler_json_estrito(pasta_processada / "clima_do_estado.json")
+
+    assert toledo["clima"]["periodo"]["fim"] == "2025-12-31"
+    assert estado["periodo"]["fim"] == "2025-12-31"
+    assert all(dia["data"] < "2026" for dia in toledo["clima"]["dias_com_mais_interrupcoes"])
+    assert 2026 in {linha["ano"] for linha in toledo["clima"]["resumo_por_ano"]}
 
 
 @pytest.mark.integration
