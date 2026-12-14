@@ -9,9 +9,10 @@ Status: [ ] a fazer · [~] em andamento · [x] feita · [!] bloqueada (com motiv
    coerência (DEC e FEC recalculados das interrupções × oficiais, diferenças acima de 5% explicadas; 399 municípios, 5 distribuidoras, 167 conjuntos, 35 acima do limite, Toledo 6,79 h e 7,00 h; ligação município, conjunto e IBGE; teste que compara cada número do site e do README com os dados);
    metodologia (suposições, vieses, causa × correlação, normalização; textos neutros, limitações declaradas).
    Entrega: docs/auditoria-dados.md, testes novos, correções com dados reprocessados e site atualizado. Número que mudar vai em destaque no ESTADO.md (antigo, novo, motivo); nunca ajustar para manter o resultado anterior.
-1. [~] Bugs vistos pelo autor, com teste para cada:
+1. [x] Bugs vistos pelo autor, com teste para cada:
    (a) faltam espaços antes de links ("Oranking", "nametodologia"); procurar todos os casos no site;
    (b) ao passar o mouse no mapa da história aparece a descrição longa para leitor de tela (o `<title>` do SVG vira dica do navegador e sai da tela); manter a descrição acessível (aria-label, desc ou texto só para leitor de tela) sem aparecer como dica.
+   Feita em 13/12/2026: verificador de palavra grudada em link (falhava nas 405 páginas), espaços corrigidos, <desc> no lugar de <title>, revisão independente aplicada.
 2. [x] Página inicial: mapa sempre colorido (máximo de 55% de escurecimento, com teste), cenas presas à rolagem com scrub nos dois sentidos e snap, Toledo fora da página inicial com a busca "Escolha seu município" e o clique no mapa, ?municipio= no endereço, botão "Ver o Paraná inteiro" e aviso de movimento reduzido com "Ativar animações nesta página". Feita em 13/12/2026 (commits 1358a82 a c257ba1).
 3. [ ] CI/CD: pull requests, push em main e execução agendada toda madrugada; pytest com cobertura mínima de 90%, ruff, bandit, pip-audit, npm audit, verificação de tipos do TypeScript, testes do site, build e verificador; cache de dependências, ações fixadas por hash, Dependabot (pip, npm, actions), selos no README; conferir com gh run list (ou a API do GitHub) e consertar se falhar.
 4. [ ] Testes de regressão: Playwright contra o build de produção (início, mapa, busca, painel, página de município, ranking, metodologia) e capturas de referência com tolerância, no celular e no computador.
