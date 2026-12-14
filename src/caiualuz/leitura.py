@@ -175,10 +175,16 @@ def _ler_clima_de_uma_estacao(arquivos_da_estacao: list[Path]) -> ClimaDeUmaEsta
         ignore_index=True,
     )
     clima_diario = resumir_clima_por_dia(medicoes)
+    # Fica todo dia com alguma medição, mesmo sem nenhuma hora completa (chuva e
+    # rajada): um registro severo de um sensor só ainda classifica o dia.
+    tem_alguma_medicao = (
+        clima_diario["chuva_em_milimetros"].notna()
+        | clima_diario["rajada_maxima_em_quilometros_por_hora"].notna()
+    )
     return ClimaDeUmaEstacao(
         # O arquivo mais recente tem a posição atual da estação.
         estacao=ler_identificacao_da_estacao(arquivos_da_estacao[-1]),
-        clima_diario=clima_diario[clima_diario["horas_medidas"] > 0].reset_index(drop=True),
+        clima_diario=clima_diario[tem_alguma_medicao].reset_index(drop=True),
     )
 
 
