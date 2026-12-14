@@ -77,18 +77,25 @@ def test_chuva_e_somada_e_rajada_e_a_maxima_do_dia_em_quilometros_por_hora() -> 
     assert clima_diario["rajada_maxima_em_quilometros_por_hora"] == pytest.approx(72.0)
 
 
-def test_conta_somente_as_horas_que_tem_alguma_medicao() -> None:
+def test_hora_so_conta_como_medida_com_chuva_e_rajada_medidas() -> None:
+    """Sem anemômetro (ou sem pluviômetro) o dia não pode ser declarado de tempo bom.
+
+    Uma hora com só uma das duas medições não conta: um dia de vento forte sem
+    rajada registrada viraria "tempo bom" (a estação A825 não mediu vento em
+    mais de mil dias).
+    """
     medicoes = medicoes_horarias(
         [
             ("2024-03-10 12:00", 1.0, 5.0),
             ("2024-03-10 13:00", None, None),
             ("2024-03-10 14:00", None, 4.0),
+            ("2024-03-10 15:00", 0.0, None),
         ]
     )
 
     clima_diario = resumir_clima_por_dia(medicoes).iloc[0]
 
-    assert clima_diario["horas_medidas"] == 2
+    assert clima_diario["horas_medidas"] == 1
 
 
 def test_dia_sem_nenhuma_medicao_de_chuva_fica_com_chuva_ausente_e_nao_zero() -> None:
