@@ -18,6 +18,7 @@ import ClimaDoEstadoNaInicial from "../components/historia/ClimaDoEstadoNaInicia
 import EscolhaDoMunicipio from "../components/historia/EscolhaDoMunicipio.astro";
 import MapaDaHistoria from "../components/historia/MapaDaHistoria.astro";
 import NumeroDoEstado from "../components/historia/NumeroDoEstado.astro";
+import { montarAvisoDosMesesSemDados } from "../dados/meses_sem_dados";
 import TabelaDeDados from "../components/TabelaDeDados.astro";
 import {
   carregarDadosDasDistribuidoras,
@@ -89,6 +90,7 @@ import { AVISO_DO_ANO_PARCIAL, ehAnoDoFormatoNovo } from "../dados/anos_parciais
     anosDoFormatoNovo={anosDoFormatoNovo}
     ultimoDia={mapa.ultimo_dia_com_interrupcoes}
     quantidadeDeConjuntos={quantidadeDeConjuntosDoEstado}
+    avisoDosMesesSemDados={montarAvisoDosMesesSemDados(totais.meses_sem_interrupcoes_no_arquivo, totais.distribuidoras)}
   />
   <MapaDaHistoria />
 

@@ -254,6 +254,14 @@ figure svg {
   max-width: 36rem;
   height: auto;
 }
+/* Nota curta ao pé de um gráfico, como o aviso dos meses que faltam no arquivo. */
+.nota-do-grafico {
+  max-width: 44rem;
+  margin: 0.5rem 0 1rem;
+  color: var(--texto-secundario);
+  font-size: 0.95rem;
+}
+
 figcaption {
   font-size: 0.95rem;
 }
