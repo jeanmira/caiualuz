@@ -253,7 +253,9 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     <li>
       Para cada município, as estações são ordenadas pela distância em linha reta até o centro do
       município. Em cada dia vale a primeira estação da ordem com ao menos
-      {limiares.minimo_de_horas_medidas_por_dia} horas medidas. Entram no máximo
+      {limiares.minimo_de_horas_medidas_por_dia} horas medidas; uma hora só conta quando a estação
+      registrou chuva e rajada, porque sem um dos sensores um dia de chuva ou de vento forte passaria
+      por tempo bom. Entram no máximo
       {escolhaDeEstacoes.quantidade_maxima_por_municipio} estações, a até
       {formatarNumero(escolhaDeEstacoes.distancia_maxima_em_quilometros, 0)} km. A página de cada
       município lista as estações usadas, a distância e em quantos dias cada uma foi usada. Se a

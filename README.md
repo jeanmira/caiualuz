@@ -68,7 +68,7 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 
 ## Desafios e como foram resolvidos
 
-- **Dias sem medição do INMET.** A estação mais próxima de Toledo ficou 213 dias sem medir. Esses dias saem da comparação e, neles, vale a próxima estação com medição (até 3, a até 100 km). Em Toledo, os dias sem dado caíram para 30 ([ADR 0007](docs/adr/0007-clima-com-estacoes-de-reserva.md)).
+- **Dias sem medição do INMET.** A estação mais próxima de Toledo ficou 281 dias sem medir chuva e rajada. Esses dias saem da comparação e, neles, vale a próxima estação com as duas medições (até 3, a até 100 km). Em Toledo a reserva quase não ajuda, porque a segunda estação raramente mede rajada: os dias sem dado passam de 281 para 280 ([ADR 0007](docs/adr/0007-clima-com-estacoes-de-reserva.md)).
 - **O limiar de "clima severo" é uma escolha.** A comparação foi refeita com nove combinações de chuva e rajada; a conclusão se mantém em todas.
 - **Município não é conjunto.** Cada página de município usa os conjuntos com mais interrupções registradas nele (os arquivos informam o município desde 2026) até somarem 80%.
 - **Cinco distribuidoras, dois formatos de arquivo, conjuntos de divisa.** Cada conjunto é identificado pelo CNPJ da distribuidora; conjuntos de divisa entram pelo município paranaense.
@@ -132,7 +132,8 @@ A análise é **descritiva**: mostra o que os dados oficiais registram. O site n
   de restabelecimento é a mediana da duração das não programadas.
 - **Clima.** Estações automáticas do INMET, com as horas convertidas de UTC para
   o horário de Brasília. Em cada dia vale a estação mais próxima do município
-  que tenha medido ao menos 18 horas (até 3 estações, a até 100 km). Dia de
+  que tenha medido chuva e rajada em ao menos 18 horas (até 3 estações, a até
+  100 km). Dia de
   clima severo: rajada de 60 km/h ou mais, ou chuva de 50 mm ou mais. Dia em que
   nenhuma estação mediu fica "sem dado meteorológico", fora das duas categorias.
   Os limiares são escolhas do projeto e ficam em `config/projeto.toml`; a

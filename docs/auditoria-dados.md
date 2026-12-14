@@ -16,7 +16,7 @@ Período dos dados: 01/01/2020 a 30/09/2026.
 | Alta | Percentual em tempo bom com dois denominadores (página do município × história e mapa) | Corrigido: uma função só |
 | Alta | 2026 entra nas análises de clima que juntam anos, apesar do formato novo | Corrigido: o clima cobre 2020 a 2025 |
 | Alta | Conjuntos criados em 2022 deixam 59 municípios com 2020–2021 vazios ou truncados, sem aviso | Declarado: 66 páginas avisam quais conjuntos começam depois de 2020 |
-| Média | Dia sem nenhuma medição de rajada (ou de chuva) pode ser classificado como tempo bom | Pendente (fila, tarefa 0d) |
+| Média | Dia sem nenhuma medição de rajada (ou de chuva) pode ser classificado como tempo bom | Corrigido: a hora só conta com as duas medições |
 | Média | Códigos IBGE errados no arquivo de 2026 (homônimos de SC, municípios de SP e MG) e pares conjunto–município fora da ligação da ANEEL | Pendente: texto da metodologia (tarefa 0e) |
 | Média | "Todas as distribuidoras com concessão" deixa de fora CELESC, CERAL e CASTRO-DIS, com conjuntos no Paraná | Pendente: texto (tarefa 0e) |
 | Baixa | 218 interrupções de 2026 com mais de 30 dias, uma terminando em 2031 | Pendente: só afeta faixas de duração (tarefa 0e) |
@@ -118,9 +118,15 @@ dia do zero e comparou com o pipeline em Toledo (estações A820 e A825).
 - Só com a estação mais próxima a conclusão se mantém: razão de 3,59 contra
   3,53, e 81% contra 82% das interrupções em tempo bom (conferência feita com o
   período até 30/09/2026, antes do recorte do item 3).
-- **Problema.** Nos dias em que a A825 substitui a A820, 180 de 183 são "tempo
-  bom" sem nenhuma medição de rajada. Um dia sem anemômetro só poderia ser
-  severo pela chuva. A regra deveria exigir as duas medições (tarefa 0d).
+- **Problema corrigido.** Nos dias em que a A825 substituía a A820, 180 de 183
+  eram "tempo bom" sem nenhuma medição de rajada: um dia sem anemômetro só
+  poderia ser severo pela chuva. Agora uma hora só conta como medida se a
+  estação registrou chuva e rajada. Em Toledo (2020–2025), os dias sem dado
+  foram de 30 para 280 (a A825 quase nunca serve de reserva), a razão entre
+  clima severo e tempo bom de 3,61 para 3,72 e o percentual em tempo bom de
+  82,1% para 80,5%. No estado, a razão foi de 3,41 para 3,45 e a faixa da
+  sensibilidade não mudou. Municípios com mais de 500 dias sem dado: de 48
+  para 80. Teste: `tests/test_limpeza_clima.py`.
 - **Problema corrigido.** A página do município dividia as interrupções em tempo
   bom pelo total, inclusive as de dias sem dado, enquanto a história e o mapa
   usavam só os dias com medição. Toledo aparecia com 81,2% num lugar e 82,2% no
