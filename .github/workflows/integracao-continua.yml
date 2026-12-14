@@ -69,18 +69,21 @@ jobs:
 
       - name: Testes, construção e verificação
         working-directory: site
+        # Cada comando que falhar vira uma anotação com o nome dele: as anotações
+        # são públicas, e o log completo só abre com login.
         run: |
-          npm ci
-          npm audit --audit-level=high
-          npm run tipos
-          npm run estrutura
-          npm test
-          npm run build
-          npm run verificar
-          npm run links
-          npm run ortografia
-          npx playwright install --with-deps chromium
-          npm run test:site
+          rodar() { "$@" || { echo "::error title=Comando que falhou::$*"; exit 1; }; }
+          rodar npm ci
+          rodar npm audit --audit-level=high
+          rodar npm run tipos
+          rodar npm run estrutura
+          rodar npm test
+          rodar npm run build
+          rodar npm run verificar
+          rodar npm run links
+          rodar npm run ortografia
+          rodar npx playwright install --with-deps chromium
+          rodar npm run test:site
 
       # Links externos só na execução da madrugada: os sites do governo são lentos
       # e às vezes ficam fora do ar, o que não deve travar um push. O resultado
