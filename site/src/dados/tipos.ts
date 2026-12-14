@@ -187,6 +187,8 @@ export interface DadosDasDistribuidoras {
   }[];
   compensacoes_por_ano: CompensacoesDeUmAno[];
   autos_de_infracao: AutoDeInfracao[];
+  /** Interrupções de 3 minutos ou mais nos conjuntos que atendem o estado, cada conjunto uma vez. */
+  interrupcoes_por_ano: { ano: number; quantidade: number; quantidade_nao_programada: number }[];
 }
 
 export interface ConjuntoDoMapa {

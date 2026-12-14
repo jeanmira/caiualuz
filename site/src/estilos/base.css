@@ -1,0 +1,329 @@
+/*
+ * Estilos comuns a todas as páginas.
+ *
+ * Duas aparências:
+ * - "leitura" (metodologia, municípios, ranking, textos legais): fundo claro e
+ *   texto escuro por padrão, porque texto corrido é lido melhor em polaridade
+ *   positiva; o tema escuro é opcional e segue o sistema ou o botão.
+ * - "noite" (página inicial): sempre escura, telas curtas e de impacto.
+ *
+ * As cores usam light-dark(): cada variável é declarada uma vez só, com o
+ * valor claro e o escuro, e o color-scheme decide qual vale.
+ */
+
+:root {
+  color-scheme: light dark;
+  --superficie: light-dark(#f7f3ea, #15121b);
+  --superficie-secundaria: light-dark(#ece6d8, #211d29);
+  --texto-principal: light-dark(#1c1a17, #f1ebdf);
+  --texto-secundario: light-dark(#575148, #bdb4a6);
+  --linha-discreta: light-dark(#d6cebe, #3b3545);
+  --destaque: light-dark(#6a176e, #f8cd37);
+  --serie-neutra: light-dark(#8a8378, #8f8798);
+  --trilho-do-medidor: light-dark(#e2dacb, #2b2633);
+  --fonte-de-titulo: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --fonte-de-texto: "Public Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --largura-de-leitura: 41rem;
+  --largura-larga: 72rem;
+}
+:root[data-tema="claro"] {
+  color-scheme: light;
+}
+:root[data-tema="escuro"],
+:root[data-aparencia="noite"] {
+  color-scheme: dark;
+}
+/* A noite é mais funda que o tema escuro de leitura: o mapa acende sobre ela.
+   A página inicial usa a largura toda; cada seção limita o próprio texto. */
+:root[data-aparencia="noite"] main {
+  max-width: var(--largura-larga);
+}
+:root[data-aparencia="noite"] {
+  --superficie: var(--cor-da-noite);
+  --superficie-secundaria: #120f18;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--superficie);
+  color: var(--texto-principal);
+  font-family: var(--fonte-de-texto);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  font-feature-settings: "kern";
+  text-rendering: optimizeLegibility;
+}
+@media (min-width: 48rem) {
+  body {
+    font-size: 1.125rem;
+  }
+}
+
+/* Cabeçalho */
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  max-width: var(--largura-larga);
+  margin: 0 auto;
+  padding: 1rem 1.25rem 0.75rem;
+}
+.nome-do-site {
+  font-family: var(--fonte-de-titulo);
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--texto-principal);
+  text-decoration: none;
+}
+.nome-do-site::before {
+  /* Pequena "lâmpada" acesa ao lado do nome: o acento do site. */
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: var(--cor-da-luz);
+  box-shadow: 0 0 0.6em var(--cor-da-luz);
+  vertical-align: 0.1em;
+}
+.cabecalho nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+.cabecalho nav a {
+  color: var(--texto-secundario);
+  text-decoration: none;
+}
+.cabecalho nav a:hover,
+.cabecalho nav [aria-current="page"] {
+  color: var(--texto-principal);
+  text-decoration: underline;
+  text-decoration-color: var(--destaque);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+.trocar-tema {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--linha-discreta);
+  border-radius: 99rem;
+  background: none;
+  color: var(--texto-principal);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.trocar-tema[aria-pressed="true"] {
+  border-color: var(--destaque);
+}
+
+/* Coluna de leitura */
+main {
+  max-width: var(--largura-de-leitura);
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+.largo {
+  width: min(var(--largura-larga), 100vw - 2.5rem);
+  margin-inline: calc(50% - min(var(--largura-larga), 100vw - 2.5rem) / 2);
+}
+
+/* Tipografia */
+h1,
+h2,
+h3 {
+  font-family: var(--fonte-de-titulo);
+  font-weight: 620;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.3rem, 6.5vw, 4rem);
+  line-height: 1.04;
+  margin: 2.5rem 0 1rem;
+}
+h2 {
+  font-size: clamp(1.55rem, 3.6vw, 2.2rem);
+  line-height: 1.12;
+  margin: 3.5rem 0 0.75rem;
+}
+h3 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  margin: 2rem 0 0.4rem;
+}
+p,
+li {
+  text-wrap: pretty;
+}
+.resumo {
+  font-size: 1.2em;
+  line-height: 1.5;
+  color: var(--texto-secundario);
+}
+a {
+  color: var(--destaque);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+:focus-visible {
+  outline: 3px solid var(--destaque);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.numero-gigante {
+  display: block;
+  font-family: var(--fonte-de-titulo);
+  font-size: clamp(3.4rem, 13vw, 9rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Números em destaque: uma linha fina em cima, sem caixas nem sombras. */
+.indicadores-em-destaque {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1.75rem 1.5rem;
+  margin: 1.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+.indicadores-em-destaque li {
+  padding-top: 0.6rem;
+  border-top: 2px solid var(--texto-principal);
+}
+.indicadores-em-destaque .rotulo {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--texto-secundario);
+}
+.indicadores-em-destaque .valor {
+  display: block;
+  font-family: var(--fonte-de-titulo);
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  font-weight: 650;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.indicadores-em-destaque .complemento {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--texto-secundario);
+}
+
+/* Figuras, fontes e tabelas */
+figure {
+  margin: 1.5rem 0 2.25rem;
+}
+figure svg {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+  height: auto;
+}
+figcaption {
+  font-size: 0.95rem;
+}
+.observacao,
+.fonte {
+  font-size: 0.85rem;
+  color: var(--texto-secundario);
+}
+.fonte {
+  margin: 0.5rem 0 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 0.45rem 0.6rem 0.45rem 0;
+  border-bottom: 1px solid var(--linha-discreta);
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  font-weight: 600;
+  color: var(--texto-secundario);
+}
+.rolagem-horizontal {
+  overflow-x: auto;
+}
+details {
+  margin-top: 0.75rem;
+  font-size: 0.92rem;
+}
+summary {
+  cursor: pointer;
+  color: var(--destaque);
+}
+.lista-de-links {
+  padding-left: 1.1rem;
+}
+
+/* Rodapé */
+.rodape {
+  max-width: var(--largura-larga);
+  margin: 5rem auto 0;
+  padding: 1.5rem 1.25rem 3rem;
+  border-top: 1px solid var(--linha-discreta);
+  color: var(--texto-secundario);
+  font-size: 0.875rem;
+}
+.rodape p {
+  max-width: 48rem;
+}
+.links-do-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Elementos que o movimento revela começam visíveis: sem JavaScript, ou com
+   movimento reduzido, nada fica escondido. O script só esconde o que vai
+   animar, e só quando o movimento é permitido. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

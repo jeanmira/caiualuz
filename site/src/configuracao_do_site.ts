@@ -1,10 +1,10 @@
 /**
  * Textos que identificam o site.
  *
- * O nome é provisório: para renomear o site, altere apenas este arquivo.
+ * Para renomear o site, altere apenas este arquivo.
  */
 
-export const NOME_DO_SITE = "Cadê a luz?";
+export const NOME_DO_SITE = "Caiu a Luz";
 
 export const DESCRICAO_DO_SITE =
   "Mapa da frequência e da duração das interrupções de energia elétrica nos municípios do Paraná, " +
@@ -18,9 +18,10 @@ export const AVISO_DE_INDEPENDENCIA =
 export const PAGINAS_DO_MENU = [
   { titulo: "Início", caminho: "/" },
   { titulo: "Ranking", caminho: "/ranking/" },
-  { titulo: "Clima severo × tempo bom", caminho: "/clima/" },
+  { titulo: "Clima", caminho: "/clima/" },
   { titulo: "Metodologia e fontes", caminho: "/metodologia/" },
   { titulo: "Seus direitos", caminho: "/seus-direitos/" },
+  { titulo: "Sobre", caminho: "/sobre/" },
 ];
 
 /**

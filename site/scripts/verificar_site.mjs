@@ -28,6 +28,7 @@ const PAGINAS_OBRIGATORIAS = [
   "correcoes/",
   "termos/",
   "privacidade/",
+  "sobre/",
 ];
 
 function listarPaginas(pasta) {
@@ -48,7 +49,10 @@ function verificarScripts(conteudo) {
   for (const [marcacao] of conteudo.matchAll(/<script\b[^>]*>/gi)) {
     const endereco = /\bsrc="([^"]*)"/.exec(marcacao)?.[1];
     if (!endereco) problemas.push("contém JavaScript embutido");
-    else if (!endereco.startsWith(`${CAMINHO_BASE}/_astro/`)) {
+    else if (endereco === `${CAMINHO_BASE}/tema.js`) {
+      // O tema precisa rodar antes da primeira pintura, fora do pacote do Astro.
+      if (!existsSync(path.join(PASTA_DO_SITE, "tema.js"))) problemas.push("script ausente: tema.js");
+    } else if (!endereco.startsWith(`${CAMINHO_BASE}/_astro/`)) {
       problemas.push(`script de fora do site: ${endereco}`);
     } else if (!existsSync(path.join(PASTA_DO_SITE, endereco.slice(CAMINHO_BASE.length)))) {
       problemas.push(`script ausente: ${endereco}`);

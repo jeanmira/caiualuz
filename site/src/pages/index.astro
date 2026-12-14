@@ -1,10 +1,28 @@
 ---
-/** Página inicial: o mapa do estado, como ler os números e os totais das distribuidoras. */
+/**
+ * Página inicial, contada em rolagem:
+ * 1. abertura; 2. o número de interrupções do estado; 3. o mapa preso na tela
+ * com quatro passos, de todo o estado até o município da história; 4. clima
+ * severo e tempo bom nesse município; 5. o mapa livre para explorar; 6. os
+ * números do estado (distribuidoras, limites, compensações e autos).
+ *
+ * Tudo está no HTML: sem JavaScript a página é lida de cima a baixo, com o
+ * mapa estático e todos os números. O script de movimento só coreografa.
+ */
 import FonteDosDados from "../components/FonteDosDados.astro";
 import GraficoDeColunas from "../components/GraficoDeColunas.astro";
 import MapaInterativo from "../components/MapaInterativo.astro";
+import AberturaDaHistoria from "../components/historia/AberturaDaHistoria.astro";
+import ClimaDoMunicipioDaHistoria from "../components/historia/ClimaDoMunicipioDaHistoria.astro";
+import MapaDaHistoria from "../components/historia/MapaDaHistoria.astro";
+import NumeroDoEstado from "../components/historia/NumeroDoEstado.astro";
 import TabelaDeDados from "../components/TabelaDeDados.astro";
-import { carregarDadosDasDistribuidoras, carregarMetadados, carregarRanking } from "../dados/carregar";
+import {
+  carregarDadosDasDistribuidoras,
+  carregarMapa,
+  carregarMetadados,
+  carregarRanking,
+} from "../dados/carregar";
 import { FONTES } from "../dados/fontes";
 import { montarEndereco } from "../enderecos";
 import {
@@ -20,6 +38,12 @@ const MESES_DE_UM_ANO = 12;
 const metadados = carregarMetadados();
 const totais = carregarDadosDasDistribuidoras();
 const ranking = carregarRanking();
+const mapa = carregarMapa();
+const totalDeInterrupcoes = totais.interrupcoes_por_ano.reduce((soma, ano) => soma + ano.quantidade, 0);
+const quantidadeDeConjuntosDoEstado = totais.distribuidoras.reduce(
+  (soma, distribuidora) => soma + distribuidora.quantidade_de_conjuntos,
+  0,
+);
 const distribuidorasComConjuntos = totais.distribuidoras.filter(
   (distribuidora) => distribuidora.quantidade_de_conjuntos > 0,
 );
@@ -47,17 +71,30 @@ const colunasDeCompensacoes = totais.compensacoes_por_ano.map((compensacoes) => 
 }));
 ---
 
-<Pagina titulo="Falta de energia no Paraná: mapa por município">
-  <h1>Falta de energia no Paraná, município por município</h1>
-  <p class="resumo">
-    Com que frequência e por quanto tempo falta energia em cada um dos{" "}
-    {metadados.quantidade_de_municipios} municípios do Paraná, segundo os dados públicos oficiais
-    da ANEEL, do INMET e do IBGE. Escolha um indicador e toque em um município.
-  </p>
+<Pagina titulo="Falta de energia no Paraná: mapa por município" aparencia="noite">
+  <AberturaDaHistoria quantidadeDeMunicipios={metadados.quantidade_de_municipios} />
+  <NumeroDoEstado
+    total={totalDeInterrupcoes}
+    primeiroDia={`${metadados.primeiro_ano}-01-01`}
+    ultimoDia={mapa.ultimo_dia_com_interrupcoes}
+    quantidadeDeConjuntos={quantidadeDeConjuntosDoEstado}
+  />
+  <MapaDaHistoria />
+  <ClimaDoMunicipioDaHistoria />
 
-  <MapaInterativo />
+  <section class="explore" aria-labelledby="titulo-do-explore" data-explore>
+    <p class="sobretitulo-da-secao">Explore</p>
+    <h2 id="titulo-do-explore">Agora procure o seu município</h2>
+    <p class="resumo">
+      O mesmo mapa, livre: troque o indicador, mova a linha do tempo, aproxime com dois dedos ou com a
+      roda do mouse e toque em qualquer um dos {metadados.quantidade_de_municipios} municípios.
+    </p>
+    <MapaInterativo />
+  </section>
 
-  <h2>Quem distribui a energia no Paraná</h2>
+  <section class="numeros-do-estado" aria-labelledby="titulo-dos-numeros-do-estado">
+  <p class="sobretitulo-da-secao">O estado em números</p>
+  <h2 id="titulo-dos-numeros-do-estado">Quem distribui a energia no Paraná</h2>
   <p>
     O site reúne os conjuntos elétricos de todas as distribuidoras com concessão no estado:
   </p>
@@ -195,4 +232,35 @@ const colunasDeCompensacoes = totais.compensacoes_por_ano.map((compensacoes) => 
     </table>
   </div>
   <FonteDosDados fontes={[FONTES.autosDeInfracao]} />
+  </section>
 </Pagina>
+
+<script>
+  import "../historia/cliente/principal.ts";
+</script>
+
+<style>
+  .explore {
+    padding: 6rem 0 2rem;
+  }
+  .sobretitulo-da-secao {
+    margin: 0;
+    color: var(--cor-da-luz);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .explore h2,
+  .numeros-do-estado > h2:first-of-type {
+    margin-top: 0.5rem;
+    font-size: clamp(1.9rem, 5vw, 3.2rem);
+  }
+  .numeros-do-estado {
+    max-width: var(--largura-de-leitura);
+    padding-top: 6rem;
+  }
+  .explore > p {
+    max-width: var(--largura-de-leitura);
+  }
+</style>

@@ -1,0 +1,441 @@
+---
+/**
+ * Mapa que fica preso na tela enquanto quatro passos de texto passam por ele.
+ * Cada passo leva o mapa a um estado: o estado inteiro, os conjuntos acima do
+ * limite, o zoom no município da história e a linha do tempo.
+ *
+ * O mapa fica preso com "position: sticky", da própria rolagem do navegador:
+ * funciona sem JavaScript e com movimento reduzido. O script só decide, a cada
+ * passo, o que o mapa mostra. Sem script, o mapa mostra o resumo (conjuntos
+ * acima do limite e o município destacado) e todos os números estão no texto.
+ */
+import FonteDosDados from "../FonteDosDados.astro";
+import { FONTES } from "../../dados/fontes";
+import { montarEndereco } from "../../enderecos";
+import { formatarNumero, formatarPercentual } from "../../formatacao";
+import { montarCoresDasFaixas } from "../../mapa/cores";
+import { QUANTIDADE_DE_FAIXAS } from "../../mapa/dados_do_mapa";
+import { obterHistoriaMontada } from "../../historia/montagem";
+import { lerFaixasDeCadaAno } from "../../historia/linha_do_tempo";
+
+const historia = obterHistoriaMontada();
+const municipio = historia.municipioDaHistoria;
+const posicaoDoUltimoAno = historia.anos.length - 1;
+const posicaoDoAnoDeReferencia = historia.anos.indexOf(historia.anoDeReferencia);
+
+function classeDaFaixaNoAno(faixasDeCadaAno: string, posicaoDoAno: number): string {
+  const faixa = lerFaixasDeCadaAno(faixasDeCadaAno)[posicaoDoAno];
+  return faixa === null ? "sem-dado" : `faixa-${faixa}`;
+}
+
+// O texto do passo diz o que os números mostram, sem adiantar conclusão.
+const todosAbaixoDosLimites = municipio.conjuntos.every(
+  (conjunto) => conjunto.dec <= conjunto.limiteDeDec && conjunto.fec <= conjunto.limiteDeFec,
+);
+const comparacaoComOsLimites = todosAbaixoDosLimites
+  ? `o DEC e o FEC ficaram abaixo dos limites em ${municipio.conjuntos.length === 1 ? "o conjunto" : "todos eles"}`
+  : "o DEC e o FEC de cada um se comparam assim aos limites";
+const cores = montarCoresDasFaixas(QUANTIDADE_DE_FAIXAS);
+const cssDasCores = `.historia{${cores.map((cor, posicao) => `--faixa-${posicao}:${cor}`).join(";")}}`;
+
+const fontes = [FONTES.indicadores, FONTES.interrupcoes, FONTES.baseGeografica, FONTES.malha];
+---
+
+<style set:html={cssDasCores}></style>
+<figure class="historia" aria-labelledby="titulo-da-historia" data-historia>
+  <h2 id="titulo-da-historia" class="visualmente-oculto">
+    Do estado inteiro a {municipio.nome}
+  </h2>
+
+  <div class="palco-da-historia" data-palco-da-historia>
+    <svg
+      class="desenho-da-historia"
+      viewBox={`0 0 ${historia.largura} ${historia.altura}`}
+      role="img"
+      aria-labelledby="descricao-do-mapa-da-historia"
+      data-desenho-da-historia
+      data-estado="resumo"
+      data-largura={historia.largura}
+      data-altura={historia.altura}
+      data-caixa-do-municipio={JSON.stringify(municipio.caixa)}
+    >
+      <title id="descricao-do-mapa-da-historia">
+        Mapa do Paraná com os {historia.quantidadeAcimaDoLimite} conjuntos elétricos que ficaram acima
+        do limite de DEC em {historia.anoDeReferencia} e o município de {municipio.nome} destacado.
+      </title>
+      <defs>
+        <!-- A hachura é o segundo sinal, além da cor, dos conjuntos acima do limite. -->
+        <pattern id="hachura-acima-do-limite" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="6" class="traco-da-hachura"></line>
+        </pattern>
+      </defs>
+      <g data-camera-da-historia>
+        <g class="municipios-da-historia" data-municipios-da-historia>
+          {
+            historia.municipios.map((forma) => (
+              <path
+                d={forma.desenho}
+                class={`municipio-da-historia ${classeDaFaixaNoAno(forma.faixasDeCadaAno, posicaoDoUltimoAno)}`}
+                data-chave={forma.chave}
+                data-faixas={forma.faixasDeCadaAno}
+                data-atraso={forma.atrasoDaOnda}
+              />
+            ))
+          }
+        </g>
+        <g class="conjuntos-acima-do-limite" data-conjuntos-acima-do-limite>
+          {historia.conjuntosAcimaDoLimite.map((forma) => <path d={forma.desenho} data-chave={forma.chave} />)}
+        </g>
+        <path class="contorno-do-municipio-da-historia" d={municipio.desenho} data-contorno-do-municipio />
+      </g>
+    </svg>
+    <p class="ano-em-destaque" aria-hidden="true" data-ano-em-destaque>{historia.anos[posicaoDoUltimoAno]}</p>
+    <ol class="legenda-da-historia" aria-label="Interrupções por mil unidades consumidoras" data-legenda-da-historia>
+      {
+        historia.rotulosDasFaixas.map((rotulo, posicao) => (
+          <li>
+            <span class={`amostra-da-faixa faixa-${posicao}`} aria-hidden="true" />
+            {rotulo}
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+
+  <div class="passos-da-historia">
+    <article class="passo" data-passo="estado">
+      <p class="sobretitulo">O estado</p>
+      <h3>{historia.municipios.length} municípios, uma rede</h3>
+      <p>
+        Cada forma do mapa é um município do Paraná. A ANEEL não mede a falta de energia por
+        município, e sim por <strong>conjunto elétrico</strong>: um pedaço da rede de distribuição que
+        pode cobrir parte de uma cidade ou várias cidades. Em {historia.anoDeReferencia},{" "}
+        {historia.quantidadeDeConjuntos} conjuntos atendiam o estado.
+      </p>
+    </article>
+
+    <article class="passo" data-passo="acima-do-limite">
+      <p class="sobretitulo">O limite</p>
+      <h3>
+        <span class="destaque-numerico">{historia.quantidadeAcimaDoLimite}</span> dos{" "}
+        {historia.quantidadeDeConjuntos} conjuntos acima do limite
+      </h3>
+      <p>
+        Para cada conjunto, a ANEEL define um limite de <strong>DEC</strong>: as horas que, em média,
+        cada consumidor pode ficar sem energia no ano. Em {historia.anoDeReferencia}, o DEC apurado
+        ficou acima do limite em {historia.quantidadeAcimaDoLimite} dos{" "}
+        {historia.quantidadeDeConjuntos} conjuntos, que aparecem hachurados no mapa.
+      </p>
+      <p><a href={montarEndereco("/ranking/")}>Ver os {historia.quantidadeDeConjuntos} conjuntos no ranking</a></p>
+    </article>
+
+    <article class="passo" data-passo="municipio">
+      <p class="sobretitulo">Um exemplo</p>
+      <h3>{municipio.nome}</h3>
+      <p>
+        {municipio.nome} é atendida principalmente por {municipio.conjuntos.length}{" "}
+        {municipio.conjuntos.length === 1 ? "conjunto" : "conjuntos"}. Em {historia.anoDeReferencia},{" "}
+        {comparacaoComOsLimites} (o FEC é quantas vezes, em média, cada consumidor ficou sem energia):
+      </p>
+      <dl class="conjuntos-do-municipio">
+        {
+          municipio.conjuntos.map((conjunto) => (
+            <div class="conjunto-do-municipio">
+              <dt>
+                Conjunto {conjunto.nome}
+                <small>{formatarPercentual(conjunto.parcelaDasInterrupcoes)} das interrupções registradas na cidade</small>
+              </dt>
+              <dd>
+                <span class="medida">
+                  DEC <strong>{formatarNumero(conjunto.dec)} h</strong> para limite de {formatarNumero(conjunto.limiteDeDec)} h
+                </span>
+                <span class="trilho-da-medida" aria-hidden="true">
+                  <span class="preenchimento-da-medida" style={`--fracao:${Math.min(1, conjunto.dec / conjunto.limiteDeDec)}`} />
+                </span>
+                <span class="medida">
+                  FEC <strong>{formatarNumero(conjunto.fec)}</strong> para limite de {formatarNumero(conjunto.limiteDeFec)}
+                </span>
+                <span class="trilho-da-medida" aria-hidden="true">
+                  <span class="preenchimento-da-medida" style={`--fracao:${Math.min(1, conjunto.fec / conjunto.limiteDeFec)}`} />
+                </span>
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </article>
+
+    <article class="passo passo-da-linha-do-tempo" data-passo="linha-do-tempo">
+      <p class="sobretitulo">Ano a ano</p>
+      <h3>Interrupções por mil unidades consumidoras</h3>
+      <p>
+        Nos conjuntos que atendem {municipio.nome}, o número de interrupções para cada mil unidades
+        consumidoras, de {historia.anos[0]} a {historia.anos[posicaoDoUltimoAno]}. O mapa pinta todos os
+        municípios com a mesma conta.
+      </p>
+      <ol class="valores-de-cada-ano" data-valores-de-cada-ano>
+        {
+          municipio.valoresDeCadaAno.map((linha) => (
+            <li data-ano={linha.ano}>
+              <span class="ano">{linha.ano}{linha.incompleto && "*"}</span>
+              <span class="valor">{linha.valor === null ? "sem dado" : formatarNumero(linha.valor, 0)}</span>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="observacao">
+        * Ano incompleto. Em 2026 a ANEEL passou a publicar as interrupções em um arquivo de formato novo,
+        que informa o município de cada ocorrência.
+      </p>
+      <p><a href={municipio.endereco}>Ver a página completa de {municipio.nome}</a></p>
+    </article>
+  </div>
+  <!-- A fonte fica depois dos passos, fora do mapa preso, para não cobrir o desenho no celular. -->
+  <figcaption class="legenda-das-fontes-da-historia">
+    <span class="visualmente-oculto">
+      Mapa que acompanha os passos. Os mesmos números estão escritos em cada passo.
+    </span>
+    <FonteDosDados fontes={fontes} />
+  </figcaption>
+</figure>
+
+<style>
+  .historia {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr;
+    margin: 0;
+  }
+  .legenda-das-fontes-da-historia {
+    grid-row: 2;
+    max-width: var(--largura-de-leitura);
+  }
+  .palco-da-historia,
+  .passos-da-historia {
+    grid-area: 1 / 1;
+  }
+  /* No celular o mapa fica na metade de cima da tela; o texto passa por baixo dele. */
+  .palco-da-historia {
+    position: sticky;
+    top: 0;
+    display: grid;
+    align-content: start;
+    height: 100svh;
+    padding-top: 5svh;
+    overflow: hidden;
+  }
+  /* O zoom acontece dentro do quadro do mapa: o que passa da borda é cortado. */
+  .desenho-da-historia {
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: 72svh;
+    overflow: hidden;
+  }
+  .passos-da-historia {
+    position: relative;
+    z-index: 1;
+    padding-bottom: 30svh;
+    pointer-events: none;
+  }
+  .passo {
+    min-height: 100svh;
+    display: grid;
+    align-content: end;
+    padding: 0 0 6svh;
+  }
+  /* No celular o texto passa por cima do mapa, num fundo semitransparente. */
+  .passo > * {
+    pointer-events: auto;
+  }
+  .passo {
+    --fundo-do-passo: color-mix(in srgb, var(--superficie) 86%, transparent);
+  }
+  .passo > :first-child {
+    padding-top: 1.1rem;
+  }
+  .passo > * {
+    margin: 0;
+    padding: 0.35rem 1.1rem;
+    background: var(--fundo-do-passo);
+  }
+  .passo > :last-child {
+    padding-bottom: 1.1rem;
+  }
+  .sobretitulo {
+    color: var(--cor-da-luz);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .passo h3 {
+    font-size: clamp(1.45rem, 4vw, 2.4rem);
+    line-height: 1.08;
+  }
+  @media (max-width: 59.99rem) {
+    .passo {
+      font-size: 0.95rem;
+    }
+    .ano-em-destaque {
+      top: auto;
+      bottom: 45svh;
+    }
+  }
+  .destaque-numerico {
+    color: var(--cor-da-luz);
+  }
+  @media (min-width: 60rem) {
+    .historia {
+      grid-template-columns: minmax(19rem, 25rem) 1fr;
+      gap: 0 3rem;
+    }
+    .palco-da-historia {
+      grid-area: 1 / 2;
+      align-content: center;
+      padding-top: 0;
+    }
+    .legenda-das-fontes-da-historia {
+      grid-column: 1 / -1;
+    }
+    .passos-da-historia {
+      grid-area: 1 / 1;
+    }
+    .passo {
+      align-content: center;
+      padding: 0;
+    }
+    .passo > * {
+      padding-inline: 0;
+      background: none;
+    }
+  }
+
+  /* Mapa */
+  .municipio-da-historia {
+    stroke: color-mix(in srgb, var(--cor-da-noite) 70%, white);
+    stroke-width: 0.5;
+    vector-effect: non-scaling-stroke;
+    fill: var(--cor, #2a2533);
+  }
+  .conjuntos-acima-do-limite path {
+    fill: url(#hachura-acima-do-limite);
+    stroke: var(--cor-da-luz);
+    stroke-width: 1.1;
+    vector-effect: non-scaling-stroke;
+  }
+  .traco-da-hachura {
+    stroke: var(--cor-da-luz);
+    stroke-width: 1.4;
+  }
+  .contorno-do-municipio-da-historia {
+    fill: none;
+    stroke: var(--cor-da-luz);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  /* Nos estados que não pedem cor, os municípios ficam em um tom apagado. */
+  [data-estado="estado"] .municipio-da-historia,
+  [data-estado="acima-do-limite"] .municipio-da-historia,
+  [data-estado="municipio"] .municipio-da-historia {
+    fill: #2a2533;
+  }
+  .ano-em-destaque {
+    position: absolute;
+    top: 8svh;
+    right: 0;
+    margin: 0;
+    font-family: var(--fonte-de-titulo);
+    font-size: clamp(3.5rem, 12vw, 8rem);
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--cor-da-luz);
+    opacity: 0;
+  }
+  .legenda-da-historia {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.9rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.78rem;
+    color: var(--texto-secundario);
+    opacity: 0;
+  }
+  .amostra-da-faixa {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    margin-right: 0.3rem;
+    vertical-align: -0.1rem;
+    background: var(--cor);
+  }
+  [data-estado="linha-do-tempo"] ~ .ano-em-destaque,
+  [data-estado="linha-do-tempo"] ~ .legenda-da-historia {
+    opacity: 1;
+  }
+
+  /* Números do município */
+  .conjuntos-do-municipio {
+    display: grid;
+    gap: 1.1rem;
+  }
+  .conjunto-do-municipio dt {
+    font-weight: 600;
+  }
+  .conjunto-do-municipio small {
+    display: block;
+    font-weight: 400;
+    color: var(--texto-secundario);
+  }
+  .conjunto-do-municipio dd {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0.35rem 0 0;
+  }
+  .trilho-da-medida {
+    display: block;
+    height: 0.35rem;
+    background: var(--trilho-do-medidor);
+  }
+  .preenchimento-da-medida {
+    display: block;
+    height: 100%;
+    background: var(--cor-da-luz);
+    transform: scaleX(var(--fracao));
+    transform-origin: left;
+  }
+  .valores-de-cada-ano {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
+    gap: 0.5rem;
+    padding-left: 1.1rem;
+    list-style: none;
+  }
+  .valores-de-cada-ano li {
+    display: grid;
+    padding-top: 0.3rem;
+    border-top: 2px solid var(--linha-discreta);
+    font-variant-numeric: tabular-nums;
+  }
+  .valores-de-cada-ano .ano {
+    font-size: 0.8rem;
+    color: var(--texto-secundario);
+  }
+  .valores-de-cada-ano .valor {
+    font-family: var(--fonte-de-titulo);
+    font-size: 1.35rem;
+    font-weight: 650;
+  }
+  .valores-de-cada-ano .ano-atual {
+    border-top-color: var(--cor-da-luz);
+  }
+  @media (min-width: 60rem) {
+    .valores-de-cada-ano {
+      padding-left: 0;
+    }
+  }
+</style>

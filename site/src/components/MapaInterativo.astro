@@ -25,7 +25,8 @@ import type { FormaDesenhada } from "../mapa/malha";
 import { obterMapaMontado } from "../mapa/montagem";
 import FonteDosDados from "./FonteDosDados.astro";
 
-// Os municípios entram no mapa em levas, de oeste para leste.
+// Os municípios entram no mapa em levas, de oeste para leste (a entrada é animada
+// pelo script da página inicial, quando o mapa chega à tela).
 const QUANTIDADE_DE_LEVAS = 12;
 const POSICAO_DO_INDICADOR_INICIAL = 0;
 
@@ -62,11 +63,7 @@ const declararCores = (lista: string[]) =>
   lista.map((cor, posicao) => `--faixa-${posicao}:${cor}`).join(";");
 const cssDasCores =
   `.mapa-interativo{${declararCores(cores)}}` +
-  cores.map((_, posicao) => `.faixa-${posicao}{--cor:var(--faixa-${posicao})}`).join("") +
-  Array.from(
-    { length: QUANTIDADE_DE_LEVAS },
-    (_, posicao) => `.leva:nth-child(${posicao + 1}){animation-delay:${posicao * 25}ms}`,
-  ).join("");
+  cores.map((_, posicao) => `.faixa-${posicao}{--cor:var(--faixa-${posicao})}`).join("");
 
 const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.malha];
 ---
@@ -289,22 +286,10 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
 </script>
 
 <style is:global>
+  /* O mapa fica sempre na página inicial, de fundo escuro. */
   .mapa-interativo {
-    --sem-dado: #d4d4d4;
-    --sombra: rgb(0 0 0 / 0.2);
+    --sem-dado: #3d3846;
     margin: 1.25rem 0 2rem;
-  }
-  @media (prefers-color-scheme: dark) {
-    .mapa-interativo {
-      --sem-dado: #3d3d3d;
-      --sombra: rgb(0 0 0 / 0.6);
-    }
-  }
-  /* Em telas largas o mapa ocupa mais que a coluna de texto. */
-  @media (min-width: 76rem) {
-    .mapa-interativo {
-      margin-inline: -13rem;
-    }
   }
   .mapa-interativo .controles {
     display: grid;
@@ -452,14 +437,6 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
   .mapa-interativo .oculta {
     display: none;
   }
-  .mapa-interativo .leva {
-    animation: entrada-do-mapa 0.24s ease-out both;
-  }
-  @keyframes entrada-do-mapa {
-    from {
-      opacity: 0;
-    }
-  }
   .mapa-interativo .contorno-selecionado,
   .mapa-interativo .contorno-em-destaque {
     fill: none;
@@ -471,12 +448,11 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
   .mapa-interativo .contorno-selecionado {
     stroke-width: 2.5;
   }
-  /* Cópia da forma sob o ponteiro: sobe um pouco, com sombra e contorno. */
+  /* Cópia da forma sob o ponteiro: sobe um pouco, com contorno claro. */
   .mapa-interativo .contorno-em-destaque {
     fill: var(--cor, none);
     stroke-width: 2;
     opacity: 0;
-    filter: drop-shadow(0 1.5px 1.5px var(--sombra));
     transition:
       opacity 0.15s,
       transform 0.15s;
@@ -491,7 +467,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
     top: 0.75rem;
     left: 0.75rem;
     background: var(--superficie);
-    box-shadow: 0 2px 8px var(--sombra);
+    border: 1px solid var(--linha-discreta);
   }
   .mapa-interativo .dica {
     position: absolute;
@@ -522,7 +498,6 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
     border: 1px solid var(--linha-discreta);
     border-radius: 0.9rem;
     background: var(--superficie);
-    box-shadow: 0 8px 24px var(--sombra);
     visibility: hidden;
     opacity: 0;
     transform: translateX(1rem);

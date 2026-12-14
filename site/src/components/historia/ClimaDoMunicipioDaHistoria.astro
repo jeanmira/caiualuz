@@ -1,0 +1,182 @@
+---
+/**
+ * Clima severo e tempo bom no município da história. As duas barras se
+ * desenham conforme a rolagem; o número de cada uma aparece quando ela
+ * termina. Sem JavaScript, as barras e os números já estão completos.
+ */
+import FonteDosDados from "../FonteDosDados.astro";
+import { carregarMetadados, carregarMunicipio } from "../../dados/carregar";
+import { FONTES } from "../../dados/fontes";
+import { montarEndereco } from "../../enderecos";
+import { formatarData, formatarInteiro, formatarNumero } from "../../formatacao";
+import { ENDERECO_DO_MUNICIPIO_DA_HISTORIA } from "../../historia/montagem";
+import { CORES_DAS_SERIES } from "../../mapa/cores";
+
+const LARGURA_DO_GRAFICO = 640;
+const COMECO_DAS_BARRAS = 0;
+const ESPACO_PARA_O_NUMERO = 110;
+const ALTURA_DE_CADA_LINHA = 92;
+
+const municipio = carregarMunicipio(ENDERECO_DO_MUNICIPIO_DA_HISTORIA);
+const { limiares_de_clima: limiares } = carregarMetadados();
+const resumo = new Map(municipio.clima.resumo.map((linha) => [linha.tipo_de_dia, linha]));
+const severo = resumo.get("clima_severo");
+const tempoBom = resumo.get("tempo_bom");
+const semDado = resumo.get("sem_dado_meteorologico");
+const percentualEmTempoBom =
+  severo && tempoBom ? (tempoBom.interrupcoes / (tempoBom.interrupcoes + severo.interrupcoes)) * 100 : null;
+
+const barras = [
+  { rotulo: "Dias de clima severo", linha: severo, classe: "barra-do-clima-severo" },
+  { rotulo: "Dias de tempo bom", linha: tempoBom, classe: "barra-do-tempo-bom" },
+];
+const maiorValor = Math.max(...barras.map((barra) => barra.linha?.interrupcoes_por_dia ?? 0));
+const comprimentoUtil = LARGURA_DO_GRAFICO - COMECO_DAS_BARRAS - ESPACO_PARA_O_NUMERO;
+const calcularFim = (valor: number) => COMECO_DAS_BARRAS + (valor / maiorValor) * comprimentoUtil;
+const alturaDoGrafico = barras.length * ALTURA_DE_CADA_LINHA;
+const [estacaoPrincipal, ...estacoesSeguintes] = municipio.estacoes_meteorologicas;
+// O título só afirma o que o número mostra.
+const titulo =
+  percentualEmTempoBom !== null && percentualEmTempoBom > 50
+    ? `Em ${municipio.municipio.nome}, a maior parte das interrupções começou em dias de tempo bom`
+    : `Interrupções em dias de clima severo e de tempo bom em ${municipio.municipio.nome}`;
+// A barra de tempo bom usa um tom do meio da escala Inferno, com luminosidade
+// bem diferente da barra de clima severo: as duas se separam também em cinza.
+const cssDaBarraDeTempoBom = `.clima-da-historia{--cor-do-tempo-bom:${CORES_DAS_SERIES.secundariaNoFundoEscuro}}`;
+---
+
+<style set:html={cssDaBarraDeTempoBom}></style>
+<section class="clima-da-historia" aria-labelledby="titulo-do-clima-da-historia">
+  <p class="sobretitulo-do-clima">Vento, chuva e interrupções</p>
+  <h2 id="titulo-do-clima-da-historia">{titulo}</h2>
+  <p>
+    Um dia é de <strong>clima severo</strong> quando a estação do INMET registrou rajada de vento de{" "}
+    {formatarNumero(limiares.rajada_em_quilometros_por_hora, 0)} km/h ou mais, ou chuva de{" "}
+    {formatarNumero(limiares.chuva_em_milimetros_por_dia, 0)} mm ou mais. Os outros dias com medição
+    são de <strong>tempo bom</strong>. Período de {formatarData(municipio.clima.periodo.inicio)} a{" "}
+    {formatarData(municipio.clima.periodo.fim)}, só interrupções não programadas.
+  </p>
+
+  <figure class="figura-do-clima" data-grafico-do-clima>
+    <figcaption>Interrupções não programadas iniciadas por dia, nos conjuntos de {municipio.municipio.nome}</figcaption>
+    <svg viewBox={`0 0 ${LARGURA_DO_GRAFICO} ${alturaDoGrafico}`} role="img" aria-labelledby="descricao-do-grafico-do-clima">
+      <title id="descricao-do-grafico-do-clima">
+        {barras.map((barra) => `${barra.rotulo}: ${formatarNumero(barra.linha?.interrupcoes_por_dia ?? null, 1)} interrupções por dia`).join(". ")}.
+      </title>
+      {
+        barras.map((barra, posicao) => {
+          const centro = posicao * ALTURA_DE_CADA_LINHA + 58;
+          const fim = calcularFim(barra.linha?.interrupcoes_por_dia ?? 0);
+          return (
+            <g class={`linha-do-grafico ${barra.classe}`}>
+              <text x={COMECO_DAS_BARRAS} y={centro - 26} class="rotulo-da-barra">
+                {barra.rotulo} ({formatarInteiro(barra.linha?.dias ?? null)} dias)
+              </text>
+              <line x1={COMECO_DAS_BARRAS} x2={fim} y1={centro} y2={centro} class="barra-desenhada" data-barra-desenhada />
+              <text x={fim + 12} y={centro + 10} class="numero-da-barra" data-numero-da-barra>
+                {formatarNumero(barra.linha?.interrupcoes_por_dia ?? null, 1)}
+              </text>
+            </g>
+          );
+        })
+      }
+    </svg>
+    <FonteDosDados fontes={[FONTES.interrupcoes, FONTES.clima]} />
+  </figure>
+
+  <div class="tempo-bom-em-destaque">
+    <p class="numero-gigante" data-contador aria-hidden="true">
+      {percentualEmTempoBom === null ? "sem dado" : `${formatarNumero(percentualEmTempoBom, 0)}%`}
+    </p>
+    <p class="visualmente-oculto">
+      {percentualEmTempoBom === null ? "sem dado" : `${formatarNumero(percentualEmTempoBom, 0)}%`}
+    </p>
+    <p>
+      das interrupções não programadas em dias com medição começaram em dias de tempo bom. Os dias de
+      clima severo são poucos e concentram mais interrupções por dia; os de tempo bom são muitos e,
+      somados, reúnem a maior parte.
+    </p>
+  </div>
+
+  <aside class="nota-do-clima">
+    <p>
+      <strong>A comparação é descritiva.</strong> Ela mostra o que foi registrado em cada grupo de dias e
+      não indica, sozinha, a causa de nenhuma interrupção.
+    </p>
+    <p>
+      O clima vem da estação {estacaoPrincipal?.nome} ({estacaoPrincipal?.codigo_inmet}), a{" "}
+      {estacaoPrincipal?.distancia_em_quilometros} km, usada em{" "}
+      {formatarInteiro(estacaoPrincipal?.dias_usados ?? null)} dias.
+      {
+        estacoesSeguintes.map((estacao) => (
+          <>
+            {" "}Nos dias em que ela não mediu, valeu a estação {estacao.nome} ({estacao.codigo_inmet}), a{" "}
+            {estacao.distancia_em_quilometros} km, em {formatarInteiro(estacao.dias_usados)} dias.
+          </>
+        ))
+      }
+      {" "}Em {formatarInteiro(semDado?.dias ?? 0)} dias nenhuma estação mediu, e eles ficaram fora das duas
+      categorias. <a href={montarEndereco("/metodologia/")}>Metodologia</a>.
+    </p>
+  </aside>
+</section>
+
+<style>
+  .clima-da-historia {
+    max-width: 48rem;
+    padding: 8rem 0 4rem;
+  }
+  .sobretitulo-do-clima {
+    margin: 0;
+    color: var(--cor-da-luz);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .clima-da-historia h2 {
+    margin-top: 0.5rem;
+    font-size: clamp(1.9rem, 5vw, 3.2rem);
+  }
+  .figura-do-clima svg {
+    max-width: 44rem;
+    overflow: visible;
+  }
+  .rotulo-da-barra {
+    fill: var(--texto-secundario);
+    font-size: 15px;
+  }
+  .barra-desenhada {
+    stroke-width: 30;
+  }
+  .barra-do-clima-severo .barra-desenhada {
+    stroke: var(--cor-da-luz);
+  }
+  .barra-do-tempo-bom .barra-desenhada {
+    stroke: var(--cor-do-tempo-bom);
+  }
+  .numero-da-barra {
+    fill: var(--texto-principal);
+    font-family: var(--fonte-de-titulo);
+    font-size: 30px;
+    font-weight: 700;
+  }
+  .tempo-bom-em-destaque {
+    margin: 4rem 0 2rem;
+  }
+  .tempo-bom-em-destaque .numero-gigante {
+    margin: 0;
+    color: var(--cor-da-luz);
+  }
+  .tempo-bom-em-destaque p:last-child {
+    max-width: 34rem;
+    font-size: 1.15rem;
+  }
+  .nota-do-clima {
+    max-width: 38rem;
+    padding-left: 1rem;
+    border-left: 2px solid var(--cor-da-luz);
+    color: var(--texto-secundario);
+    font-size: 0.95rem;
+  }
+</style>

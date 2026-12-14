@@ -1,0 +1,73 @@
+---
+/**
+ * Primeira tela: o nome do site acende letra por letra, como uma lâmpada que
+ * oscila e firma. Sem JavaScript, ou com movimento reduzido, o nome já aparece
+ * aceso.
+ */
+import { NOME_DO_SITE } from "../../configuracao_do_site";
+
+interface Props {
+  quantidadeDeMunicipios: number;
+}
+
+const { quantidadeDeMunicipios } = Astro.props;
+---
+
+<section class="abertura" data-abertura>
+  <h1 class="titulo-da-abertura" data-titulo-que-acende>{NOME_DO_SITE}</h1>
+  <p class="subtitulo-da-abertura">
+    Quantas vezes e por quanto tempo falta energia nos {quantidadeDeMunicipios} municípios do
+    Paraná, com dados públicos da ANEEL, do INMET e do IBGE.
+  </p>
+  <a class="convite-para-rolar" href="#o-numero" data-convite-para-rolar>
+    Role para baixo
+    <span class="seta-para-baixo" aria-hidden="true"></span>
+  </a>
+</section>
+
+<style>
+  .abertura {
+    display: grid;
+    place-content: center;
+    justify-items: start;
+    min-height: calc(100svh - 4rem);
+    padding: 2rem 0 4rem;
+  }
+  .titulo-da-abertura {
+    margin: 0;
+    font-size: clamp(4rem, 17vw, 12.5rem);
+    font-weight: 750;
+    line-height: 0.88;
+    letter-spacing: -0.045em;
+    font-variation-settings: "opsz" 144;
+    color: var(--cor-da-luz);
+    /* Brilho fixo da lâmpada acesa; só a opacidade das letras é animada. */
+    text-shadow:
+      0 0 0.12em color-mix(in srgb, var(--cor-da-luz) 55%, transparent),
+      0 0 0.5em color-mix(in srgb, var(--cor-da-luz) 25%, transparent);
+  }
+  .subtitulo-da-abertura {
+    max-width: 30rem;
+    margin: 1.75rem 0 0;
+    font-size: clamp(1.1rem, 2.4vw, 1.35rem);
+    line-height: 1.45;
+    color: var(--texto-secundario);
+  }
+  .convite-para-rolar {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 3.5rem;
+    color: var(--texto-secundario);
+    font-size: 0.8rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .seta-para-baixo {
+    width: 1px;
+    height: 3rem;
+    background: linear-gradient(var(--texto-secundario), transparent);
+  }
+</style>
