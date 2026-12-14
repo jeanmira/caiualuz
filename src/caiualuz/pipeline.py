@@ -40,6 +40,7 @@ from caiualuz.metricas.compensacoes import somar_compensacoes_por_ano
 from caiualuz.metricas.interrupcoes import (
     contar_interrupcoes_por_causa,
     distribuir_por_faixa_de_duracao,
+    listar_meses_sem_interrupcoes,
     resumir_interrupcoes_por_ano,
 )
 from caiualuz.metricas.mapa import calcular_indicadores_do_mapa
@@ -120,7 +121,7 @@ def processar(
         gravar_json(_montar_ranking(dados.tabelas), pasta_processada / "ranking_de_conjuntos.json"),
         gravar_json(
             _montar_dados_das_distribuidoras(
-                configuracao, dados.tabelas, dados.interrupcoes.tabela
+                configuracao, dados.tabelas, dados.interrupcoes.tabela, dados.clima.ultimo_dia
             ),
             pasta_processada / "distribuidoras.json",
         ),
@@ -208,7 +209,10 @@ def _montar_ranking(tabelas: TabelasDasDistribuidoras) -> dict[str, Any]:
 
 
 def _montar_dados_das_distribuidoras(
-    configuracao: Configuracao, tabelas: TabelasDasDistribuidoras, interrupcoes: pd.DataFrame
+    configuracao: Configuracao,
+    tabelas: TabelasDasDistribuidoras,
+    interrupcoes: pd.DataFrame,
+    ultimo_dia: date,
 ) -> dict[str, Any]:
     """Números somados de todos os conjuntos do estado e a lista das distribuidoras.
 
@@ -238,6 +242,9 @@ def _montar_dados_das_distribuidoras(
             resumir_interrupcoes_por_ano(interrupcoes)[
                 ["ano", "quantidade", "quantidade_nao_programada"]
             ]
+        ),
+        "meses_sem_interrupcoes_no_arquivo": listar_meses_sem_interrupcoes(
+            interrupcoes, tabelas.sigla_da_distribuidora_por_conjunto, ultimo_dia
         ),
     }
 
