@@ -73,6 +73,7 @@ jobs:
           npm ci
           npm audit --audit-level=high
           npm run tipos
+          npm run estrutura
           npm test
           npm run build
           npm run verificar

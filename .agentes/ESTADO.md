@@ -12,6 +12,17 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
+## 14/12/2026 04h50 — ciclo 10, tarefa 7 (parte 2)
+
+- ESLint (typescript-eslint) só com complexidade 8, 40 linhas por função,
+  profundidade 4 e 5 parâmetros, em src/**/*.ts e scripts. Decisão: catraca.
+  Os 13 arquivos que já passavam dos limites ficam numa lista explícita, como
+  aviso; o resto reprova (conferido com uma função nova). Tarefa 7b na fila
+  para esvaziar a lista.
+- jscpd: um único bloco repetido (contadores.ts) eliminado; 0% de
+  duplicação, limite de 1% na CI ("npm run estrutura").
+- Verificador de links dividido em funções pequenas; testes iguais.
+
 ## 14/12/2026 04h20 — ciclo 9, tarefa 7 (parte 1)
 
 - Python: ruff com C901 (máximo 8), PLR0912 e PLR0915; teste de funções de
