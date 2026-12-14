@@ -137,7 +137,8 @@ function verificarLinksDaPagina(conteudo) {
       continue;
     }
     const caminhoNoSite = endereco.slice(CAMINHO_BASE.length);
-    const destino = path.join(PASTA_DO_SITE, decodeURIComponent(caminhoNoSite), caminhoNoSite.endsWith("/") ? "index.html" : "");
+    const pagina = caminhoNoSite.endsWith("/") ? "index.html" : "";
+    const destino = path.join(PASTA_DO_SITE, decodeURIComponent(caminhoNoSite), pagina);
     if (!existsSync(destino)) problemas.push(`link interno quebrado: ${endereco}`);
   }
   return problemas;

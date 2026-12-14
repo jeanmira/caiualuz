@@ -61,7 +61,7 @@ export function montarHistoriaDoMunicipio(municipio: DadosDoMunicipio, enderecoD
 type ConjuntoDoMunicipio = DadosDoMunicipio["conjuntos"][number];
 
 /** DEC e FEC do ano de referência comparados aos limites; sem indicadores do ano, o conjunto fica de fora. */
-function montarConjuntoDaHistoria(conjunto: ConjuntoDoMunicipio, anoDeReferencia: number) {
+function montarConjuntoDaHistoria(conjunto: ConjuntoDoMunicipio, anoDeReferencia: number): ConjuntoDaHistoria[] {
   const doAno = conjunto.indicadores_por_ano.find((linha) => linha.ano === anoDeReferencia);
   if (!doAno?.dec || !doAno.limite_de_dec || !doAno.limite_de_fec) return [];
   return [
@@ -85,7 +85,7 @@ function calcularFracaoDoLimite(valor: number, limite: number): number {
 
 type ResumoDoTipoDeDia = DadosDoMunicipio["clima"]["resumo"][number];
 
-function montarTipoDeDia(linha: ResumoDoTipoDeDia | undefined) {
+function montarTipoDeDia(linha: ResumoDoTipoDeDia | undefined): HistoriaDoMunicipio["clima"]["severo"] {
   return {
     dias: formatarInteiro(linha?.dias ?? 0),
     porDia: formatarNumero(linha?.interrupcoes_por_dia ?? null, 1),
@@ -93,7 +93,7 @@ function montarTipoDeDia(linha: ResumoDoTipoDeDia | undefined) {
   };
 }
 
-function montarClimaDaHistoria(municipio: DadosDoMunicipio) {
+function montarClimaDaHistoria(municipio: DadosDoMunicipio): HistoriaDoMunicipio["clima"] {
   const resumo = new Map(municipio.clima.resumo.map((linha) => [linha.tipo_de_dia, linha]));
   return {
     periodo: `${formatarData(municipio.clima.periodo.inicio)} a ${formatarData(municipio.clima.periodo.fim)}`,
