@@ -132,11 +132,25 @@ def encontrar_inicio_de_cada_conjunto(indicadores: pd.DataFrame) -> dict[int, da
 
 
 def encontrar_fim_de_cada_conjunto(indicadores: pd.DataFrame) -> dict[int, date]:
-    """Último dia do último mês com DEC publicado: depois disso o conjunto deixou de existir."""
+    """Último dia com DEC dos conjuntos extintos; os que ainda existem não entram.
+
+    Extinto é o conjunto cujo último DEC vem antes do último mês publicado pela
+    mesma distribuidora. Sem essa comparação, uma atualização feita antes de a
+    ANEEL publicar os últimos meses encerraria todos os conjuntos de uma vez.
+    """
+    dec = indicadores[indicadores["indicador"] == "DEC"]
+    ultimo_mes_da_distribuidora = (
+        (dec["ano"] * 12 + dec["mes"]).groupby(dec["cnpj_da_distribuidora"]).max()
+    )
+    distribuidora_de_cada_conjunto = dec.groupby("codigo_do_conjunto")[
+        "cnpj_da_distribuidora"
+    ].last()
     fins = {}
     for codigo, (ano, mes) in _meses_extremos_com_dec(indicadores, primeiro=False).items():
-        primeiro_dia_do_mes_seguinte = date(ano + mes // 12, mes % 12 + 1, 1)
-        fins[codigo] = primeiro_dia_do_mes_seguinte - timedelta(days=1)
+        cnpj = distribuidora_de_cada_conjunto[codigo]
+        if ano * 12 + mes < ultimo_mes_da_distribuidora[cnpj]:
+            primeiro_dia_do_mes_seguinte = date(ano + mes // 12, mes % 12 + 1, 1)
+            fins[codigo] = primeiro_dia_do_mes_seguinte - timedelta(days=1)
     return fins
 
 

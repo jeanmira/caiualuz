@@ -449,16 +449,35 @@ def test_inicio_do_conjunto_e_o_primeiro_mes_com_dec_publicado() -> None:
     assert inicios == {10: date(2020, 1, 1), 20: date(2022, 3, 1)}
 
 
-def test_fim_do_conjunto_e_o_ultimo_dia_do_ultimo_mes_com_dec_publicado() -> None:
+def test_fim_do_conjunto_extinto_e_o_ultimo_dia_do_ultimo_mes_com_dec_publicado() -> None:
     mensais = pd.DataFrame(
         {
-            "codigo_do_conjunto": [10, 10, 10],
-            "indicador": ["DEC", "DEC", "FEC"],
-            "ano": [2020, 2021, 2022],
-            "mes": [5, 12, 1],
+            "cnpj_da_distribuidora": [1, 1, 1, 1],
+            "codigo_do_conjunto": [10, 10, 10, 20],
+            "indicador": ["DEC", "DEC", "FEC", "DEC"],
+            "ano": [2020, 2021, 2022, 2022],
+            "mes": [5, 12, 1, 3],
+            "valor": [1.0, 0.5, 0.2, 0.3],
+        }
+    )
+
+    # O FEC de janeiro de 2022 não conta: o fim do 10 é o último mês com DEC.
+    # O 20 vai até o último mês publicado pela distribuidora: não é extinto.
+    assert encontrar_fim_de_cada_conjunto(mensais) == {10: date(2021, 12, 31)}
+
+
+def test_conjunto_que_vai_ate_o_fim_do_arquivo_da_distribuidora_nao_e_extinto() -> None:
+    """Numa atualização feita antes de a ANEEL publicar os últimos meses, o arquivo
+    inteiro acaba antes: isso não pode encerrar todos os conjuntos."""
+    mensais = pd.DataFrame(
+        {
+            "cnpj_da_distribuidora": [1, 1, 2],
+            "codigo_do_conjunto": [10, 20, 30],
+            "indicador": ["DEC", "DEC", "DEC"],
+            "ano": [2025, 2025, 2025],
+            "mes": [9, 9, 6],
             "valor": [1.0, 0.5, 0.2],
         }
     )
 
-    # O FEC de janeiro de 2022 não conta: o fim é o último mês com DEC.
-    assert encontrar_fim_de_cada_conjunto(mensais) == {10: date(2021, 12, 31)}
+    assert encontrar_fim_de_cada_conjunto(mensais) == {}
