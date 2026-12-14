@@ -1,7 +1,13 @@
 # Cabeçalhos de segurança para servidores que leem este arquivo.
 # Só rodam scripts servidos pelo próprio site (o mapa da página inicial).
+# Estilos embutidos são aceitos ('unsafe-inline' em style-src) porque o build
+# embute o CSS nas páginas, para carregar mais rápido, e alguns desenhos usam o
+# atributo style; o site não recebe nenhum conteúdo de quem o visita, então não
+# há por onde injetar marcação. Scripts embutidos e eval continuam proibidos.
 /*
   Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
