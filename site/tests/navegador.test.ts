@@ -303,6 +303,142 @@ test("com o mapa ampliado, o foco do teclado traz para a vista o município foca
   await pagina.context().close();
 });
 
+/** Rola até o meio de um passo da história e espera as transições. */
+async function rolarAtePasso(pagina: Page, nome: string, fracaoDoPasso = 0.5): Promise<void> {
+  await pagina.evaluate(
+    ([nomeDoPasso, fracao]) => {
+      const passo = document.querySelector<HTMLElement>(`[data-passo="${nomeDoPasso}"]`);
+      if (!passo) throw new Error(`passo ${nomeDoPasso} não encontrado`);
+      const topo = passo.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, topo + passo.offsetHeight * Number(fracao) - window.innerHeight * 0.55);
+    },
+    [nome, fracaoDoPasso] as const,
+  );
+  await pagina.waitForTimeout(700);
+}
+
+function lerEstadoDoMapaDaHistoria(pagina: Page): Promise<string | null> {
+  return pagina.locator("[data-desenho-da-historia]").getAttribute("data-estado");
+}
+
+test("sem JavaScript a história está completa: título, número, passos e mapa", async () => {
+  const { pagina } = await abrirPaginaInicial({ javaScriptEnabled: false });
+
+  assert.equal(await pagina.locator("[data-titulo-que-acende]").innerText(), "Caiu a Luz");
+  assert.match(await pagina.locator("#o-numero [data-contador]").innerText(), /^\d{1,3}(\.\d{3})+$/);
+  assert.equal(await pagina.locator("[data-passo]").count(), 4);
+  for (const passo of await pagina.locator("[data-passo]").all()) {
+    assert.ok((await passo.innerText()).length > 80);
+  }
+  assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "resumo");
+  assert.ok(await pagina.locator("[data-contorno-do-municipio]").isVisible());
+  assert.equal(await pagina.locator("[data-valores-de-cada-ano] li").count(), 7);
+  await pagina.context().close();
+});
+
+test("a rolagem leva o mapa da história de passo em passo, nos dois sentidos", async () => {
+  const { pagina, erros } = await abrirPaginaInicial({});
+
+  await rolarAtePasso(pagina, "estado");
+  assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "estado");
+  await rolarAtePasso(pagina, "municipio");
+  assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "municipio");
+  assert.match((await pagina.locator("[data-camera-da-historia]").getAttribute("transform")) ?? "", /matrix\((?!1,0,0,1,0,0\))/);
+
+  await rolarAtePasso(pagina, "acima-do-limite");
+
+  assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "acima-do-limite");
+  assert.equal(
+    await pagina.locator("[data-conjuntos-acima-do-limite]").evaluate((grupo) => getComputedStyle(grupo).opacity),
+    "1",
+  );
+
+  await rolarAtePasso(pagina, "linha-do-tempo", 0.97);
+
+  assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "linha-do-tempo");
+  assert.equal(await pagina.locator("[data-ano-em-destaque]").innerText(), "2026");
+  assert.deepEqual(erros, []);
+  await pagina.context().close();
+});
+
+test("com movimento reduzido, números e título já aparecem prontos e o mapa troca de passo sem transição", async () => {
+  const { pagina, erros } = await abrirPaginaInicial({ reducedMotion: "reduce" });
+  const numeroNoHtml = await pagina.locator("#o-numero [data-contador]").innerText();
+
+  assert.match(numeroNoHtml, /^\d{1,3}(\.\d{3})+$/);
+  assert.equal(await pagina.locator("[data-titulo-que-acende] div, [data-titulo-que-acende] span").count(), 0);
+
+  await rolarAtePasso(pagina, "municipio");
+
+  assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "municipio");
+  assert.equal(await pagina.locator("#o-numero [data-contador]").innerText(), numeroNoHtml);
+  assert.deepEqual(erros, []);
+  await pagina.context().close();
+});
+
+test("o gráfico do clima termina desenhado, com os números, depois da rolagem", async () => {
+  const { pagina } = await abrirPaginaInicial({});
+
+  await pagina.locator("[data-grafico-do-clima]").scrollIntoViewIfNeeded();
+  await pagina.mouse.wheel(0, 900);
+  await pagina.waitForTimeout(1200);
+
+  const opacidades = await pagina
+    .locator("[data-numero-da-barra]")
+    .evaluateAll((numeros) => numeros.map((numero) => getComputedStyle(numero).opacity));
+  assert.deepEqual(opacidades, ["1", "1"]);
+  await pagina.context().close();
+});
+
+for (const largura of [375, 768, 1440]) {
+  test(`em ${largura} px de largura não há rolagem lateral`, async () => {
+    const { pagina } = await abrirPaginaInicial({ viewport: { width: largura, height: 850 } });
+
+    for (const passo of ["estado", "municipio", "linha-do-tempo"]) {
+      await rolarAtePasso(pagina, passo);
+      const sobra = await pagina.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      assert.equal(sobra, 0, `passo ${passo}`);
+    }
+    await pagina.context().close();
+  });
+}
+
+test("nas páginas de leitura o botão troca o tema sem recarregar e a escolha é lembrada", async () => {
+  const contexto = await navegador.newContext({ viewport: TELA_DE_COMPUTADOR, colorScheme: "light" });
+  const pagina = await contexto.newPage();
+  await pagina.goto(`${enderecoDoSite}metodologia/`);
+  const fundoClaro = await pagina.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  let recarregou = false;
+  pagina.on("framenavigated", () => {
+    recarregou = true;
+  });
+
+  await pagina.locator("[data-trocar-tema]").click();
+
+  assert.equal(await pagina.locator("html").getAttribute("data-tema"), "escuro");
+  assert.equal(await pagina.locator("[data-trocar-tema]").getAttribute("aria-pressed"), "true");
+  assert.notEqual(await pagina.evaluate(() => getComputedStyle(document.body).backgroundColor), fundoClaro);
+  assert.equal(recarregou, false);
+
+  await pagina.goto(`${enderecoDoSite}sobre/`);
+
+  assert.equal(await pagina.locator("html").getAttribute("data-tema"), "escuro");
+  await contexto.close();
+});
+
+test("sem JavaScript as páginas de leitura seguem o tema do sistema e escondem o botão", async () => {
+  const contexto = await navegador.newContext({ javaScriptEnabled: false, colorScheme: "dark" });
+  const pagina = await contexto.newPage();
+  await pagina.goto(`${enderecoDoSite}metodologia/`);
+
+  assert.equal(await pagina.locator("[data-trocar-tema]").isVisible(), false);
+  const fundo = await pagina.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert.equal(fundo, "rgb(21, 18, 27)");
+  await contexto.close();
+});
+
 test("no celular não há rolagem lateral e o toque abre a gaveta dentro da tela", async () => {
   const { pagina, erros } = await abrirPaginaInicial({
     viewport: TELA_DE_CELULAR,

@@ -36,7 +36,7 @@ interface ElementosDoMapa {
 export function ligarMapaDaHistoria(raiz: HTMLElement, ritmo: Ritmo): void {
   const elementos = buscarElementos(raiz);
   if (!elementos) return;
-  const anos = elementos.valoresDeCadaAno.map((item) => item.dataset.ano ?? "");
+  const anos = elementos.valoresDeCadaAno.map((item) => item.dataset.anoDaLista ?? "");
   const faixasDeCadaMunicipio = new Map(
     elementos.municipios.map((forma) => [forma, lerFaixasDeCadaAno(forma.dataset.faixas ?? "")]),
   );

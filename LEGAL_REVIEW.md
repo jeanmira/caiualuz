@@ -28,6 +28,21 @@ foi possível ler a fonte primária.
   ao valor pago, dados fora do objeto. Pendência: advogado e contador antes da
   primeira assinatura.
 
+## Novo visual (13/12/2026)
+
+- O botão de tema das páginas de leitura guarda a escolha (claro ou escuro)
+  no armazenamento local do navegador. Não é dado pessoal, não sai do
+  aparelho e não identifica ninguém; a política de privacidade foi atualizada
+  para dizer isso. Continuam sem cookies, analítica ou recursos de terceiros.
+- As fontes (Fraunces e Public Sans, licença SIL Open Font License 1.1) são
+  servidas pelo próprio site, sem Google Fonts: nenhum IP vai a terceiros.
+- A política de segurança de conteúdo ganhou `style-src 'self'` e
+  `font-src 'self'` para os arquivos de estilo e de fonte do próprio site.
+- O GSAP é distribuído sob a licença "Standard 'No Charge'" da GreenSock
+  (https://gsap.com/standard-license), que permite uso gratuito, inclusive
+  comercial, com restrições para ferramentas que concorram com o Webflow. O
+  projeto não é uma ferramenta desse tipo. Ver `docs/adr/0004-gsap-so-para-coreografia.md`.
+
 ## Atualização de 13/12/2026 (segunda rodada)
 
 - **Autos de infração:** a tabela agora traz só os autos lavrados pela ANEEL

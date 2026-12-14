@@ -19,7 +19,7 @@ import type { DadosDoMapa, FormaDoConjunto } from "../src/mapa/tipos.ts";
 
 const PASTA_DO_SITE = path.resolve("dist");
 const PASTA_DOS_DADOS = path.resolve("..", "data", "processed");
-const LIMITE_DE_JAVASCRIPT_COMPRIMIDO_EM_BYTES = 50_000;
+const LIMITE_DE_JAVASCRIPT_COMPRIMIDO_EM_BYTES = 90_000;
 
 const paginaInicial = readFileSync(path.join(PASTA_DO_SITE, "index.html"), "utf-8");
 const mapa = JSON.parse(readFileSync(path.join(PASTA_DOS_DADOS, "mapa.json"), "utf-8")) as Mapa;
@@ -124,25 +124,80 @@ test("a tabela abaixo do mapa tem uma linha por município", () => {
   assert.equal((tabela.match(/<th scope="row"/g) ?? []).length, mapa.municipios.length);
 });
 
-test("a página inicial só carrega JavaScript de arquivo do próprio site", () => {
+/** Arquivos JavaScript que uma página carrega: os dos scripts e tudo o que eles importam. */
+function listarJavaScriptDaPagina(html: string): string[] {
+  const pendentes = [...html.matchAll(/<script type="module" src="[^"]*\/_astro\/([^"]+\.js)"/g)].map(
+    (encontrado) => encontrado[1],
+  );
+  const vistos = new Set<string>();
+  while (pendentes.length > 0) {
+    const arquivo = pendentes.pop() ?? "";
+    if (vistos.has(arquivo)) continue;
+    vistos.add(arquivo);
+    const conteudo = readFileSync(path.join(PASTA_DO_SITE, "_astro", arquivo), "utf-8");
+    for (const [, importado] of conteudo.matchAll(/(?:from|import)\s*"\.\/([^"]+\.js)"/g)) {
+      pendentes.push(importado);
+    }
+  }
+  return [...vistos];
+}
+
+function medirJavaScriptComprimido(html: string): number {
+  return listarJavaScriptDaPagina(html).reduce(
+    (soma, arquivo) => soma + gzipSync(readFileSync(path.join(PASTA_DO_SITE, "_astro", arquivo))).length,
+    0,
+  );
+}
+
+test("a página inicial só carrega JavaScript de arquivo do próprio site, sem script embutido", () => {
   const scripts = paginaInicial.match(/<script\b[^>]*>/g) ?? [];
 
-  assert.equal(scripts.length, 1);
-  assert.match(scripts[0], /^<script type="module" src="\/[^"]*_astro\/[^"]+\.js">$/);
+  assert.ok(scripts.length >= 1);
+  for (const script of scripts) {
+    assert.match(script, /^<script type="module" src="\/[^"]*_astro\/[^"]+\.js">$/);
+  }
   assert.match(paginaInicial, /Content-Security-Policy" content="default-src 'none'; script-src 'self';/);
 });
 
 test("o JavaScript da página inicial fica dentro do limite, comprimido", () => {
-  const pasta = path.join(PASTA_DO_SITE, "_astro");
-  const tamanhoComprimido = readdirSync(pasta)
-    .filter((arquivo) => arquivo.endsWith(".js"))
-    .reduce((soma, arquivo) => soma + gzipSync(readFileSync(path.join(pasta, arquivo))).length, 0);
+  const tamanhoComprimido = medirJavaScriptComprimido(paginaInicial);
 
   assert.ok(tamanhoComprimido > 0);
   assert.ok(
     tamanhoComprimido <= LIMITE_DE_JAVASCRIPT_COMPRIMIDO_EM_BYTES,
     `JavaScript comprimido: ${tamanhoComprimido} bytes`,
   );
+});
+
+test("as páginas de leitura não carregam o GSAP nem o mapa", () => {
+  for (const pagina of ["metodologia", "seus-direitos", "sobre", "correcoes", "termos", "privacidade"]) {
+    const html = readFileSync(path.join(PASTA_DO_SITE, pagina, "index.html"), "utf-8");
+    assert.equal(listarJavaScriptDaPagina(html).length, 0, pagina);
+    assert.match(html, /<script src="\/tema\.js"><\/script>/, pagina);
+  }
+});
+
+test("o mapa da história tem todos os municípios, os conjuntos acima do limite e Toledo", () => {
+  const historia = /<figure class="historia"[\s\S]*?<\/figure>/.exec(paginaInicial)?.[0] ?? "";
+  const ranking = JSON.parse(
+    readFileSync(path.join(PASTA_DOS_DADOS, "ranking_de_conjuntos.json"), "utf-8"),
+  ) as { conjuntos: { razao_de_dec: number }[] };
+  const acimaDoLimite = ranking.conjuntos.filter((conjunto) => conjunto.razao_de_dec > 1).length;
+  const blocoDosConjuntos = /data-conjuntos-acima-do-limite[\s\S]*?<\/g>/.exec(historia)?.[0] ?? "";
+
+  assert.equal((historia.match(/class="municipio-da-historia /g) ?? []).length, mapa.municipios.length);
+  assert.equal((blocoDosConjuntos.match(/<path /g) ?? []).length, acimaDoLimite);
+  assert.ok(historia.includes(`${acimaDoLimite}</span> dos 167 conjuntos acima do limite`));
+  assert.match(historia, /data-contorno-do-municipio/);
+});
+
+test("o número da abertura é a soma das interrupções de cada ano do estado", () => {
+  const distribuidoras = JSON.parse(
+    readFileSync(path.join(PASTA_DOS_DADOS, "distribuidoras.json"), "utf-8"),
+  ) as { interrupcoes_por_ano: { quantidade: number }[] };
+  const total = distribuidoras.interrupcoes_por_ano.reduce((soma, ano) => soma + ano.quantidade, 0);
+
+  assert.ok(paginaInicial.includes(`>${total.toLocaleString("pt-BR")}</p>`));
 });
 
 test("toda forma da camada de conjuntos tem dados para pintar", () => {

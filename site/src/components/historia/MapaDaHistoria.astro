@@ -176,7 +176,7 @@ const fontes = [FONTES.indicadores, FONTES.interrupcoes, FONTES.baseGeografica, 
       <ol class="valores-de-cada-ano" data-valores-de-cada-ano>
         {
           municipio.valoresDeCadaAno.map((linha) => (
-            <li data-ano={linha.ano}>
+            <li data-ano-da-lista={linha.ano}>
               <span class="ano">{linha.ano}{linha.incompleto && "*"}</span>
               <span class="valor">{linha.valor === null ? "sem dado" : formatarNumero(linha.valor, 0)}</span>
             </li>
