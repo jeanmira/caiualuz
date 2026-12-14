@@ -12,6 +12,15 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
+## 14/12/2026 05h20 — ciclo 11, tarefa 7b (parte 1)
+
+- verificar_site.mjs: testes de caracterização primeiro (4), depois dividido
+  em funções pequenas; saiu da lista.
+- municipio_da_historia.ts: dividido em funções; os 399 historia.json do
+  build saíram idênticos byte a byte antes e depois; saiu da lista.
+- Avisos do ESLint: 19 para 15 (--max-warnings 15). Restam 11 arquivos do
+  código do navegador na lista.
+
 ## 14/12/2026 04h50 — ciclo 10, tarefa 7 (parte 2)
 
 - ESLint (typescript-eslint) só com complexidade 8, 40 linhas por função,

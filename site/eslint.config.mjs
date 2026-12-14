@@ -13,18 +13,16 @@ const LIMITES = {
 };
 
 // Arquivos que já passavam dos limites quando a regra entrou (14/12/2026).
-// Neles a regra só avisa, e "npm run estrutura" aceita no máximo os 19 avisos
+// Neles a regra só avisa, e "npm run estrutura" aceita no máximo os 15 avisos
 // de hoje (--max-warnings): uma função nova acima do limite, mesmo num destes
 // arquivos, reprova. Cada refatoração tira um arquivo da lista e baixa o número.
 const ARQUIVOS_AINDA_ACIMA_DOS_LIMITES = [
   "scripts/gravar-demonstracao/index.mjs",
   "scripts/gravar-demonstracao/servidor.mjs",
-  "scripts/verificar_site.mjs",
   "src/historia/cliente/escolha_do_municipio.ts",
   "src/historia/cliente/interacao_da_historia.ts",
   "src/historia/cliente/mapa_da_historia.ts",
   "src/historia/cliente/pintor_do_mapa.ts",
-  "src/historia/municipio_da_historia.ts",
   "src/mapa/cliente/acoes_do_mapa.ts",
   "src/mapa/cliente/camera.ts",
   "src/mapa/cliente/linha_do_tempo.ts",

@@ -19,7 +19,7 @@
     "links": "node scripts/verificar_links.mjs",
     "links:externos": "node scripts/verificar_links.mjs --externos",
     "test:acessibilidade": "node --test tests/acessibilidade.test.ts",
-    "estrutura": "eslint . --max-warnings 19 && jscpd ../src src scripts"
+    "estrutura": "eslint . --max-warnings 15 && jscpd ../src src scripts"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",
