@@ -16,14 +16,14 @@ test("o aviso cita mês, ano e distribuidora de cada lacuna, com o nome curto", 
   assert.equal(
     montarAvisoDosMesesSemDados(lacunas, distribuidoras),
     "Os arquivos da ANEEL não trazem interrupções da Cocel em agosto de 2022 e da Copel Distribuição em " +
-      "junho de 2025; os totais desses anos ficam abaixo do real.",
+      "junho de 2025; os totais desses anos não incluem esses meses.",
   );
 });
 
 test("o aviso pode ficar só com as distribuidoras que atendem o município", () => {
   assert.equal(
     montarAvisoDosMesesSemDados(lacunas, distribuidoras, new Set(["COPEL-DIS"])),
-    "Os arquivos da ANEEL não trazem interrupções da Copel Distribuição em junho de 2025; o total desse ano fica abaixo do real.",
+    "Os arquivos da ANEEL não trazem interrupções da Copel Distribuição em junho de 2025; o total desse ano não inclui esse mês.",
   );
 });
 

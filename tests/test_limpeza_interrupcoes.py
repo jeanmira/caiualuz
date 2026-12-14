@@ -121,6 +121,8 @@ def test_programada_e_causa_ficam_em_colunas_proprias() -> None:
         ("INTERNA - NAO PROGRAMADA - PROPRIAS SISTEMA;NAO IDENTIFICADA", "Próprias do sistema"),
         ("INTERNA-NAO PROGRAMADA-ALIVIO DE CARGA", "Alívio de carga"),
         ("Interna;Nao Programada;Manutencao;Emergencial", "Manutenção"),
+        ("INTERNA-NAO PROGRAMADA-NAO-CLASSIFICADA", "Não classificada"),
+        ("EXTERNA-PROGRAMADA-MANUTENCAO-PREVENTIVA", "Manutenção"),
         ("EXTERNA-NAO-PROGRAMADA", "Não classificada"),
         ("---", "Não classificada"),
     ],
