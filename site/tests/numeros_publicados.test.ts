@@ -42,7 +42,7 @@ test("os dias sem medição de Toledo citados no README e no registro de decisã
   const comAsSeguintes = toledo.clima.resumo.find((linha) => linha.tipo_de_dia === "sem_dado_meteorologico")?.dias;
 
   assert.ok(readme.includes(`ficou ${soComAMaisProxima} dias sem medir`));
-  assert.ok(decisaoDoClima.includes(`caíram de ${soComAMaisProxima} para ${comAsSeguintes}`));
+  assert.ok(decisaoDoClima.includes(`passam de ${soComAMaisProxima} para ${comAsSeguintes}`));
 });
 
 test("a faixa da análise de sensibilidade citada no registro de decisão bate com os dados", () => {
