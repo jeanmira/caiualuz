@@ -5,17 +5,19 @@ import RolagemHorizontal from "./RolagemHorizontal.astro";
  * nenhum valor dependa só da leitura visual ou das cores.
  */
 interface Props {
+  /** Nome da tabela para o leitor de tela, como "DEC e limite de cada ano no conjunto Toledo". */
+  rotulo: string;
   cabecalhos: string[];
   linhas: string[][];
   resumo?: string;
 }
 
-const { cabecalhos, linhas, resumo = "Ver os dados em tabela" } = Astro.props;
+const { rotulo, cabecalhos, linhas, resumo = "Ver os dados em tabela" } = Astro.props;
 ---
 
 <details>
   <summary>{resumo}</summary>
-  <RolagemHorizontal rotulo={resumo}>
+  <RolagemHorizontal rotulo={rotulo}>
     <table>
       <thead>
         <tr>{cabecalhos.map((cabecalho) => <th scope="col">{cabecalho}</th>)}</tr>

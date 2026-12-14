@@ -64,7 +64,8 @@ async function conferirPagina(
 }
 
 for (const endereco of ["", "ranking/", "clima/", "metodologia/", "seus-direitos/", "sobre/", "municipio/toledo/"]) {
-  for (const tema of ["light", "dark"] as const) {
+  // A página inicial é sempre escura; as páginas de leitura seguem o tema do sistema.
+  for (const tema of endereco === "" ? (["dark"] as const) : (["light", "dark"] as const)) {
     test(`sem violação de acessibilidade em /${endereco} (tema ${tema === "light" ? "claro" : "escuro"})`, async () => {
       assert.deepEqual(await conferirPagina(endereco, { tema }), []);
     });
@@ -77,6 +78,18 @@ test("sem violação de acessibilidade com o painel do explorador aberto", async
       await pagina.locator("[data-campo-de-busca]").fill("Toledo");
       await pagina.locator("[data-campo-de-busca]").press("Enter");
       await pagina.locator("[data-painel] [data-nome]").filter({ hasText: "Toledo" }).waitFor();
+    },
+  });
+
+  assert.deepEqual(violacoes, []);
+});
+
+test("sem violação de acessibilidade com as tabelas recolhidas abertas na página do município", async () => {
+  const violacoes = await conferirPagina("municipio/toledo/", {
+    preparar: async (pagina) => {
+      await pagina.evaluate(() => {
+        for (const detalhes of document.querySelectorAll("details")) detalhes.open = true;
+      });
     },
   });
 
