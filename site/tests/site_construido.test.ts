@@ -191,11 +191,39 @@ test("o mapa da história tem todos os municípios, os conjuntos acima do limite
   assert.match(historia, /data-contorno-do-municipio/);
 });
 
-test("o número da abertura é a soma das interrupções de cada ano do estado", () => {
+test("nenhuma figura ou tabela mostra 2026 ao lado de outros anos sem o aviso de ano parcial", () => {
+  const paginas = ["index.html", "clima/index.html", "municipio/toledo/index.html", "municipio/curitiba/index.html"];
+  for (const pagina of paginas) {
+    const html = readFileSync(path.join(PASTA_DO_SITE, pagina), "utf-8");
+    for (const bloco of html.match(/<(figure|table)\b[\s\S]*?<\/\1>/g) ?? []) {
+      const texto = bloco.replace(/<[^>]+>/g, " ");
+      const temOutroAno = /\b20(1\d|2[0-5])\b/.test(texto);
+      if (!/\b2026\b/.test(texto) || !temOutroAno) continue;
+      assert.match(texto, /ano parcial/, `${pagina}: bloco com 2026 sem aviso: ${texto.slice(0, 120)}`);
+    }
+  }
+});
+
+test("os gráficos de interrupções por ano marcam 2026 como formato novo da ANEEL", () => {
+  const html = readFileSync(path.join(PASTA_DO_SITE, "municipio/toledo/index.html"), "utf-8");
+  const figuras = (html.match(/<figure\b[\s\S]*?<\/figure>/g) ?? []).filter((figura) =>
+    figura.includes("Interrupções de energia elétrica nas redes de distribuição"),
+  );
+
+  assert.ok(figuras.length >= 2);
+  for (const figura of figuras.filter((figura) => figura.includes(">2026<"))) {
+    assert.ok(figura.includes("ano parcial, formato novo da ANEEL, não comparável aos anteriores"));
+    assert.match(figura, /class="coluna coluna-separada"/);
+  }
+});
+
+test("o número da abertura soma só os anos completos do formato antigo", () => {
   const distribuidoras = JSON.parse(
     readFileSync(path.join(PASTA_DOS_DADOS, "distribuidoras.json"), "utf-8"),
-  ) as { interrupcoes_por_ano: { quantidade: number }[] };
-  const total = distribuidoras.interrupcoes_por_ano.reduce((soma, ano) => soma + ano.quantidade, 0);
+  ) as { interrupcoes_por_ano: { ano: number; quantidade: number }[] };
+  const total = distribuidoras.interrupcoes_por_ano
+    .filter((linha) => linha.ano < 2026)
+    .reduce((soma, linha) => soma + linha.quantidade, 0);
 
   assert.ok(paginaInicial.includes(`>${total.toLocaleString("pt-BR")}</p>`));
 });
