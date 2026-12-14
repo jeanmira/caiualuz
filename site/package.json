@@ -19,7 +19,8 @@
     "links": "node scripts/verificar_links.mjs",
     "links:externos": "node scripts/verificar_links.mjs --externos",
     "test:acessibilidade": "node --test tests/acessibilidade.test.ts",
-    "estrutura": "eslint . --max-warnings 15 && jscpd ../src src scripts"
+    "estrutura": "eslint . --max-warnings 0 && jscpd ../src src scripts",
+    "lighthouse": "node scripts/rodar_lighthouse.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",
@@ -47,6 +48,7 @@
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
     "@cspell/dict-pt-br": "^2.4.4",
+    "@lhci/cli": "^0.17.0",
     "@types/d3-geo": "^3.1.1",
     "@types/d3-interpolate": "^3.0.4",
     "@types/d3-scale": "^4.0.9",
