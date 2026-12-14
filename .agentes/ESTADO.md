@@ -12,26 +12,30 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
-## 14/12/2026 01h20 — ciclo 3, tarefa 0d (as duas medições)
+## 14/12/2026 01h25 — ciclo 3, tarefa 0d (as duas medições)
 
 **Números que mudaram (em destaque)**: uma hora do INMET só conta como medida
-se a estação registrou chuva e rajada (antes bastava uma das duas).
+se a estação registrou chuva e rajada (antes bastava uma das duas). Um
+registro severo de um sensor só continua valendo.
 
 | Número | Antes | Depois | Motivo |
 |---|---|---|---|
-| Toledo, dias sem dado (com reservas) | 30 | 280 | a A825 raramente mede rajada e deixa de servir de reserva |
-| Toledo, dias sem dado só com a A820 | 213 | 281 | dias em que a A820 mediu só um dos dois |
-| Toledo, dias de clima severo / tempo bom | 123 / 2.039 | 117 / 1.795 | idem |
-| Toledo, razão clima severo ÷ tempo bom | 3,61 | 3,72 | idem |
-| Toledo, percentual em tempo bom | 82,1% | 80,5% | idem |
-| Estado, razão com os limiares em uso | 3,41 | 3,45 | idem |
-| Estado, percentual em tempo bom | 89,1% | 88,7% | idem |
+| Toledo, dias sem dado (com reservas) | 30 | 274 | a A825 raramente mede rajada e deixa de servir de reserva |
+| Toledo, dias sem dado só com a A820 | 213 | 277 | dias em que a A820 mediu só um dos dois |
+| Toledo, dias de clima severo / tempo bom | 123 / 2.039 | 123 / 1.795 | idem |
+| Toledo, razão clima severo ÷ tempo bom | 3,61 | 3,74 | idem |
+| Toledo, percentual em tempo bom | 82,1% | 79,6% | idem |
+| Estado, razão com os limiares em uso | 3,41 | 3,46 | idem |
+| Estado, percentual em tempo bom | 89,1% | 88,2% | idem |
+| Faixa da sensibilidade, percentual em tempo bom | 78%–93% | 77%–92% | idem |
 | Municípios com mais de 500 dias sem dado | 48 | 80 | idem |
-| Faixa da sensibilidade | 2,6–3,7; 78%–93% | igual | — |
+| Soma dos dias de clima severo nas 399 páginas | 31.543 | 33.896 | dias em que a estação mais próxima não tinha as duas medições passam a usar a reserva, que às vezes registrou clima severo |
 
+A revisão independente achou um defeito alto na primeira versão: a leitura
+descartava dias sem nenhuma hora completa, e com isso sumiam dias severos
+(Toledo caiu de 123 para 117). Corrigido com teste antes do envio.
 README e ADR 0007 reescritos: a estação de reserva quase não ajuda Toledo.
-A conclusão (dia de clima severo com mais interrupções, a maioria delas em
-dias de tempo bom) se mantém.
+A conclusão se mantém.
 
 ## 14/12/2026 00h45 — ciclo 2 (agendado), tarefas 0b (envio) e 0c
 
