@@ -21,6 +21,7 @@ from caiualuz.metricas.interrupcoes import (
     contar_interrupcoes_por_causa,
     contar_interrupcoes_por_mes,
     distribuir_por_faixa_de_duracao,
+    listar_meses_sem_interrupcoes,
     resumir_interrupcoes_por_ano,
 )
 from caiualuz.metricas.ranking import (
@@ -189,7 +190,7 @@ def test_contagem_por_causa_vai_da_mais_frequente_para_a_menos(
 ) -> None:
     por_causa = contar_interrupcoes_por_causa(interrupcoes)
 
-    assert set(por_causa["causa"]) == {"Meio ambiente", "Manutenção programada", "Terceiros"}
+    assert set(por_causa["causa"]) == {"Meio ambiente", "Manutenção", "Terceiros"}
     assert por_causa["quantidade"].tolist() == [1, 1, 1]
 
 
@@ -374,3 +375,45 @@ def test_ultimo_ano_completo_exige_a_maioria_dos_conjuntos_completos() -> None:
     )
 
     assert ultimo_ano_completo(tabela) == 2024
+
+
+def _interrupcoes_nos_meses(meses_por_conjunto: dict[int, list[str]]) -> pd.DataFrame:
+    """Uma interrupção contada por mês informado (texto "AAAA-MM"), em cada conjunto."""
+    linhas = [
+        {"codigo_do_conjunto": conjunto, "inicio": pd.Timestamp(f"{mes}-15 10:00")}
+        for conjunto, meses in meses_por_conjunto.items()
+        for mes in meses
+    ]
+    return pd.DataFrame(linhas).assign(entra_na_contagem=True)
+
+
+def test_mes_sem_nenhuma_interrupcao_de_uma_distribuidora_e_listado() -> None:
+    meses_de_2025 = [f"2025-{mes:02d}" for mes in range(1, 13)]
+    interrupcoes = _interrupcoes_nos_meses(
+        {
+            1: [mes for mes in meses_de_2025 if mes != "2025-06"],
+            2: meses_de_2025,
+            3: [*meses_de_2025, "2026-01", "2026-02"],
+        }
+    )
+    sigla_por_conjunto = {1: "COPEL", 2: "COPEL", 3: "COCEL"}
+
+    lacunas = listar_meses_sem_interrupcoes(interrupcoes, sigla_por_conjunto, date(2026, 2, 28))
+
+    # Junho de 2025 tem interrupções no conjunto 2, então a COPEL não fica sem o mês.
+    assert lacunas == []
+
+
+def test_distribuidora_inteira_sem_um_mes_aparece_e_ano_parcial_vai_ate_o_ultimo_dia() -> None:
+    meses_de_2025 = [f"2025-{mes:02d}" for mes in range(1, 13)]
+    interrupcoes = _interrupcoes_nos_meses(
+        {
+            1: [mes for mes in meses_de_2025 if mes != "2025-06"] + ["2026-01"],
+            3: [*meses_de_2025, "2026-01"],
+        }
+    )
+    sigla_por_conjunto = {1: "COPEL", 3: "COCEL"}
+
+    lacunas = listar_meses_sem_interrupcoes(interrupcoes, sigla_por_conjunto, date(2026, 1, 31))
+
+    assert lacunas == [{"sigla_da_distribuidora": "COPEL", "ano": 2025, "mes": 6}]

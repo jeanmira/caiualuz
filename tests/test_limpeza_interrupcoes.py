@@ -100,7 +100,7 @@ def test_programada_e_causa_ficam_em_colunas_proprias() -> None:
     assert interrupcoes["programada"].tolist() == [False, True, False, False]
     assert interrupcoes["causa"].tolist() == [
         "Meio ambiente",
-        "Manutenção programada",
+        "Manutenção",
         "Próprias do sistema",
         "Terceiros",
     ]
@@ -117,6 +117,10 @@ def test_programada_e_causa_ficam_em_colunas_proprias() -> None:
         ("INTERNA - NAO PROGRAMADA - PROPRIAS DO SISTEMA;NAO IDENTIFICADA", "Próprias do sistema"),
         ("INTERNA NAO PROGRAMADA PROPRIAS DO SISTEMA-FALHA DE MATERIAL", "Próprias do sistema"),
         ("Interna-Não programada-Não classificada", "Não classificada"),
+        ("***INTERNA-NAO PROGRAMADA-MEIO AMBIENTE", "Meio ambiente"),
+        ("INTERNA - NAO PROGRAMADA - PROPRIAS SISTEMA;NAO IDENTIFICADA", "Próprias do sistema"),
+        ("INTERNA-NAO PROGRAMADA-ALIVIO DE CARGA", "Alívio de carga"),
+        ("Interna;Nao Programada;Manutencao;Emergencial", "Manutenção"),
         ("EXTERNA-NAO-PROGRAMADA", "Não classificada"),
         ("---", "Não classificada"),
     ],
@@ -130,6 +134,17 @@ def test_causa_e_lida_com_qualquer_separador_publicado(fato_gerador, causa_esper
     tabela_bruta["DscFatoGeradorInterrupcao"] = fato_gerador
 
     assert padronizar_interrupcoes(tabela_bruta)["causa"].tolist() == [causa_esperada]
+
+
+@pytest.mark.parametrize(
+    ("causa_de_2026", "rotulo_esperado"),
+    [("Alívio de Carga", "Alívio de carga"), ("Origem Externa e Tipo Programada", "Origem externa")],
+)
+def test_causas_que_so_aparecem_no_formato_de_2026_tem_rotulo(causa_de_2026, rotulo_esperado) -> None:
+    tabela_bruta = amostras.interrupcoes_brutas_a_partir_de_2026().head(1).copy()
+    tabela_bruta["DscFatoGeradorCausa"] = causa_de_2026
+
+    assert padronizar_interrupcoes(tabela_bruta)["causa"].tolist() == [rotulo_esperado]
 
 
 def test_motivo_do_expurgo_usa_os_mesmos_rotulos_nos_dois_esquemas() -> None:
