@@ -17,6 +17,7 @@ comparação entre clima severo e tempo bom.
   e 50 mm; rajada de 50, 60 e 70 km/h).
 
 **Consequências.** Em Toledo os dias sem dado caíram de 213 para 30. Nas nove
-combinações, um dia de clima severo tem de 2,6 a 3,6 vezes as interrupções de
+combinações, um dia de clima severo tem de 2,6 a 3,7 vezes as interrupções de
 um dia de tempo bom, e de 78% a 93% das interrupções começam em dias de tempo
-bom: a conclusão não depende do limiar escolhido.
+bom: a conclusão não depende do limiar escolhido. Os números cobrem 2020 a
+2025; 2026 fica fora por causa do formato novo do arquivo de interrupções.

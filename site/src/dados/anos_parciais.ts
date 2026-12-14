@@ -17,6 +17,13 @@ export const PRIMEIRO_ANO_DO_FORMATO_NOVO = 2026;
 export const AVISO_DO_FORMATO_NOVO = "ano parcial, formato novo da ANEEL, não comparável aos anteriores";
 
 export const AVISO_DO_ANO_PARCIAL = "ano parcial";
+/**
+ * As análises de clima juntam anos; por isso param no último ano do formato
+ * antigo do arquivo de interrupções (o pipeline corta em 31/12 desse ano).
+ */
+export const AVISO_DO_PERIODO_DO_CLIMA =
+  `As interrupções de ${PRIMEIRO_ANO_DO_FORMATO_NOVO} em diante ficam fora desta comparação: o arquivo mudou ` +
+  "de formato e registra um mesmo evento uma vez por município atingido.";
 
 export function ehAnoDoFormatoNovo(ano: number): boolean {
   return ano >= PRIMEIRO_ANO_DO_FORMATO_NOVO;

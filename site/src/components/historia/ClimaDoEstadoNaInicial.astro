@@ -4,6 +4,7 @@
  * conforme a rolagem; o número de cada uma aparece quando ela termina. Sem
  * JavaScript, as barras e os números já estão completos.
  */
+import { AVISO_DO_PERIODO_DO_CLIMA } from "../../dados/anos_parciais";
 import FonteDosDados from "../FonteDosDados.astro";
 import { carregarClimaDoEstado, carregarMetadados } from "../../dados/carregar";
 import { FONTES } from "../../dados/fontes";
@@ -55,7 +56,7 @@ const cssDaBarraDeTempoBom = `.clima-do-estado-na-inicial{--cor-do-tempo-bom:${C
     {formatarNumero(limiares.chuva_em_milimetros_por_dia, 0)} mm ou mais. Os outros dias com medição são
     de <strong>tempo bom</strong>. Período de {formatarData(clima.periodo.inicio)} a{" "}
     {formatarData(clima.periodo.fim)}, {clima.quantidade_de_conjuntos} conjuntos elétricos, só
-    interrupções não programadas.
+    interrupções não programadas. {AVISO_DO_PERIODO_DO_CLIMA}
   </p>
 
   <figure class="figura-do-clima" data-grafico-do-clima>

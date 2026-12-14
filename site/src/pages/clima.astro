@@ -1,5 +1,6 @@
 ---
 /** Interrupções em dias de clima severo e de tempo bom, somando o estado inteiro. */
+import { AVISO_DO_PERIODO_DO_CLIMA } from "../dados/anos_parciais";
 import FonteDosDados from "../components/FonteDosDados.astro";
 import GraficoDeBarras from "../components/GraficoDeBarras.astro";
 import TabelaDeSensibilidade from "../components/TabelaDeSensibilidade.astro";
@@ -76,6 +77,7 @@ const barrasDoTotal = [
     soma os {formatarInteiro(clima.quantidade_de_conjuntos)} conjuntos elétricos que atendem o
     Paraná; cada conjunto usa o clima do município em que teve mais interrupções. A unidade é o
     "dia de um conjunto": um mesmo dia do calendário conta uma vez para cada conjunto.
+    {AVISO_DO_PERIODO_DO_CLIMA}
   </p>
   <ul class="indicadores-em-destaque">
     <li>

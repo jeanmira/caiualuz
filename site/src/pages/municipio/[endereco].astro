@@ -7,6 +7,7 @@ import GraficoDeColunas from "../../components/GraficoDeColunas.astro";
 import TabelaDeDados from "../../components/TabelaDeDados.astro";
 import {
   carregarDadosDasDistribuidoras,
+  carregarMapa,
   carregarMetadados,
   carregarMunicipios,
   carregarRanking,
@@ -60,7 +61,8 @@ const anoDeReferencia = ranking.ano_de_referencia;
 const nomeComEstado = `${municipio.nome} (${municipio.sigla_da_unidade_federativa})`;
 
 // O último ano das interrupções só é completo se os dados chegam a 31 de dezembro.
-const ultimoDiaComInterrupcoes = clima.periodo.fim;
+// Vem do mapa, e não do período do clima: o clima para antes do formato novo.
+const ultimoDiaComInterrupcoes = carregarMapa().ultimo_dia_com_interrupcoes;
 const anoIncompletoDasInterrupcoes = ultimoDiaComInterrupcoes.endsWith(ULTIMO_DIA_DO_ANO)
   ? null
   : Number(ultimoDiaComInterrupcoes.slice(0, 4));
