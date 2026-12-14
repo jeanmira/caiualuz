@@ -13,7 +13,9 @@ import FonteDosDados from "../components/FonteDosDados.astro";
 import GraficoDeColunas from "../components/GraficoDeColunas.astro";
 import MapaInterativo from "../components/MapaInterativo.astro";
 import AberturaDaHistoria from "../components/historia/AberturaDaHistoria.astro";
-import ClimaDoMunicipioDaHistoria from "../components/historia/ClimaDoMunicipioDaHistoria.astro";
+import AvisoDeMovimentoReduzido from "../components/historia/AvisoDeMovimentoReduzido.astro";
+import ClimaDoEstadoNaInicial from "../components/historia/ClimaDoEstadoNaInicial.astro";
+import EscolhaDoMunicipio from "../components/historia/EscolhaDoMunicipio.astro";
 import MapaDaHistoria from "../components/historia/MapaDaHistoria.astro";
 import NumeroDoEstado from "../components/historia/NumeroDoEstado.astro";
 import TabelaDeDados from "../components/TabelaDeDados.astro";
@@ -39,7 +41,11 @@ const metadados = carregarMetadados();
 const totais = carregarDadosDasDistribuidoras();
 const ranking = carregarRanking();
 const mapa = carregarMapa();
-const totalDeInterrupcoes = totais.interrupcoes_por_ano.reduce((soma, ano) => soma + ano.quantidade, 0);
+// O número da abertura soma só os anos do formato antigo do arquivo de
+// interrupções; o ano do formato novo aparece à parte, sem entrar na soma.
+const anosComparaveis = totais.interrupcoes_por_ano.filter((linha) => !ehAnoDoFormatoNovo(linha.ano));
+const anosDoFormatoNovo = totais.interrupcoes_por_ano.filter((linha) => ehAnoDoFormatoNovo(linha.ano));
+const totalDeInterrupcoes = anosComparaveis.reduce((soma, linha) => soma + linha.quantidade, 0);
 const quantidadeDeConjuntosDoEstado = totais.distribuidoras.reduce(
   (soma, distribuidora) => soma + distribuidora.quantidade_de_conjuntos,
   0,
@@ -69,28 +75,35 @@ const colunasDeCompensacoes = totais.compensacoes_por_ano.map((compensacoes) => 
     `${compensacoes.ano}: ${formatarReais(compensacoes.valor_pago_em_reais)} em ` +
     `${formatarInteiro(compensacoes.quantidade_de_compensacoes)} compensações`,
 }));
+import { AVISO_DO_ANO_PARCIAL, ehAnoDoFormatoNovo } from "../dados/anos_parciais";
 ---
 
 <Pagina titulo="Falta de energia no Paraná: mapa por município" aparencia="noite">
+  <AvisoDeMovimentoReduzido />
   <AberturaDaHistoria quantidadeDeMunicipios={metadados.quantidade_de_municipios} />
+  <EscolhaDoMunicipio />
   <NumeroDoEstado
     total={totalDeInterrupcoes}
-    primeiroDia={`${metadados.primeiro_ano}-01-01`}
+    primeiroAno={anosComparaveis[0]?.ano ?? metadados.primeiro_ano}
+    ultimoAno={anosComparaveis.at(-1)?.ano ?? metadados.primeiro_ano}
+    anosDoFormatoNovo={anosDoFormatoNovo}
     ultimoDia={mapa.ultimo_dia_com_interrupcoes}
     quantidadeDeConjuntos={quantidadeDeConjuntosDoEstado}
   />
   <MapaDaHistoria />
-  <ClimaDoMunicipioDaHistoria />
 
   <section class="explore" aria-labelledby="titulo-do-explore" data-explore>
     <p class="sobretitulo-da-secao">Explore</p>
-    <h2 id="titulo-do-explore">Agora procure o seu município</h2>
+    <h2 id="titulo-do-explore">Explore o mapa</h2>
     <p class="resumo">
-      O mesmo mapa, livre: troque o indicador, mova a linha do tempo, aproxime com dois dedos ou com a
-      roda do mouse e toque em qualquer um dos {metadados.quantidade_de_municipios} municípios.
+      O mesmo mapa, livre: busque um município, troque o indicador, mova a linha do tempo, ligue a camada
+      de conjuntos elétricos e toque em qualquer um dos {metadados.quantidade_de_municipios} municípios.
+      Para aproximar, use dois dedos ou Ctrl com a roda do mouse.
     </p>
     <MapaInterativo />
   </section>
+
+  <ClimaDoEstadoNaInicial />
 
   <section class="numeros-do-estado" aria-labelledby="titulo-dos-numeros-do-estado">
   <p class="sobretitulo-da-secao">O estado em números</p>
@@ -149,12 +162,12 @@ const colunasDeCompensacoes = totais.compensacoes_por_ano.map((compensacoes) => 
       descricao="Conjuntos elétricos com DEC acima do limite da ANEEL em cada ano"
       colunas={colunasDeConjuntosAcimaDoLimite}
       nomeDaSerie="conjuntos acima do limite de DEC"
-      textoDoPeriodoIncompleto="ano incompleto: o DEC ainda está acumulando"
+      textoDoPeriodoIncompleto="ano parcial: o DEC ainda está acumulando"
     />
     <TabelaDeDados
       cabecalhos={["Ano", "Conjuntos com limite", "Acima do limite de DEC", "Acima do limite de FEC"]}
       linhas={totais.conjuntos_acima_do_limite_por_ano.map((contagem) => [
-        contagem.ano_completo ? String(contagem.ano) : `${contagem.ano} (incompleto)`,
+        contagem.ano_completo ? String(contagem.ano) : `${contagem.ano} (${AVISO_DO_ANO_PARCIAL})`,
         formatarInteiro(contagem.conjuntos_com_limite),
         formatarInteiro(contagem.acima_do_limite_de_dec),
         formatarInteiro(contagem.acima_do_limite_de_fec),
@@ -174,12 +187,14 @@ const colunasDeCompensacoes = totais.compensacoes_por_ano.map((compensacoes) => 
       descricao="Valor das compensações pagas aos consumidores em cada ano, em reais"
       colunas={colunasDeCompensacoes}
       nomeDaSerie="valor pago em compensações (R$)"
-      textoDoPeriodoIncompleto="ano incompleto"
+      textoDoPeriodoIncompleto="ano parcial"
     />
     <TabelaDeDados
       cabecalhos={["Ano", "Meses com dado", "Valor pago", "Quantidade de compensações"]}
       linhas={totais.compensacoes_por_ano.map((compensacoes) => [
-        String(compensacoes.ano),
+        compensacoes.meses_com_dado < MESES_DE_UM_ANO
+          ? `${compensacoes.ano} (${AVISO_DO_ANO_PARCIAL})`
+          : String(compensacoes.ano),
         String(compensacoes.meses_com_dado),
         formatarReais(compensacoes.valor_pago_em_reais),
         formatarInteiro(compensacoes.quantidade_de_compensacoes),

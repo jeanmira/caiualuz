@@ -80,3 +80,43 @@ function criarCopiaParaLeitorDeTela(elemento: HTMLElement, textoFinal: string): 
   elemento.after(copia);
   return copia;
 }
+
+/**
+ * Variante presa à rolagem: o número sobe conforme o elemento atravessa a
+ * tela e desconta quando a pessoa rola de volta.
+ */
+export function ligarContadoresPresosARolagem(elementos: Iterable<HTMLElement>): () => void {
+  const contadores: ContadorLigado[] = [];
+  for (const elemento of elementos) {
+    if (elemento.children.length > 0) continue;
+    const textoFinal = elemento.textContent?.trim() ?? "";
+    const partes = separarNumeroDoTexto(textoFinal);
+    if (!partes) continue;
+    const contador: ContadorLigado = {
+      elemento,
+      textoFinal,
+      copiaCriada: criarCopiaParaLeitorDeTela(elemento, textoFinal),
+      tween: null,
+    };
+    const contagem = { valor: 0 };
+    contador.tween = gsap.to(contagem, {
+      valor: partes.numero,
+      ease: "none",
+      scrollTrigger: { trigger: elemento, start: "top 92%", end: "top 40%", scrub: 0.6 },
+      onUpdate: () => {
+        elemento.textContent = escreverValorDoContador(partes, contagem.valor);
+      },
+    });
+    contadores.push(contador);
+  }
+  return () => {
+    for (const contador of contadores) {
+      contador.tween?.kill();
+      contador.elemento.textContent = contador.textoFinal;
+      if (contador.copiaCriada) {
+        contador.copiaCriada.remove();
+        contador.elemento.removeAttribute("aria-hidden");
+      }
+    }
+  };
+}

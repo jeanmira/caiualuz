@@ -1,0 +1,42 @@
+---
+/**
+ * Nota discreta no topo da página inicial para quem tem o movimento reduzido
+ * ligado no sistema: explica por que nada se move e oferece ligar as
+ * animações só nesta visita (a escolha não é guardada).
+ */
+---
+
+<aside class="aviso-de-movimento" data-aviso-de-movimento hidden>
+  <p>As animações estão desativadas pelas configurações de acessibilidade do seu sistema.</p>
+  <button type="button" data-ativar-animacoes>Ativar animações nesta página</button>
+</aside>
+
+<style>
+  .aviso-de-movimento {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin: 0.5rem 0 0;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--linha-discreta);
+    border-radius: 0.75rem;
+    font-size: 0.9rem;
+    color: var(--texto-secundario);
+  }
+  .aviso-de-movimento[hidden] {
+    display: none;
+  }
+  .aviso-de-movimento p {
+    margin: 0;
+  }
+  .aviso-de-movimento button {
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--cor-da-luz);
+    border-radius: 99rem;
+    background: none;
+    color: var(--texto-principal);
+    font: inherit;
+    cursor: pointer;
+  }
+</style>

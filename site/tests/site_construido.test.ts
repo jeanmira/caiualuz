@@ -177,18 +177,29 @@ test("as páginas de leitura não carregam o GSAP nem o mapa", () => {
   }
 });
 
-test("o mapa da história tem todos os municípios, os conjuntos acima do limite e Toledo", () => {
-  const historia = /<section class="historia"[\s\S]*?<\/section>/.exec(paginaInicial)?.[0] ?? "";
+test("o mapa da história tem todos os municípios, colorido, e os conjuntos acima do limite", () => {
+  const historia = /<section\s+class="historia"[\s\S]*?<\/section>/.exec(paginaInicial)?.[0] ?? "";
   const ranking = JSON.parse(
     readFileSync(path.join(PASTA_DOS_DADOS, "ranking_de_conjuntos.json"), "utf-8"),
   ) as { conjuntos: { razao_de_dec: number }[] };
   const acimaDoLimite = ranking.conjuntos.filter((conjunto) => conjunto.razao_de_dec > 1).length;
   const blocoDosConjuntos = /data-conjuntos-acima-do-limite[\s\S]*?<\/g>/.exec(historia)?.[0] ?? "";
+  const classes = [...historia.matchAll(/class="municipio-da-historia ([^"]+)"/g)].map((encontrado) => encontrado[1]);
 
-  assert.equal((historia.match(/class="municipio-da-historia /g) ?? []).length, mapa.municipios.length);
+  assert.equal(classes.length, mapa.municipios.length);
+  assert.ok(classes.every((classe) => /^(faixa-\d|sem-dado)$/.test(classe)));
   assert.equal((blocoDosConjuntos.match(/<path /g) ?? []).length, acimaDoLimite);
   assert.ok(historia.includes(`${acimaDoLimite}</span> dos 167 conjuntos acima do limite`));
-  assert.match(historia, /data-contorno-do-municipio/);
+});
+
+test("a página inicial não conta a história de Toledo: só a pessoa escolhe o município", () => {
+  const semListasNemExplorador = paginaInicial
+    .replace(/<datalist[\s\S]*?<\/datalist>/g, "")
+    .replace(/<details class="lista-de-municipios[\s\S]*?<\/details>/g, "")
+    .replace(/<section class="explore[\s\S]*?<\/section>/, "")
+    .replace(/<svg[\s\S]*?<\/svg>/g, "");
+
+  assert.doesNotMatch(semListasNemExplorador.replace(/<[^>]+>/g, " "), /Toledo/);
 });
 
 test("nenhuma figura ou tabela mostra 2026 ao lado de outros anos sem o aviso de ano parcial", () => {
@@ -196,7 +207,13 @@ test("nenhuma figura ou tabela mostra 2026 ao lado de outros anos sem o aviso de
   for (const pagina of paginas) {
     const html = readFileSync(path.join(PASTA_DO_SITE, pagina), "utf-8");
     for (const bloco of html.match(/<(figure|table)\b[\s\S]*?<\/\1>/g) ?? []) {
-      const texto = bloco.replace(/<[^>]+>/g, " ");
+      // Datas como "dados de 12/11/2026" dizem quando a fonte foi atualizada, não são um ano da série.
+      const texto = bloco
+        .replace(/<style[\s\S]*?<\/style>/g, " ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\d{2}\/\d{2}\/\d{4}/g, " ")
+        // Números de autos de infração, como "0036/2026-SFT", também não são anos da série.
+        .replace(/\d{4}\/\d{4}-[A-Z-]+/g, " ");
       const temOutroAno = /\b20(1\d|2[0-5])\b/.test(texto);
       if (!/\b2026\b/.test(texto) || !temOutroAno) continue;
       assert.match(texto, /ano parcial/, `${pagina}: bloco com 2026 sem aviso: ${texto.slice(0, 120)}`);

@@ -8,6 +8,7 @@ import { encontrarPorNome } from "../busca.ts";
 import { formatarValorDoItem, montarRotuloDoAno } from "../descricao.ts";
 import { type ChaveDaCamada } from "../indicadores.ts";
 import type { DadosDoMapa, FormaDoConjunto, ItemDoMapa } from "../tipos.ts";
+import { criarAvisoDeZoom } from "./aviso_de_zoom.ts";
 import { type AreaLivre, criarCamera } from "./camera.ts";
 import { criarDica } from "./dica.ts";
 import { criarLinhaDoTempo } from "./linha_do_tempo.ts";
@@ -107,10 +108,17 @@ function ligarMapa(raiz: HTMLElement, dados: DadosDoMapa): void {
   // Para devolver o foco do teclado à forma quando o painel fecha.
   let formaQueAbriuOPainel: SVGElement | null = null;
 
-  const camera = criarCamera(svg, grupoDaCamera, duracao, (ampliado) => {
-    svg.classList.toggle("ampliado", ampliado);
-    botaoDeVoltar.hidden = !ampliado && estado.chaveSelecionada === null;
-  });
+  const avisoDeZoom = criarAvisoDeZoom(buscarElemento<HTMLElement>(raiz, "[data-aviso-de-zoom]"));
+  const camera = criarCamera(
+    svg,
+    grupoDaCamera,
+    duracao,
+    (ampliado) => {
+      svg.classList.toggle("ampliado", ampliado);
+      botaoDeVoltar.hidden = !ampliado && estado.chaveSelecionada === null;
+    },
+    avisoDeZoom.mostrar,
+  );
   const dica = criarDica(buscarElemento<HTMLElement>(raiz, "[data-dica]"), palco);
   const painel = criarPainel(buscarElemento<HTMLElement>(raiz, "[data-painel]"), duracao, () =>
     voltarAoEstadoInteiro(),
@@ -127,15 +135,14 @@ function ligarMapa(raiz: HTMLElement, dados: DadosDoMapa): void {
       itemPorChave: itemPorChaveDeCadaCamada[estado.camada],
       posicaoDoIndicador: estado.posicaoDoIndicador,
       posicaoDoAno: estado.posicaoDoAno,
-      rotuloDoAno: montarRotuloDoAno(dados, estado.posicaoDoAno),
+      rotuloDoAno: montarRotuloDoAno(dados, estado.posicaoDoAno, estado.camada),
     };
   }
 
   function montarConteudoDoPainel(item: ItemDoMapa, recorte: Recorte) {
-    const notaDaSerie = dados.anosIncompletos
-      .map((ano) => ` (${ano}: ${dados.avisoDeAnoIncompleto})`)
-      .join("");
-    return { ...recorte, item, anos: dados.anos, notaDaSerie };
+    const aviso = estado.camada === "municipios" ? dados.avisoDeAnoIncompleto : dados.avisoDoAnoParcialDosConjuntos;
+    const notaDaSerie = dados.anosIncompletos.map((ano) => ` (${ano}: ${aviso})`).join("");
+    return { ...recorte, item, anos: dados.anos, anosSeparados: dados.anosIncompletos, notaDaSerie };
   }
 
   function buscarForma(chave: string): SVGElement | null {

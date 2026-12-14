@@ -179,6 +179,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
     </svg>
 
     <button type="button" class="voltar" data-voltar hidden>← Paraná inteiro</button>
+    <p class="aviso-de-zoom" data-aviso-de-zoom hidden role="status"></p>
     <div class="dica" data-dica hidden>
       <strong data-nome></strong>
       <span data-valor></span>
@@ -470,6 +471,20 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
     background: var(--superficie);
     border: 1px solid var(--linha-discreta);
   }
+  .mapa-interativo .aviso-de-zoom {
+    position: absolute;
+    left: 50%;
+    bottom: 1rem;
+    z-index: 2;
+    margin: 0;
+    padding: 0.35rem 0.8rem;
+    border-radius: 99rem;
+    background: var(--texto-principal);
+    color: var(--superficie);
+    font-size: 0.85rem;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
   .mapa-interativo .dica {
     position: absolute;
     z-index: 2;
@@ -611,6 +626,13 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
     stroke-linejoin: round;
     stroke-linecap: round;
   }
+  /* Ano parcial ou de formato novo: ponto vazado e tracejado, fora da linha. */
+  .mapa-interativo .ponto-separado {
+    fill: none;
+    stroke: var(--serie-1);
+    stroke-width: 1.5;
+    stroke-dasharray: 2 2;
+  }
   .mapa-interativo .ponto-do-ano {
     fill: var(--serie-1);
     stroke: var(--superficie);
@@ -680,7 +702,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
   }
   /* O "!important" garante que nenhuma regra mais específica acima religue o movimento. */
   @media (prefers-reduced-motion: reduce) {
-    .mapa-interativo * {
+    :root:not(.animacoes-ativadas) .mapa-interativo * {
       animation: none !important;
       transition: none !important;
     }

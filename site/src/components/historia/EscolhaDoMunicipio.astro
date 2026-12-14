@@ -1,0 +1,101 @@
+---
+/**
+ * Busca grande logo depois da abertura: a pessoa escolhe o município dela, e
+ * a história passa a contar a história desse município. Sem JavaScript, a
+ * lista com o link de cada município faz o mesmo papel.
+ */
+import { obterHistoriaMontada } from "../../historia/montagem";
+
+const municipios = obterHistoriaMontada()
+  .municipios.filter((municipio) => municipio.nome !== "")
+  .toSorted((primeiro, segundo) => primeiro.nome.localeCompare(segundo.nome, "pt-BR"));
+---
+
+<section class="escolha" aria-labelledby="titulo-da-escolha" data-escolha>
+  <form class="formulario-da-escolha" role="search" data-formulario-da-escolha hidden>
+    <label id="titulo-da-escolha" for="campo-da-escolha">Escolha seu município</label>
+    <div class="campo-e-botao">
+      <input
+        id="campo-da-escolha"
+        type="search"
+        list="nomes-para-a-escolha"
+        autocomplete="off"
+        placeholder="Digite o nome da sua cidade"
+        data-campo-da-escolha
+      />
+      <button type="submit">Ver</button>
+    </div>
+    <datalist id="nomes-para-a-escolha">
+      {municipios.map((municipio) => <option value={municipio.nome} />)}
+    </datalist>
+    <p class="aviso-da-escolha" role="status" data-aviso-da-escolha></p>
+    <p class="convite-da-escolha">Ou toque em qualquer município do mapa logo abaixo.</p>
+  </form>
+  <details class="lista-de-municipios">
+    <summary>Ver a lista dos {municipios.length} municípios</summary>
+    <ul>
+      {municipios.map((municipio) => (
+        <li><a href={municipio.endereco}>{municipio.nome}</a></li>
+      ))}
+    </ul>
+  </details>
+</section>
+
+<style>
+  .escolha {
+    max-width: 44rem;
+    padding: 1rem 0 5rem;
+  }
+  .formulario-da-escolha label {
+    display: block;
+    margin-bottom: 0.75rem;
+    font-family: var(--fonte-de-titulo);
+    font-size: clamp(1.9rem, 5vw, 3rem);
+    font-weight: 650;
+    line-height: 1.1;
+    color: var(--cor-da-luz);
+  }
+  .campo-e-botao {
+    display: flex;
+    gap: 0.6rem;
+  }
+  .campo-e-botao input {
+    flex: 1;
+    min-width: 0;
+    min-height: 3.6rem;
+    padding: 0 1.1rem;
+    border: 2px solid var(--cor-da-luz);
+    border-radius: 0.9rem;
+    background: var(--superficie-secundaria);
+    color: var(--texto-principal);
+    font: inherit;
+    font-size: 1.2rem;
+  }
+  .campo-e-botao button {
+    min-height: 3.6rem;
+    padding: 0 1.4rem;
+    border: 0;
+    border-radius: 0.9rem;
+    background: var(--cor-da-luz);
+    color: var(--cor-da-noite);
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .aviso-da-escolha:empty {
+    display: none;
+  }
+  .convite-da-escolha {
+    margin: 0.75rem 0 0;
+    color: var(--texto-secundario);
+  }
+  .lista-de-municipios {
+    margin-top: 1.25rem;
+  }
+  .lista-de-municipios ul {
+    columns: 12rem auto;
+    padding-left: 1.1rem;
+    font-size: 0.92rem;
+  }
+</style>

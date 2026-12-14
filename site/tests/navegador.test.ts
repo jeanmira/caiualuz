@@ -321,80 +321,229 @@ function lerEstadoDoMapaDaHistoria(pagina: Page): Promise<string | null> {
   return pagina.locator("[data-desenho-da-historia]").getAttribute("data-estado");
 }
 
-test("sem JavaScript a história está completa: título, número, passos e mapa", async () => {
+// Cores que denunciam o defeito antigo (mapa apagado na transição) ou um preenchimento vazio.
+const PREENCHIMENTOS_PROIBIDOS = new Set(["rgb(42, 37, 51)", "none", "rgba(0, 0, 0, 0)", ""]);
+
+/** Confere todos os municípios do mapa da história: nenhum sem cor, e o "sem dado" só onde falta dado. */
+function contarMunicipiosSemCor(pagina: Page): Promise<number> {
+  return pagina.locator("[data-municipios-da-historia] path").evaluateAll((formas, proibidos) => {
+    const anoMostrado = document.querySelector("[data-numero-do-ano]")?.textContent ?? "";
+    const anos = (document.querySelector<SVGSVGElement>("[data-desenho-da-historia]")?.dataset.anos ?? "").split(" ");
+    const posicao = anos.indexOf(anoMostrado);
+    return formas.filter((forma) => {
+      const preenchimento = getComputedStyle(forma).fill;
+      if ((proibidos as string[]).includes(preenchimento)) return true;
+      const faixa = ((forma as SVGPathElement).dataset.faixas ?? "").split(" ")[posicao];
+      return preenchimento === "rgb(61, 56, 70)" && faixa !== "-";
+    }).length;
+  }, [...PREENCHIMENTOS_PROIBIDOS]);
+}
+
+test("sem JavaScript a página mostra o Paraná, os passos e a lista de municípios com link", async () => {
   const { pagina } = await abrirPaginaInicial({ javaScriptEnabled: false });
 
   assert.equal(await pagina.locator("[data-titulo-que-acende]").innerText(), "Caiu a Luz");
-  assert.match(await pagina.locator("#o-numero [data-contador]").innerText(), /^\d{1,3}(\.\d{3})+$/);
-  assert.equal(await pagina.locator("[data-passo]").count(), 4);
-  for (const passo of await pagina.locator("[data-passo]").all()) {
-    assert.ok((await passo.innerText()).length > 80);
-  }
+  assert.equal(await pagina.locator('[data-passo]:not([hidden])').count(), 3);
+  assert.equal(await pagina.locator(".passo-do-municipio:not([hidden])").count(), 0);
+  assert.equal(await pagina.locator(".lista-de-municipios a").count(), 399);
   assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "resumo");
-  assert.ok(await pagina.locator("[data-contorno-do-municipio]").isVisible());
-  assert.equal(await pagina.locator("[data-valores-de-cada-ano] li").count(), 7);
+  assert.equal(await contarMunicipiosSemCor(pagina), 0);
+  assert.equal(await pagina.locator("[data-formulario-da-escolha]").isVisible(), false);
   await pagina.context().close();
 });
 
-test("a rolagem leva o mapa da história de passo em passo, nos dois sentidos", async () => {
+test("a história acompanha a rolagem: valores intermediários no meio e volta ao rolar para cima", async () => {
   const { pagina, erros } = await abrirPaginaInicial({});
+  const lerOpacidades = () =>
+    pagina.evaluate(() => ({
+      municipios: Number(getComputedStyle(document.querySelector("[data-municipios-da-historia]") as Element).opacity),
+      conjuntos: [...document.querySelectorAll("[data-conjuntos-acima-do-limite] path")].map((forma) =>
+        Number(getComputedStyle(forma).opacity),
+      ),
+    }));
 
-  await rolarAtePasso(pagina, "estado");
-  assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "estado");
-  await rolarAtePasso(pagina, "municipio");
-  assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "municipio");
-  assert.match((await pagina.locator("[data-camera-da-historia]").getAttribute("transform")) ?? "", /matrix\((?!1,0,0,1,0,0\))/);
+  await rolarAtePasso(pagina, "acima-do-limite", 0.1);
+  const noMeio = await lerOpacidades();
+  await rolarAtePasso(pagina, "acima-do-limite", 0.5);
+  const noCentro = await lerOpacidades();
+  await rolarAtePasso(pagina, "estado", 0.5);
+  const deVolta = await lerOpacidades();
 
+  assert.ok(noMeio.municipios < 1 && noMeio.municipios >= 0.55, `opacidade no meio: ${noMeio.municipios}`);
+  assert.ok(noMeio.conjuntos.some((opacidade) => opacidade > 0 && opacidade < 1), "a hachura não cresceu aos poucos");
+  assert.ok(noCentro.conjuntos.filter((opacidade) => opacidade > 0.9).length > noMeio.conjuntos.filter((opacidade) => opacidade > 0.9).length);
+  assert.ok(deVolta.municipios > 0.95, "ao voltar, os municípios não recuperaram a opacidade");
+  assert.ok(deVolta.conjuntos.every((opacidade) => opacidade < 0.1), "ao voltar, a hachura não sumiu");
+  assert.deepEqual(erros, []);
+  await pagina.context().close();
+});
+
+test("a linha do tempo avança e volta no tempo com a rolagem, interpolando a cor", async () => {
+  const { pagina } = await abrirPaginaInicial({});
+  const lerAno = () => pagina.locator("[data-numero-do-ano]").innerText();
+
+  await rolarAtePasso(pagina, "linha-do-tempo", 0.3);
+  const anoNoComeco = Number(await lerAno());
+  const coresInterpoladas = await pagina
+    .locator("[data-municipios-da-historia] path")
+    .evaluateAll((formas) => formas.filter((forma) => (forma as SVGPathElement).style.fill !== "").length);
+  await rolarAtePasso(pagina, "linha-do-tempo", 0.8);
+  const anoAdiante = Number(await lerAno());
+  await rolarAtePasso(pagina, "linha-do-tempo", 0.3);
+  const anoDeVolta = Number(await lerAno());
+
+  assert.ok(coresInterpoladas > 300, "as cores não estão sendo pintadas pela rolagem");
+  assert.ok(anoAdiante > anoNoComeco, `${anoNoComeco} -> ${anoAdiante}`);
+  assert.ok(anoDeVolta < anoAdiante, `${anoAdiante} -> ${anoDeVolta}`);
+  await pagina.context().close();
+});
+
+test("em cada passo e no meio das transições, nenhum município fica sem cor", async () => {
+  const { pagina } = await abrirPaginaInicial({});
+
+  for (const [passo, fracao] of [
+    ["estado", 0.2],
+    ["estado", 0.6],
+    ["acima-do-limite", 0.2],
+    ["acima-do-limite", 0.5],
+    ["acima-do-limite", 0.9],
+    ["linha-do-tempo", 0.1],
+    ["linha-do-tempo", 0.5],
+    ["linha-do-tempo", 0.95],
+  ] as const) {
+    await rolarAtePasso(pagina, passo, fracao);
+    // Uma leitura no meio da suavização e outra depois dela.
+    assert.equal(await contarMunicipiosSemCor(pagina), 0, `${passo} ${fracao}, durante`);
+    await pagina.waitForTimeout(500);
+    assert.equal(await contarMunicipiosSemCor(pagina), 0, `${passo} ${fracao}, depois`);
+  }
+  await pagina.context().close();
+});
+
+test("o número grande conta com a rolagem e desconta ao voltar", async () => {
+  const { pagina } = await abrirPaginaInicial({});
+  const numero = pagina.locator("#o-numero [data-contador]");
+  const lerNumero = async () => Number((await numero.innerText()).replaceAll(".", ""));
+  const posicionar = (fracaoDaTela: number) =>
+    pagina.evaluate((fracao) => {
+      const elemento = document.querySelector("#o-numero [data-contador]") as HTMLElement;
+      window.scrollTo(0, elemento.getBoundingClientRect().top + window.scrollY - window.innerHeight * fracao);
+    }, fracaoDaTela);
+
+  await posicionar(0.7);
+  await pagina.waitForTimeout(900);
+  const noMeio = await lerNumero();
+  await posicionar(0.2);
+  await pagina.waitForTimeout(900);
+  const noFim = await lerNumero();
+  await posicionar(0.8);
+  await pagina.waitForTimeout(900);
+  const deVolta = await lerNumero();
+
+  assert.ok(noMeio > 0 && noMeio < noFim, `${noMeio} / ${noFim}`);
+  assert.ok(deVolta < noMeio, `${deVolta} / ${noMeio}`);
+  await pagina.context().close();
+});
+
+test("com movimento reduzido, há aviso, tudo aparece pronto e o botão liga as animações nesta visita", async () => {
+  const { pagina, erros } = await abrirPaginaInicial({ reducedMotion: "reduce" });
+  const aviso = pagina.locator("[data-aviso-de-movimento]");
+
+  assert.ok(await aviso.isVisible());
+  assert.match(await aviso.innerText(), /animações estão desativadas pelas configurações de acessibilidade/);
+  assert.match(await pagina.locator("#o-numero [data-contador]").innerText(), /^\d{1,3}(\.\d{3})+$/);
   await rolarAtePasso(pagina, "acima-do-limite");
-
   assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "acima-do-limite");
   assert.equal(
     await pagina.locator("[data-conjuntos-acima-do-limite]").evaluate((grupo) => getComputedStyle(grupo).opacity),
     "1",
   );
 
-  await rolarAtePasso(pagina, "linha-do-tempo", 0.97);
+  await pagina.locator("[data-ativar-animacoes]").click();
 
-  assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "linha-do-tempo");
-  assert.equal(await pagina.locator("[data-ano-em-destaque]").innerText(), "2026");
-  assert.deepEqual(erros, []);
-  await pagina.context().close();
-});
-
-test("com movimento reduzido, números e título já aparecem prontos e o mapa troca de passo sem transição", async () => {
-  const { pagina, erros } = await abrirPaginaInicial({ reducedMotion: "reduce" });
-  const numeroNoHtml = await pagina.locator("#o-numero [data-contador]").innerText();
-
-  assert.match(numeroNoHtml, /^\d{1,3}(\.\d{3})+$/);
-  assert.equal(await pagina.locator("[data-titulo-que-acende] div, [data-titulo-que-acende] span").count(), 0);
-
-  await rolarAtePasso(pagina, "municipio");
-
-  assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "municipio");
-  assert.equal(await pagina.locator("#o-numero [data-contador]").innerText(), numeroNoHtml);
-  assert.deepEqual(erros, []);
-  await pagina.context().close();
-});
-
-test("se o movimento reduzido for ligado no meio da linha do tempo, o mapa continua no passo certo", async () => {
-  const { pagina, erros } = await abrirPaginaInicial({});
-  await rolarAtePasso(pagina, "linha-do-tempo", 0.6);
-
-  await pagina.emulateMedia({ reducedMotion: "reduce" });
-  await pagina.waitForTimeout(600);
-  await rolarAtePasso(pagina, "linha-do-tempo", 0.7);
-
-  assert.equal(await lerEstadoDoMapaDaHistoria(pagina), "linha-do-tempo");
-  assert.match(
-    (await pagina.locator("[data-camera-da-historia]").getAttribute("transform")) ?? "",
-    /matrix\((?!1,0,0,1,0,0\))/,
+  assert.equal(await aviso.isVisible(), false);
+  assert.match((await pagina.locator("html").getAttribute("class")) ?? "", /animacoes-ativadas/);
+  // Com as animações ligadas, a opacidade acompanha a rolagem: em algum ponto
+  // do começo do passo ela está entre o início (1) e o fim (0,55).
+  const opacidades: number[] = [];
+  await rolarAtePasso(pagina, "estado");
+  for (const fracao of [0, 0.03, 0.06, 0.09, 0.12]) {
+    await rolarAtePasso(pagina, "acima-do-limite", fracao);
+    await pagina.waitForTimeout(300);
+    opacidades.push(
+      Number(await pagina.locator("[data-municipios-da-historia]").evaluate((grupo) => getComputedStyle(grupo).opacity)),
+    );
+  }
+  assert.ok(
+    opacidades.some((opacidade) => opacidade < 0.99 && opacidade > 0.56),
+    `com animações ligadas, a opacidade deveria passar pelo meio: ${opacidades.join(", ")}`,
   );
-  const classesDosMunicipios = await pagina
-    .locator(".municipio-da-historia")
-    .evaluateAll((formas) => formas.map((forma) => forma.getAttribute("class") ?? ""));
-  assert.ok(classesDosMunicipios.every((classe) => /\b(faixa-\d|sem-dado)\b/.test(classe)));
+  await pagina.reload();
+  await pagina.waitForSelector("[data-mapa][data-pronto]");
+  assert.ok(await aviso.isVisible(), "a escolha não deveria ser guardada");
   assert.deepEqual(erros, []);
   await pagina.context().close();
+});
+
+test("escolher o município pela busca conta a história dele e vai para o endereço da página", async () => {
+  const { pagina, erros } = await abrirPaginaInicial({});
+  const campo = pagina.locator("[data-campo-da-escolha]");
+
+  await campo.fill("toledo");
+  await campo.press("Enter");
+  await pagina.waitForURL(/\?municipio=toledo$/);
+  await pagina.waitForSelector('[data-passo="municipio-zoom"]:not([hidden])');
+
+  assert.equal(await pagina.locator("[data-nome-do-escolhido]").innerText(), "Toledo");
+  assert.ok((await pagina.locator("[data-conjuntos-do-escolhido] dt").count()) >= 1);
+  assert.match(await pagina.locator("[data-anos-do-escolhido]").innerText(), /2026 \(ano parcial, formato novo da ANEEL/);
+  await rolarAtePasso(pagina, "municipio-conjuntos");
+  assert.match((await pagina.locator("[data-camera-da-historia]").getAttribute("transform")) ?? "", /matrix\((?!1,0,0,1,0,0\))/);
+  assert.equal(await contarMunicipiosSemCor(pagina), 0);
+
+  await pagina.goBack();
+  await pagina.waitForFunction(() => document.querySelector<HTMLElement>('[data-passo="municipio-zoom"]')?.hidden);
+  assert.doesNotMatch(pagina.url(), /municipio=/);
+
+  await pagina.goForward();
+  await pagina.waitForSelector('[data-passo="municipio-zoom"]:not([hidden])');
+  assert.equal(await pagina.locator("[data-nome-do-escolhido]").innerText(), "Toledo");
+
+  await pagina.locator("[data-ver-o-estado]").click();
+  await pagina.waitForFunction(() => document.querySelector<HTMLElement>('[data-passo="municipio-zoom"]')?.hidden);
+  assert.doesNotMatch(pagina.url(), /municipio=/);
+  assert.deepEqual(erros, []);
+  await pagina.context().close();
+});
+
+test("o mapa da história responde ao mouse: dica ao passar e escolha ao clicar", async () => {
+  const { pagina, erros } = await abrirPaginaInicial({});
+  await rolarAtePasso(pagina, "estado");
+  const curitiba = pagina.locator('[data-municipios-da-historia] [data-chave="4106902"]');
+  assert.ok(await pagina.locator("[data-convite-para-tocar]").isVisible());
+
+  await curitiba.hover();
+
+  assert.match(await pagina.locator("[data-dica-da-historia]").innerText(), /^Curitiba\n\d+ em \d{4}/);
+  assert.match(await curitiba.evaluate((forma) => getComputedStyle(forma).cursor), /pointer/);
+
+  await curitiba.click();
+  await pagina.waitForURL(/\?municipio=curitiba$/);
+  await pagina.waitForSelector('[data-passo="municipio-zoom"]:not([hidden])');
+  assert.equal(await pagina.locator("[data-nome-do-escolhido]").innerText(), "Curitiba");
+  assert.deepEqual(erros, []);
+  await pagina.context().close();
+});
+
+test("abrir a página com ?municipio= já mostra a história do município", async () => {
+  const contexto = await navegador.newContext({ viewport: TELA_DE_COMPUTADOR });
+  const pagina = await contexto.newPage();
+  await pagina.goto(`${enderecoDoSite}?municipio=londrina`);
+
+  await pagina.waitForSelector('[data-passo="municipio-zoom"]:not([hidden])');
+
+  assert.equal(await pagina.locator("[data-nome-do-escolhido]").innerText(), "Londrina");
+  await contexto.close();
 });
 
 test("nas páginas de município, o leitor de tela recebe o valor final dos números que contam", async () => {
@@ -464,7 +613,7 @@ for (const largura of [375, 768, 1440]) {
   test(`em ${largura} px de largura não há rolagem lateral`, async () => {
     const { pagina } = await abrirPaginaInicial({ viewport: { width: largura, height: 850 } });
 
-    for (const passo of ["estado", "municipio", "linha-do-tempo"]) {
+    for (const passo of ["estado", "acima-do-limite", "linha-do-tempo"]) {
       await rolarAtePasso(pagina, passo);
       const sobra = await pagina.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
