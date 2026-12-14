@@ -98,7 +98,6 @@ def test_conjuntos_de_cada_municipio_nao_se_repetem_e_existem_no_mapa() -> None:
 
 def test_dias_classificados_somam_o_periodo_inteiro_em_cada_municipio() -> None:
     """Clima severo, tempo bom e sem dado dividem todos os dias, sem sobra nem repetição."""
-
     for arquivo in list((PASTA_PROCESSADA / "municipios").glob("*.json"))[:40]:
         clima = json.loads(arquivo.read_text(encoding="utf-8"))["clima"]
         inicio = date.fromisoformat(clima["periodo"]["inicio"])
