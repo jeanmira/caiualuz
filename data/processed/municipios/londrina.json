@@ -82,7 +82,7 @@
     "tipo_de_dia": "tempo_bom"
    }
   ],
-  "dias_sem_dado_so_com_a_estacao_mais_proxima": 1696,
+  "dias_sem_dado_so_com_a_estacao_mais_proxima": 1695,
   "periodo": {
    "fim": "2025-12-31",
    "inicio": "2020-01-01"
@@ -299,13 +299,13 @@
    },
    {
     "ano": 2026,
-    "dias": 2,
-    "interrupcoes": 119,
-    "interrupcoes_por_dia": 59.5,
-    "mediana_de_restabelecimento_em_minutos": 236.0,
+    "dias": 13,
+    "interrupcoes": 1787,
+    "interrupcoes_por_dia": 137.4615,
+    "mediana_de_restabelecimento_em_minutos": 287.0,
     "tipo_de_dia": "clima_severo",
-    "unidades_consumidoras_atingidas": 9120,
-    "unidades_consumidoras_atingidas_por_dia": 4560.0
+    "unidades_consumidoras_atingidas": 145647,
+    "unidades_consumidoras_atingidas_por_dia": 11203.6154
    },
    {
     "ano": 2026,
@@ -319,13 +319,13 @@
    },
    {
     "ano": 2026,
-    "dias": 213,
-    "interrupcoes": 12017,
-    "interrupcoes_por_dia": 56.4178,
-    "mediana_de_restabelecimento_em_minutos": 200.0,
+    "dias": 202,
+    "interrupcoes": 10349,
+    "interrupcoes_por_dia": 51.2327,
+    "mediana_de_restabelecimento_em_minutos": 192.0,
     "tipo_de_dia": "sem_dado_meteorologico",
-    "unidades_consumidoras_atingidas": 561098,
-    "unidades_consumidoras_atingidas_por_dia": 2634.2629
+    "unidades_consumidoras_atingidas": 424571,
+    "unidades_consumidoras_atingidas_por_dia": 2101.8366
    }
   ],
   "sensibilidade": [
@@ -360,16 +360,16 @@
    {
     "chuva_em_milimetros_por_dia": 30.0,
     "dias_de_clima_severo": 91,
-    "dias_de_tempo_bom": 2094,
-    "dias_sem_dado": 7,
+    "dias_de_tempo_bom": 2093,
+    "dias_sem_dado": 8,
     "interrupcoes_em_clima_severo": 7256,
-    "interrupcoes_em_tempo_bom": 70889,
+    "interrupcoes_em_tempo_bom": 70824,
     "interrupcoes_por_dia_em_clima_severo": 79.7363,
-    "interrupcoes_por_dia_em_tempo_bom": 33.8534,
+    "interrupcoes_por_dia_em_tempo_bom": 33.8385,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 90.7147,
+    "percentual_em_tempo_bom": 90.707,
     "rajada_em_quilometros_por_hora": 70.0,
-    "razao_entre_clima_severo_e_tempo_bom": 2.3553
+    "razao_entre_clima_severo_e_tempo_bom": 2.3564
    },
    {
     "chuva_em_milimetros_por_dia": 40.0,
@@ -402,16 +402,16 @@
    {
     "chuva_em_milimetros_por_dia": 40.0,
     "dias_de_clima_severo": 59,
-    "dias_de_tempo_bom": 2126,
-    "dias_sem_dado": 7,
+    "dias_de_tempo_bom": 2125,
+    "dias_sem_dado": 8,
     "interrupcoes_em_clima_severo": 5325,
-    "interrupcoes_em_tempo_bom": 72820,
+    "interrupcoes_em_tempo_bom": 72755,
     "interrupcoes_por_dia_em_clima_severo": 90.2542,
-    "interrupcoes_por_dia_em_tempo_bom": 34.2521,
+    "interrupcoes_por_dia_em_tempo_bom": 34.2376,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 93.1857,
+    "percentual_em_tempo_bom": 93.1801,
     "rajada_em_quilometros_por_hora": 70.0,
-    "razao_entre_clima_severo_e_tempo_bom": 2.635
+    "razao_entre_clima_severo_e_tempo_bom": 2.6361
    },
    {
     "chuva_em_milimetros_por_dia": 50.0,
@@ -444,16 +444,16 @@
    {
     "chuva_em_milimetros_por_dia": 50.0,
     "dias_de_clima_severo": 41,
-    "dias_de_tempo_bom": 2144,
-    "dias_sem_dado": 7,
+    "dias_de_tempo_bom": 2143,
+    "dias_sem_dado": 8,
     "interrupcoes_em_clima_severo": 4342,
-    "interrupcoes_em_tempo_bom": 73803,
+    "interrupcoes_em_tempo_bom": 73738,
     "interrupcoes_por_dia_em_clima_severo": 105.9024,
-    "interrupcoes_por_dia_em_tempo_bom": 34.423,
+    "interrupcoes_por_dia_em_tempo_bom": 34.4088,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 94.4437,
+    "percentual_em_tempo_bom": 94.439,
     "rajada_em_quilometros_por_hora": 70.0,
-    "razao_entre_clima_severo_e_tempo_bom": 3.0765
+    "razao_entre_clima_severo_e_tempo_bom": 3.0778
    }
   ]
  },
@@ -1317,19 +1317,19 @@
  "estacoes_meteorologicas": [
   {
    "codigo_inmet": "A842",
-   "dias_usados": 496,
+   "dias_usados": 497,
    "distancia_em_quilometros": 56,
    "nome": "Nova Fatima"
   },
   {
    "codigo_inmet": "A835",
-   "dias_usados": 1354,
+   "dias_usados": 1361,
    "distancia_em_quilometros": 85,
    "nome": "Maringa"
   },
   {
    "codigo_inmet": "A871",
-   "dias_usados": 396,
+   "dias_usados": 399,
    "distancia_em_quilometros": 99,
    "nome": "Japira"
   }
@@ -1375,7 +1375,7 @@
    "ano": 2026,
    "interrupcoes_por_mil_unidades_consumidoras": 61.8969,
    "mediana_de_restabelecimento_em_minutos": 202.0,
-   "percentual_em_tempo_bom": 95.5497
+   "percentual_em_tempo_bom": 58.8439
   }
  ],
  "interrupcoes": {

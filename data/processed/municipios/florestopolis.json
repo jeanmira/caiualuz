@@ -82,7 +82,7 @@
     "tipo_de_dia": "clima_severo"
    }
   ],
-  "dias_sem_dado_so_com_a_estacao_mais_proxima": 427,
+  "dias_sem_dado_so_com_a_estacao_mais_proxima": 426,
   "periodo": {
    "fim": "2025-12-31",
    "inicio": "2020-01-01"
@@ -299,13 +299,13 @@
    },
    {
     "ano": 2026,
-    "dias": 0,
-    "interrupcoes": 0,
-    "interrupcoes_por_dia": null,
-    "mediana_de_restabelecimento_em_minutos": null,
+    "dias": 8,
+    "interrupcoes": 141,
+    "interrupcoes_por_dia": 17.625,
+    "mediana_de_restabelecimento_em_minutos": 316.0,
     "tipo_de_dia": "clima_severo",
-    "unidades_consumidoras_atingidas": 0,
-    "unidades_consumidoras_atingidas_por_dia": null
+    "unidades_consumidoras_atingidas": 10538,
+    "unidades_consumidoras_atingidas_por_dia": 1317.25
    },
    {
     "ano": 2026,
@@ -319,13 +319,13 @@
    },
    {
     "ano": 2026,
-    "dias": 256,
-    "interrupcoes": 2338,
-    "interrupcoes_por_dia": 9.1328,
-    "mediana_de_restabelecimento_em_minutos": 186.5,
+    "dias": 248,
+    "interrupcoes": 2197,
+    "interrupcoes_por_dia": 8.8589,
+    "mediana_de_restabelecimento_em_minutos": 182.65,
     "tipo_de_dia": "sem_dado_meteorologico",
-    "unidades_consumidoras_atingidas": 107923,
-    "unidades_consumidoras_atingidas_por_dia": 421.5742
+    "unidades_consumidoras_atingidas": 97385,
+    "unidades_consumidoras_atingidas_por_dia": 392.6815
    }
   ],
   "sensibilidade": [
@@ -360,16 +360,16 @@
    {
     "chuva_em_milimetros_por_dia": 30.0,
     "dias_de_clima_severo": 81,
-    "dias_de_tempo_bom": 1774,
-    "dias_sem_dado": 337,
+    "dias_de_tempo_bom": 1773,
+    "dias_sem_dado": 338,
     "interrupcoes_em_clima_severo": 1406,
-    "interrupcoes_em_tempo_bom": 9865,
+    "interrupcoes_em_tempo_bom": 9850,
     "interrupcoes_por_dia_em_clima_severo": 17.358,
-    "interrupcoes_por_dia_em_tempo_bom": 5.5609,
+    "interrupcoes_por_dia_em_tempo_bom": 5.5556,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 87.5255,
+    "percentual_em_tempo_bom": 87.5089,
     "rajada_em_quilometros_por_hora": 70.0,
-    "razao_entre_clima_severo_e_tempo_bom": 3.1215
+    "razao_entre_clima_severo_e_tempo_bom": 3.1244
    },
    {
     "chuva_em_milimetros_por_dia": 40.0,
@@ -402,16 +402,16 @@
    {
     "chuva_em_milimetros_por_dia": 40.0,
     "dias_de_clima_severo": 53,
-    "dias_de_tempo_bom": 1802,
-    "dias_sem_dado": 337,
+    "dias_de_tempo_bom": 1801,
+    "dias_sem_dado": 338,
     "interrupcoes_em_clima_severo": 925,
-    "interrupcoes_em_tempo_bom": 10346,
+    "interrupcoes_em_tempo_bom": 10331,
     "interrupcoes_por_dia_em_clima_severo": 17.4528,
-    "interrupcoes_por_dia_em_tempo_bom": 5.7414,
+    "interrupcoes_por_dia_em_tempo_bom": 5.7363,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 91.7931,
+    "percentual_em_tempo_bom": 91.7822,
     "rajada_em_quilometros_por_hora": 70.0,
-    "razao_entre_clima_severo_e_tempo_bom": 3.0398
+    "razao_entre_clima_severo_e_tempo_bom": 3.0425
    },
    {
     "chuva_em_milimetros_por_dia": 50.0,
@@ -444,16 +444,16 @@
    {
     "chuva_em_milimetros_por_dia": 50.0,
     "dias_de_clima_severo": 35,
-    "dias_de_tempo_bom": 1820,
-    "dias_sem_dado": 337,
+    "dias_de_tempo_bom": 1819,
+    "dias_sem_dado": 338,
     "interrupcoes_em_clima_severo": 678,
-    "interrupcoes_em_tempo_bom": 10593,
+    "interrupcoes_em_tempo_bom": 10578,
     "interrupcoes_por_dia_em_clima_severo": 19.3714,
-    "interrupcoes_por_dia_em_tempo_bom": 5.8203,
+    "interrupcoes_por_dia_em_tempo_bom": 5.8153,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 93.9846,
+    "percentual_em_tempo_bom": 93.9765,
     "rajada_em_quilometros_por_hora": 70.0,
-    "razao_entre_clima_severo_e_tempo_bom": 3.3282
+    "razao_entre_clima_severo_e_tempo_bom": 3.3311
    }
   ]
  },
@@ -609,13 +609,13 @@
  "estacoes_meteorologicas": [
   {
    "codigo_inmet": "A835",
-   "dias_usados": 1782,
+   "dias_usados": 1791,
    "distancia_em_quilometros": 79,
    "nome": "Maringa"
   },
   {
    "codigo_inmet": "A850",
-   "dias_usados": 92,
+   "dias_usados": 91,
    "distancia_em_quilometros": 79,
    "nome": "Paranapoema"
   }
@@ -661,7 +661,7 @@
    "ano": 2026,
    "interrupcoes_por_mil_unidades_consumidoras": 106.7288,
    "mediana_de_restabelecimento_em_minutos": 186.0,
-   "percentual_em_tempo_bom": 100.0
+   "percentual_em_tempo_bom": 43.1452
   }
  ],
  "interrupcoes": {

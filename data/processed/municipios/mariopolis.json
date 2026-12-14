@@ -2,12 +2,12 @@
  "clima": {
   "dias_com_mais_interrupcoes": [
    {
-    "chuva_em_milimetros": 45.4,
-    "codigo_da_estacao": "A843",
+    "chuva_em_milimetros": null,
+    "codigo_da_estacao": "A876",
     "data": "2023-10-04",
     "interrupcoes": 229,
-    "rajada_maxima_em_quilometros_por_hora": 35.28,
-    "tipo_de_dia": "tempo_bom"
+    "rajada_maxima_em_quilometros_por_hora": 66.6,
+    "tipo_de_dia": "clima_severo"
    },
    {
     "chuva_em_milimetros": 5.8,
@@ -82,38 +82,38 @@
     "tipo_de_dia": "clima_severo"
    }
   ],
-  "dias_sem_dado_so_com_a_estacao_mais_proxima": 601,
+  "dias_sem_dado_so_com_a_estacao_mais_proxima": 571,
   "periodo": {
    "fim": "2025-12-31",
    "inicio": "2020-01-01"
   },
   "resumo": [
    {
-    "dias": 128,
-    "interrupcoes": 8967,
-    "interrupcoes_por_dia": 70.0547,
-    "mediana_de_restabelecimento_em_minutos": 244.0,
+    "dias": 149,
+    "interrupcoes": 9940,
+    "interrupcoes_por_dia": 66.7114,
+    "mediana_de_restabelecimento_em_minutos": 237.0,
     "tipo_de_dia": "clima_severo",
-    "unidades_consumidoras_atingidas": 938531,
-    "unidades_consumidoras_atingidas_por_dia": 7332.2734
+    "unidades_consumidoras_atingidas": 1099643,
+    "unidades_consumidoras_atingidas_por_dia": 7380.1544
    },
    {
-    "dias": 1827,
-    "interrupcoes": 42795,
-    "interrupcoes_por_dia": 23.4236,
-    "mediana_de_restabelecimento_em_minutos": 143.0,
+    "dias": 1815,
+    "interrupcoes": 42195,
+    "interrupcoes_por_dia": 23.2479,
+    "mediana_de_restabelecimento_em_minutos": 142.0333,
     "tipo_de_dia": "tempo_bom",
-    "unidades_consumidoras_atingidas": 3056680,
-    "unidades_consumidoras_atingidas_por_dia": 1673.0597
+    "unidades_consumidoras_atingidas": 2996091,
+    "unidades_consumidoras_atingidas_por_dia": 1650.7388
    },
    {
-    "dias": 237,
-    "interrupcoes": 6046,
-    "interrupcoes_por_dia": 25.5105,
-    "mediana_de_restabelecimento_em_minutos": 137.0,
+    "dias": 228,
+    "interrupcoes": 5673,
+    "interrupcoes_por_dia": 24.8816,
+    "mediana_de_restabelecimento_em_minutos": 138.0,
     "tipo_de_dia": "sem_dado_meteorologico",
-    "unidades_consumidoras_atingidas": 492792,
-    "unidades_consumidoras_atingidas_por_dia": 2079.2911
+    "unidades_consumidoras_atingidas": 392269,
+    "unidades_consumidoras_atingidas_por_dia": 1720.4781
    }
   ],
   "resumo_por_ano": [
@@ -179,13 +179,13 @@
    },
    {
     "ano": 2022,
-    "dias": 9,
-    "interrupcoes": 601,
-    "interrupcoes_por_dia": 66.7778,
-    "mediana_de_restabelecimento_em_minutos": 189.0,
+    "dias": 18,
+    "interrupcoes": 974,
+    "interrupcoes_por_dia": 54.1111,
+    "mediana_de_restabelecimento_em_minutos": 157.0,
     "tipo_de_dia": "clima_severo",
-    "unidades_consumidoras_atingidas": 48233,
-    "unidades_consumidoras_atingidas_por_dia": 5359.2222
+    "unidades_consumidoras_atingidas": 148756,
+    "unidades_consumidoras_atingidas_por_dia": 8264.2222
    },
    {
     "ano": 2022,
@@ -199,33 +199,33 @@
    },
    {
     "ano": 2022,
-    "dias": 204,
-    "interrupcoes": 5107,
-    "interrupcoes_por_dia": 25.0343,
-    "mediana_de_restabelecimento_em_minutos": 136.0,
+    "dias": 195,
+    "interrupcoes": 4734,
+    "interrupcoes_por_dia": 24.2769,
+    "mediana_de_restabelecimento_em_minutos": 137.0,
     "tipo_de_dia": "sem_dado_meteorologico",
-    "unidades_consumidoras_atingidas": 410606,
-    "unidades_consumidoras_atingidas_por_dia": 2012.7745
+    "unidades_consumidoras_atingidas": 310083,
+    "unidades_consumidoras_atingidas_por_dia": 1590.1692
    },
    {
     "ano": 2023,
-    "dias": 27,
-    "interrupcoes": 2090,
-    "interrupcoes_por_dia": 77.4074,
-    "mediana_de_restabelecimento_em_minutos": 240.5,
+    "dias": 38,
+    "interrupcoes": 2671,
+    "interrupcoes_por_dia": 70.2895,
+    "mediana_de_restabelecimento_em_minutos": 246.0,
     "tipo_de_dia": "clima_severo",
-    "unidades_consumidoras_atingidas": 215598,
-    "unidades_consumidoras_atingidas_por_dia": 7985.1111
+    "unidades_consumidoras_atingidas": 276049,
+    "unidades_consumidoras_atingidas_por_dia": 7264.4474
    },
    {
     "ano": 2023,
-    "dias": 338,
-    "interrupcoes": 8794,
-    "interrupcoes_por_dia": 26.0178,
-    "mediana_de_restabelecimento_em_minutos": 156.0,
+    "dias": 327,
+    "interrupcoes": 8213,
+    "interrupcoes_por_dia": 25.1162,
+    "mediana_de_restabelecimento_em_minutos": 152.0,
     "tipo_de_dia": "tempo_bom",
-    "unidades_consumidoras_atingidas": 618970,
-    "unidades_consumidoras_atingidas_por_dia": 1831.2722
+    "unidades_consumidoras_atingidas": 558519,
+    "unidades_consumidoras_atingidas_por_dia": 1708.0092
    },
    {
     "ano": 2023,
@@ -269,23 +269,23 @@
    },
    {
     "ano": 2025,
-    "dias": 30,
-    "interrupcoes": 1559,
-    "interrupcoes_por_dia": 51.9667,
-    "mediana_de_restabelecimento_em_minutos": 219.0,
+    "dias": 31,
+    "interrupcoes": 1578,
+    "interrupcoes_por_dia": 50.9032,
+    "mediana_de_restabelecimento_em_minutos": 218.0,
     "tipo_de_dia": "clima_severo",
-    "unidades_consumidoras_atingidas": 183302,
-    "unidades_consumidoras_atingidas_por_dia": 6110.0667
+    "unidades_consumidoras_atingidas": 183440,
+    "unidades_consumidoras_atingidas_por_dia": 5917.4194
    },
    {
     "ano": 2025,
-    "dias": 334,
-    "interrupcoes": 7600,
-    "interrupcoes_por_dia": 22.7545,
+    "dias": 333,
+    "interrupcoes": 7581,
+    "interrupcoes_por_dia": 22.7658,
     "mediana_de_restabelecimento_em_minutos": 157.0,
     "tipo_de_dia": "tempo_bom",
-    "unidades_consumidoras_atingidas": 497395,
-    "unidades_consumidoras_atingidas_por_dia": 1489.2066
+    "unidades_consumidoras_atingidas": 497257,
+    "unidades_consumidoras_atingidas_por_dia": 1493.2643
    },
    {
     "ano": 2025,
@@ -331,129 +331,129 @@
   "sensibilidade": [
    {
     "chuva_em_milimetros_por_dia": 30.0,
-    "dias_de_clima_severo": 361,
-    "dias_de_tempo_bom": 1594,
-    "dias_sem_dado": 237,
-    "interrupcoes_em_clima_severo": 16730,
-    "interrupcoes_em_tempo_bom": 35032,
-    "interrupcoes_por_dia_em_clima_severo": 46.3435,
-    "interrupcoes_por_dia_em_tempo_bom": 21.9774,
+    "dias_de_clima_severo": 399,
+    "dias_de_tempo_bom": 1587,
+    "dias_sem_dado": 206,
+    "interrupcoes_em_clima_severo": 17966,
+    "interrupcoes_em_tempo_bom": 34815,
+    "interrupcoes_por_dia_em_clima_severo": 45.0276,
+    "interrupcoes_por_dia_em_tempo_bom": 21.9376,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 67.679,
+    "percentual_em_tempo_bom": 65.9612,
     "rajada_em_quilometros_por_hora": 50.0,
-    "razao_entre_clima_severo_e_tempo_bom": 2.1087
+    "razao_entre_clima_severo_e_tempo_bom": 2.0525
    },
    {
     "chuva_em_milimetros_por_dia": 30.0,
-    "dias_de_clima_severo": 173,
-    "dias_de_tempo_bom": 1782,
-    "dias_sem_dado": 237,
-    "interrupcoes_em_clima_severo": 11258,
-    "interrupcoes_em_tempo_bom": 40504,
-    "interrupcoes_por_dia_em_clima_severo": 65.0751,
-    "interrupcoes_por_dia_em_tempo_bom": 22.7295,
+    "dias_de_clima_severo": 193,
+    "dias_de_tempo_bom": 1771,
+    "dias_sem_dado": 228,
+    "interrupcoes_em_clima_severo": 12002,
+    "interrupcoes_em_tempo_bom": 40133,
+    "interrupcoes_por_dia_em_clima_severo": 62.1865,
+    "interrupcoes_por_dia_em_tempo_bom": 22.6612,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 78.2505,
+    "percentual_em_tempo_bom": 76.979,
     "rajada_em_quilometros_por_hora": 60.0,
-    "razao_entre_clima_severo_e_tempo_bom": 2.863
+    "razao_entre_clima_severo_e_tempo_bom": 2.7442
    },
    {
     "chuva_em_milimetros_por_dia": 30.0,
-    "dias_de_clima_severo": 121,
-    "dias_de_tempo_bom": 1832,
-    "dias_sem_dado": 239,
-    "interrupcoes_em_clima_severo": 8786,
-    "interrupcoes_em_tempo_bom": 42816,
-    "interrupcoes_por_dia_em_clima_severo": 72.6116,
-    "interrupcoes_por_dia_em_tempo_bom": 23.3712,
+    "dias_de_clima_severo": 116,
+    "dias_de_tempo_bom": 1820,
+    "dias_sem_dado": 256,
+    "interrupcoes_em_clima_severo": 8013,
+    "interrupcoes_em_tempo_bom": 42359,
+    "interrupcoes_por_dia_em_clima_severo": 69.0776,
+    "interrupcoes_por_dia_em_tempo_bom": 23.2742,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 82.9735,
+    "percentual_em_tempo_bom": 84.0924,
     "rajada_em_quilometros_por_hora": 70.0,
-    "razao_entre_clima_severo_e_tempo_bom": 3.1069
+    "razao_entre_clima_severo_e_tempo_bom": 2.968
    },
    {
     "chuva_em_milimetros_por_dia": 40.0,
-    "dias_de_clima_severo": 338,
-    "dias_de_tempo_bom": 1617,
-    "dias_sem_dado": 237,
-    "interrupcoes_em_clima_severo": 15683,
-    "interrupcoes_em_tempo_bom": 36079,
-    "interrupcoes_por_dia_em_clima_severo": 46.3994,
-    "interrupcoes_por_dia_em_tempo_bom": 22.3123,
+    "dias_de_clima_severo": 376,
+    "dias_de_tempo_bom": 1610,
+    "dias_sem_dado": 206,
+    "interrupcoes_em_clima_severo": 16919,
+    "interrupcoes_em_tempo_bom": 35862,
+    "interrupcoes_por_dia_em_clima_severo": 44.9973,
+    "interrupcoes_por_dia_em_tempo_bom": 22.2745,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 69.7017,
+    "percentual_em_tempo_bom": 67.9449,
     "rajada_em_quilometros_por_hora": 50.0,
-    "razao_entre_clima_severo_e_tempo_bom": 2.0795
+    "razao_entre_clima_severo_e_tempo_bom": 2.0201
    },
    {
     "chuva_em_milimetros_por_dia": 40.0,
-    "dias_de_clima_severo": 147,
-    "dias_de_tempo_bom": 1808,
-    "dias_sem_dado": 237,
-    "interrupcoes_em_clima_severo": 10045,
-    "interrupcoes_em_tempo_bom": 41717,
-    "interrupcoes_por_dia_em_clima_severo": 68.3333,
-    "interrupcoes_por_dia_em_tempo_bom": 23.0736,
+    "dias_de_clima_severo": 167,
+    "dias_de_tempo_bom": 1797,
+    "dias_sem_dado": 228,
+    "interrupcoes_em_clima_severo": 10789,
+    "interrupcoes_em_tempo_bom": 41346,
+    "interrupcoes_por_dia_em_clima_severo": 64.6048,
+    "interrupcoes_por_dia_em_tempo_bom": 23.0083,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 80.5939,
+    "percentual_em_tempo_bom": 79.3056,
     "rajada_em_quilometros_por_hora": 60.0,
-    "razao_entre_clima_severo_e_tempo_bom": 2.9615
+    "razao_entre_clima_severo_e_tempo_bom": 2.8079
    },
    {
     "chuva_em_milimetros_por_dia": 40.0,
-    "dias_de_clima_severo": 90,
-    "dias_de_tempo_bom": 1863,
-    "dias_sem_dado": 239,
-    "interrupcoes_em_clima_severo": 7239,
-    "interrupcoes_em_tempo_bom": 44363,
-    "interrupcoes_por_dia_em_clima_severo": 80.4333,
-    "interrupcoes_por_dia_em_tempo_bom": 23.8127,
+    "dias_de_clima_severo": 85,
+    "dias_de_tempo_bom": 1851,
+    "dias_sem_dado": 256,
+    "interrupcoes_em_clima_severo": 6466,
+    "interrupcoes_em_tempo_bom": 43906,
+    "interrupcoes_por_dia_em_clima_severo": 76.0706,
+    "interrupcoes_por_dia_em_tempo_bom": 23.7202,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 85.9715,
+    "percentual_em_tempo_bom": 87.1635,
     "rajada_em_quilometros_por_hora": 70.0,
-    "razao_entre_clima_severo_e_tempo_bom": 3.3778
+    "razao_entre_clima_severo_e_tempo_bom": 3.207
    },
    {
     "chuva_em_milimetros_por_dia": 50.0,
-    "dias_de_clima_severo": 324,
-    "dias_de_tempo_bom": 1631,
-    "dias_sem_dado": 237,
-    "interrupcoes_em_clima_severo": 14963,
-    "interrupcoes_em_tempo_bom": 36799,
-    "interrupcoes_por_dia_em_clima_severo": 46.1821,
-    "interrupcoes_por_dia_em_tempo_bom": 22.5622,
+    "dias_de_clima_severo": 363,
+    "dias_de_tempo_bom": 1623,
+    "dias_sem_dado": 206,
+    "interrupcoes_em_clima_severo": 16428,
+    "interrupcoes_em_tempo_bom": 36353,
+    "interrupcoes_por_dia_em_clima_severo": 45.2562,
+    "interrupcoes_por_dia_em_tempo_bom": 22.3986,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 71.0927,
+    "percentual_em_tempo_bom": 68.8752,
     "rajada_em_quilometros_por_hora": 50.0,
-    "razao_entre_clima_severo_e_tempo_bom": 2.0469
+    "razao_entre_clima_severo_e_tempo_bom": 2.0205
    },
    {
     "chuva_em_milimetros_por_dia": 50.0,
-    "dias_de_clima_severo": 128,
-    "dias_de_tempo_bom": 1827,
-    "dias_sem_dado": 237,
-    "interrupcoes_em_clima_severo": 8967,
-    "interrupcoes_em_tempo_bom": 42795,
-    "interrupcoes_por_dia_em_clima_severo": 70.0547,
-    "interrupcoes_por_dia_em_tempo_bom": 23.4236,
+    "dias_de_clima_severo": 149,
+    "dias_de_tempo_bom": 1815,
+    "dias_sem_dado": 228,
+    "interrupcoes_em_clima_severo": 9940,
+    "interrupcoes_em_tempo_bom": 42195,
+    "interrupcoes_por_dia_em_clima_severo": 66.7114,
+    "interrupcoes_por_dia_em_tempo_bom": 23.2479,
     "limiares_em_uso": true,
-    "percentual_em_tempo_bom": 82.6765,
+    "percentual_em_tempo_bom": 80.9341,
     "rajada_em_quilometros_por_hora": 60.0,
-    "razao_entre_clima_severo_e_tempo_bom": 2.9908
+    "razao_entre_clima_severo_e_tempo_bom": 2.8696
    },
    {
     "chuva_em_milimetros_por_dia": 50.0,
-    "dias_de_clima_severo": 68,
-    "dias_de_tempo_bom": 1885,
-    "dias_sem_dado": 239,
-    "interrupcoes_em_clima_severo": 5909,
-    "interrupcoes_em_tempo_bom": 45693,
-    "interrupcoes_por_dia_em_clima_severo": 86.8971,
-    "interrupcoes_por_dia_em_tempo_bom": 24.2403,
+    "dias_de_clima_severo": 64,
+    "dias_de_tempo_bom": 1872,
+    "dias_sem_dado": 256,
+    "interrupcoes_em_clima_severo": 5365,
+    "interrupcoes_em_tempo_bom": 45007,
+    "interrupcoes_por_dia_em_clima_severo": 83.8281,
+    "interrupcoes_por_dia_em_tempo_bom": 24.0422,
     "limiares_em_uso": false,
-    "percentual_em_tempo_bom": 88.5489,
+    "percentual_em_tempo_bom": 89.3492,
     "rajada_em_quilometros_por_hora": 70.0,
-    "razao_entre_clima_severo_e_tempo_bom": 3.5848
+    "razao_entre_clima_severo_e_tempo_bom": 3.4867
    }
   ]
  },
@@ -757,13 +757,13 @@
  "estacoes_meteorologicas": [
   {
    "codigo_inmet": "A876",
-   "dias_usados": 1712,
+   "dias_usados": 1742,
    "distancia_em_quilometros": 25,
    "nome": "Clevelandia"
   },
   {
    "codigo_inmet": "A843",
-   "dias_usados": 496,
+   "dias_usados": 475,
    "distancia_em_quilometros": 87,
    "nome": "Dois Vizinhos"
   }
@@ -785,13 +785,13 @@
    "ano": 2022,
    "interrupcoes_por_mil_unidades_consumidoras": 153.9489,
    "mediana_de_restabelecimento_em_minutos": 140.0,
-   "percentual_em_tempo_bom": 87.6591
+   "percentual_em_tempo_bom": 81.4228
   },
   {
    "ano": 2023,
    "interrupcoes_por_mil_unidades_consumidoras": 162.0514,
    "mediana_de_restabelecimento_em_minutos": 167.0,
-   "percentual_em_tempo_bom": 80.7975
+   "percentual_em_tempo_bom": 75.4594
   },
   {
    "ano": 2024,
@@ -803,7 +803,7 @@
    "ano": 2025,
    "interrupcoes_por_mil_unidades_consumidoras": 133.9582,
    "mediana_de_restabelecimento_em_minutos": 163.0,
-   "percentual_em_tempo_bom": 82.9785
+   "percentual_em_tempo_bom": 82.771
   },
   {
    "ano": 2026,
