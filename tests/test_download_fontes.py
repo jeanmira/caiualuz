@@ -10,7 +10,8 @@ import responses
 from caiualuz.download import aneel, ibge, inmet
 from caiualuz.download.cliente_http import ErroDeDownload, criar_sessao
 
-pytestmark = pytest.mark.unit
+# Os testes usam o domínio fictício exemplo.test, aceito só aqui.
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("aceitar_o_dominio_de_teste")]
 
 RESPOSTA_DO_CATALOGO = {
     "success": True,

@@ -15,7 +15,8 @@ from caiualuz.download.cliente_http import (
     criar_sessao,
 )
 
-pytestmark = pytest.mark.unit
+# Os testes usam o domínio fictício exemplo.test, aceito só aqui.
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("aceitar_o_dominio_de_teste")]
 
 ENDERECO = "https://exemplo.test/arquivo.parquet"
 

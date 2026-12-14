@@ -12,6 +12,22 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
+## 14/12/2026 03h50 — ciclo 8, tarefa 6 (segurança)
+
+- Pipeline: downloads só de dadosabertos.aneel.gov.br, portal.inmet.gov.br,
+  servicodados.ibge.gov.br e www.arcgis.com (conferidos por pedidos HEAD; sem
+  redirecionamento para fora). Cada salto de redirecionamento é conferido
+  antes de ser seguido (hook da sessão); o endereço final também.
+- _headers: Permissions-Policy, COOP, CORP e HSTS; teste mantém a CSP da meta
+  igual à do _headers. Decisão: manter 'unsafe-inline' só em style-src (CSS
+  embutido pelo build e atributos style; site sem entrada de usuário).
+- .github/workflows/seguranca.yml: CodeQL (Python e JS/TS, security-extended)
+  e gitleaks em todo o histórico; ações fixadas por hash conferido na API.
+- Bloqueio registrado: baixar e rodar o binário do gitleaks localmente foi
+  negado pelo modo automático; não contornei. O gitleaks roda só na CI, em
+  workflow separado; se acusar falso positivo (lockfiles, dados públicos), o
+  próximo ciclo cria .gitleaks.toml com allowlist por caminho.
+
 ## 14/12/2026 03h25 — ciclo 7, tarefa 5 (links e texto)
 
 - site/scripts/verificar_links.mjs: links internos e âncoras das 405 páginas
