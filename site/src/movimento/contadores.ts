@@ -21,17 +21,27 @@ interface ContadorLigado {
   tween: gsap.core.Tween | null;
 }
 
-/** Liga os contadores e devolve a função que restaura os textos e o HTML originais. */
-export function ligarContadores(elementos: Iterable<HTMLElement>): () => void {
-  const contadores: ContadorLigado[] = [];
+interface ElementoContavel {
+  elemento: HTMLElement;
+  textoFinal: string;
+  partes: PartesDoNumero;
+}
+
+/** Os elementos que mostram um número que pode contar. */
+function listarElementosContaveis(elementos: Iterable<HTMLElement>): ElementoContavel[] {
+  const contaveis: ElementoContavel[] = [];
   for (const elemento of elementos) {
     // Elementos com filhos (como <small>) perderiam a marcação ao trocar o texto.
     if (elemento.children.length > 0) continue;
     const textoFinal = elemento.textContent?.trim() ?? "";
     const partes = separarNumeroDoTexto(textoFinal);
-    if (!partes) continue;
-    contadores.push(ligarUmContador(elemento, textoFinal, partes));
+    if (partes) contaveis.push({ elemento, textoFinal, partes });
   }
+  return contaveis;
+}
+
+/** Função que para as contagens e devolve os textos e o HTML originais. */
+function restaurarAoDesligar(contadores: ContadorLigado[]): () => void {
   return () => {
     for (const contador of contadores) {
       contador.tween?.kill();
@@ -42,6 +52,14 @@ export function ligarContadores(elementos: Iterable<HTMLElement>): () => void {
       }
     }
   };
+}
+
+/** Liga os contadores e devolve a função que restaura os textos e o HTML originais. */
+export function ligarContadores(elementos: Iterable<HTMLElement>): () => void {
+  const contadores = listarElementosContaveis(elementos).map(({ elemento, textoFinal, partes }) =>
+    ligarUmContador(elemento, textoFinal, partes),
+  );
+  return restaurarAoDesligar(contadores);
 }
 
 function ligarUmContador(elemento: HTMLElement, textoFinal: string, partes: PartesDoNumero): ContadorLigado {
@@ -87,11 +105,7 @@ function criarCopiaParaLeitorDeTela(elemento: HTMLElement, textoFinal: string): 
  */
 export function ligarContadoresPresosARolagem(elementos: Iterable<HTMLElement>): () => void {
   const contadores: ContadorLigado[] = [];
-  for (const elemento of elementos) {
-    if (elemento.children.length > 0) continue;
-    const textoFinal = elemento.textContent?.trim() ?? "";
-    const partes = separarNumeroDoTexto(textoFinal);
-    if (!partes) continue;
+  for (const { elemento, textoFinal, partes } of listarElementosContaveis(elementos)) {
     const contador: ContadorLigado = {
       elemento,
       textoFinal,
@@ -109,14 +123,5 @@ export function ligarContadoresPresosARolagem(elementos: Iterable<HTMLElement>):
     });
     contadores.push(contador);
   }
-  return () => {
-    for (const contador of contadores) {
-      contador.tween?.kill();
-      contador.elemento.textContent = contador.textoFinal;
-      if (contador.copiaCriada) {
-        contador.copiaCriada.remove();
-        contador.elemento.removeAttribute("aria-hidden");
-      }
-    }
-  };
+  return restaurarAoDesligar(contadores);
 }

@@ -46,52 +46,78 @@ export function extrairEnderecos(html) {
   );
 }
 
+/** Diz se o endereço sai do site: outro esquema (https:, mailto:) ou outro servidor (//). */
+function ehEnderecoExterno(endereco) {
+  return /^[a-z][a-z0-9+.-]*:/i.test(endereco) || endereco.startsWith("//");
+}
+
+/** Caminho dentro de dist: sem o caminho base, sem a barra inicial e com index.html nas pastas. */
+function caminhoDentroDoSite(caminhoDoEndereco, caminhoBase) {
+  const semBase =
+    caminhoBase && caminhoDoEndereco.startsWith(`${caminhoBase}/`)
+      ? caminhoDoEndereco.slice(caminhoBase.length)
+      : caminhoDoEndereco;
+  const relativo = semBase.replace(/^\//, "");
+  return relativo === "" || relativo.endsWith("/") ? `${relativo}index.html` : relativo;
+}
+
 /**
  * Converte um endereço interno no arquivo de dist e na âncora, ou null para
  * externos e esquemas como mailto. Lança URIError se a codificação for inválida.
  */
 export function resolverEnderecoInterno(endereco, paginaDeOrigem, caminhoBase = "") {
-  if (/^[a-z][a-z0-9+.-]*:/i.test(endereco) || endereco.startsWith("//")) return null;
+  if (ehEnderecoExterno(endereco)) return null;
   const url = new URL(endereco, `https://site.local${caminhoBase}/${paginaDeOrigem}`);
-  let caminho = decodeURIComponent(url.pathname);
-  if (caminhoBase && caminho.startsWith(`${caminhoBase}/`)) caminho = caminho.slice(caminhoBase.length);
-  caminho = caminho.replace(/^\//, "");
-  if (caminho === "" || caminho.endsWith("/")) caminho += "index.html";
-  return { arquivo: caminho, ancora: url.hash ? decodeURIComponent(url.hash.slice(1)) : null };
+  return {
+    arquivo: caminhoDentroDoSite(decodeURIComponent(url.pathname), caminhoBase),
+    ancora: url.hash ? decodeURIComponent(url.hash.slice(1)) : null,
+  };
 }
 
-/** Confere os links internos de todas as páginas e devolve a lista de problemas. */
-export function verificarLinksInternos(pastaDoSite, caminhoBase = "") {
-  const problemas = [];
+/** Lê os ids de cada página uma vez só, para conferir as âncoras. */
+function criarLeitorDeIds(pastaDoSite) {
   const idsPorArquivo = new Map();
-  const lerIds = (arquivo) => {
+  return (arquivo) => {
     if (!idsPorArquivo.has(arquivo)) {
       const html = readFileSync(path.join(pastaDoSite, arquivo), "utf-8");
       idsPorArquivo.set(arquivo, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((encontrado) => encontrado[1])));
     }
     return idsPorArquivo.get(arquivo);
   };
+}
+
+/** Arquivo de dist que o destino aponta; uma pasta vira o index.html dela. */
+function arquivoDoDestino(pastaDoSite, arquivo) {
+  const caminhoCompleto = path.join(pastaDoSite, arquivo);
+  return existsSync(caminhoCompleto) && statSync(caminhoCompleto).isDirectory()
+    ? path.join(arquivo, "index.html")
+    : arquivo;
+}
+
+/** Problema de um link interno, ou null quando ele está certo. */
+function conferirLinkInterno(pastaDoSite, pagina, endereco, caminhoBase, lerIds) {
+  let destino;
+  try {
+    destino = resolverEnderecoInterno(endereco, pagina, caminhoBase);
+  } catch {
+    return `${pagina}: link para ${endereco}, com codificação inválida`;
+  }
+  if (!destino) return null;
+  const arquivo = arquivoDoDestino(pastaDoSite, destino.arquivo);
+  if (!existsSync(path.join(pastaDoSite, arquivo))) return `${pagina}: link para ${endereco}, que não existe`;
+  const ancoraFaltando = destino.ancora && arquivo.endsWith(".html") && !lerIds(arquivo).has(destino.ancora);
+  return ancoraFaltando ? `${pagina}: link para ${endereco}, sem o trecho #${destino.ancora} na página` : null;
+}
+
+/** Confere os links internos de todas as páginas e devolve a lista de problemas. */
+export function verificarLinksInternos(pastaDoSite, caminhoBase = "") {
+  const lerIds = criarLeitorDeIds(pastaDoSite);
+  const problemas = [];
   for (const pagina of listarPaginas(pastaDoSite)) {
     const html = readFileSync(path.join(pastaDoSite, pagina), "utf-8");
     for (const endereco of new Set(extrairEnderecos(html))) {
-      let destino;
-      try {
-        destino = resolverEnderecoInterno(endereco, pagina, caminhoBase);
-      } catch {
-        problemas.push(`${pagina}: link para ${endereco}, com codificação inválida`);
-        continue;
-      }
-      if (!destino) continue;
-      let arquivo = destino.arquivo;
-      const caminhoCompleto = path.join(pastaDoSite, arquivo);
-      if (existsSync(caminhoCompleto) && statSync(caminhoCompleto).isDirectory()) arquivo = path.join(arquivo, "index.html");
-      if (!existsSync(path.join(pastaDoSite, arquivo))) {
-        problemas.push(`${pagina}: link para ${endereco}, que não existe`);
-        continue;
-      }
-      if (destino.ancora && arquivo.endsWith(".html") && !lerIds(arquivo).has(destino.ancora)) {
-        problemas.push(`${pagina}: link para ${endereco}, sem o trecho #${destino.ancora} na página`);
-      }
+      const problema = conferirLinkInterno(pastaDoSite, pagina, endereco, caminhoBase, lerIds);
+      if (problema) problemas.push(problema);
     }
   }
   return problemas;

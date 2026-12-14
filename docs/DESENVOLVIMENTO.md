@@ -28,6 +28,7 @@ cd site
 npm ci
 npm run dev        # http://localhost:4321
 npm run tipos      # verificação de tipos (astro check)
+npm run estrutura  # complexidade e tamanho das funções (ESLint) e duplicação (jscpd)
 npm test           # regras do mapa
 npm run build      # gera site/dist
 npm run verificar  # confere o site construído

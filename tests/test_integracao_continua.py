@@ -68,6 +68,7 @@ def test_site_confere_vulnerabilidades_tipos_testes_build_e_verificador() -> Non
     for comando in (
         "npm audit",
         "npm run tipos",
+        "npm run estrutura",
         "npm test",
         "npm run build",
         "npm run verificar",
