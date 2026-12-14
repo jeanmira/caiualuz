@@ -1,4 +1,5 @@
 /** Formato dos arquivos JSON gravados pelo pipeline em ``data/processed``. */
+import type { MesSemInterrupcoes } from "./meses_sem_dados.ts";
 
 export interface Metadados {
   gerado_em: string;
@@ -189,6 +190,8 @@ export interface DadosDasDistribuidoras {
   autos_de_infracao: AutoDeInfracao[];
   /** Interrupções de 3 minutos ou mais nos conjuntos que atendem o estado, cada conjunto uma vez. */
   interrupcoes_por_ano: { ano: number; quantidade: number; quantidade_nao_programada: number }[];
+  /** Meses em que uma distribuidora não tem nenhuma interrupção no arquivo da ANEEL. */
+  meses_sem_interrupcoes_no_arquivo: MesSemInterrupcoes[];
 }
 
 export interface ConjuntoDoMapa {

@@ -18,9 +18,12 @@ interface Props {
   anosDoFormatoNovo: { ano: number; quantidade: number }[];
   ultimoDia: string;
   quantidadeDeConjuntos: number;
+  /** Frase sobre os meses que faltam nos arquivos, ou null quando não falta nenhum. */
+  avisoDosMesesSemDados: string | null;
 }
 
-const { total, primeiroAno, ultimoAno, anosDoFormatoNovo, ultimoDia, quantidadeDeConjuntos } = Astro.props;
+const { total, primeiroAno, ultimoAno, anosDoFormatoNovo, ultimoDia, quantidadeDeConjuntos, avisoDosMesesSemDados } =
+  Astro.props;
 const totalFormatado = formatarInteiro(total);
 ---
 
@@ -45,6 +48,7 @@ const totalFormatado = formatarInteiro(total);
         </p>
       ))
     }
+    {avisoDosMesesSemDados && <p class="meses-sem-dados">{avisoDosMesesSemDados}</p>}
     <FonteDosDados fontes={[FONTES.interrupcoes]} />
   </figure>
 </section>
@@ -77,7 +81,8 @@ const totalFormatado = formatarInteiro(total);
   .depois-do-numero {
     margin: 1rem 0 1.5rem;
   }
-  .formato-novo {
+  .formato-novo,
+  .meses-sem-dados {
     max-width: 34rem;
     margin: 0 0 1.5rem;
     color: var(--texto-secundario);

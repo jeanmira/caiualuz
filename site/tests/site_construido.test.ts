@@ -266,3 +266,14 @@ test("toda forma da camada de conjuntos tem dados para pintar", () => {
 
   for (const forma of formas) assert.ok(chavesComDados.has(forma.chave), forma.chave);
 });
+
+test("os meses que faltam nos arquivos aparecem ao lado dos totais da página inicial e do município", () => {
+  const distribuidoras = JSON.parse(
+    readFileSync(path.resolve("..", "data", "processed", "distribuidoras.json"), "utf-8"),
+  ) as { meses_sem_interrupcoes_no_arquivo: { ano: number }[] };
+  const paginaDeToledo = readFileSync(path.join(PASTA_DO_SITE, "municipio", "toledo", "index.html"), "utf-8");
+
+  assert.ok(distribuidoras.meses_sem_interrupcoes_no_arquivo.length > 0);
+  assert.match(paginaInicial, /não trazem interrupções[^<]*junho de 2025/);
+  assert.match(paginaDeToledo, /não trazem interrupções da Copel Distribuição em junho de 2025/);
+});
