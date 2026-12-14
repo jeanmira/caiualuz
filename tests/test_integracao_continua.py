@@ -68,6 +68,14 @@ def test_site_confere_vulnerabilidades_tipos_testes_build_e_verificador() -> Non
     for comando in ("npm audit", "npm run tipos", "npm test", "npm run build", "npm run verificar"):
         assert comando in comandos, comando
     assert "npm run test:site" in comandos
+    assert "npm run test:visual" in comandos
+
+
+def test_atualizacao_dos_dados_regrava_as_capturas_e_as_registra_com_os_dados() -> None:
+    workflow = ler_yaml(WORKFLOWS / "atualizar-dados.yml")
+
+    assert "ATUALIZAR_CAPTURAS=1 npm run test:visual" in comandos_do_job(workflow, "processar")
+    assert "site/tests/capturas-de-referencia" in comandos_do_job(workflow, "registrar")
 
 
 def test_dependabot_cobre_pip_npm_e_as_acoes() -> None:

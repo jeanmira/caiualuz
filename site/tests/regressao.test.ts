@@ -32,7 +32,9 @@ const TELAS = {
 } as const;
 // Sensibilidade por pixel do pixelmatch (0 a 1) e parcela máxima de pixels
 // diferentes. A folga cobre a suavização de fontes, que muda um pouco entre
-// máquinas; uma seção fora do lugar ou uma cor trocada passa bem disso.
+// máquinas (as referências podem ser gravadas fora da CI); uma seção fora do
+// lugar ou um bloco de cor trocado passa disso. Uma troca de cor num detalhe
+// pequeno pode ficar abaixo: para isso há os testes de regras e de navegador.
 const SENSIBILIDADE_POR_PIXEL = 0.15;
 const PARCELA_MAXIMA_DE_PIXELS_DIFERENTES = 0.02;
 
@@ -52,6 +54,26 @@ after(async () => {
 });
 
 type NomeDaTela = keyof typeof TELAS;
+
+/**
+ * Abre um endereço do site com movimento reduzido, roda a verificação e fecha
+ * o contexto mesmo se ela falhar. As páginas com o mapa interativo esperam o
+ * mapa ficar pronto, para que a captura não pegue o mapa pela metade.
+ */
+async function comPagina(
+  endereco: string,
+  tela: NomeDaTela,
+  verificar: (pagina: Page) => Promise<void>,
+): Promise<void> {
+  const { pagina, erros } = await abrir(endereco, tela);
+  try {
+    if (await pagina.locator("[data-mapa]").count()) await pagina.waitForSelector("[data-mapa][data-pronto]");
+    await verificar(pagina);
+    assert.deepEqual(erros, []);
+  } finally {
+    await pagina.context().close();
+  }
+}
 
 /** Abre um endereço do site com movimento reduzido e espera as fontes carregarem. */
 async function abrir(endereco: string, tela: NomeDaTela): Promise<{ pagina: Page; erros: string[] }> {
@@ -103,74 +125,67 @@ async function abrirPainelPelaBusca(pagina: Page, nome: string): Promise<void> {
 }
 
 test("o ranking lista todos os conjuntos em ordem, cada um com link para a página do conjunto", async () => {
-  const { pagina, erros } = await abrir("ranking/", "computador");
   const ranking = JSON.parse(readFileSync(path.resolve("..", "data", "processed", "ranking_de_conjuntos.json"), "utf-8"));
-
-  assert.equal(await pagina.locator("h1").innerText(), "Ranking dos conjuntos elétricos");
-  assert.equal(await pagina.locator("ol.ranking > li").count(), ranking.conjuntos.length);
-  assert.equal(
-    await pagina.locator("ol.ranking > li").first().getAttribute("id"),
-    `conjunto-${ranking.conjuntos[0].codigo_do_conjunto}`,
-  );
-  assert.deepEqual(erros, []);
-  await pagina.context().close();
+  await comPagina("ranking/", "computador", async (pagina) => {
+    assert.equal(await pagina.locator("h1").innerText(), "Ranking dos conjuntos elétricos");
+    assert.equal(await pagina.locator("ol.ranking > li").count(), ranking.conjuntos.length);
+    assert.equal(
+      await pagina.locator("ol.ranking > li").first().getAttribute("id"),
+      `conjunto-${ranking.conjuntos[0].codigo_do_conjunto}`,
+    );
+  });
 });
 
 test("a metodologia mostra as nove combinações da análise de sensibilidade e as limitações", async () => {
-  const { pagina, erros } = await abrir("metodologia/", "computador");
-
-  assert.equal(await pagina.locator("table tbody tr").first().locator("..").locator("tr").count(), 9);
-  assert.ok(await pagina.getByRole("heading", { name: "Limitações" }).isVisible());
-  assert.deepEqual(erros, []);
-  await pagina.context().close();
+  await comPagina("metodologia/", "computador", async (pagina) => {
+    assert.equal(await pagina.locator("[data-tabela-de-sensibilidade] tbody tr").count(), 9);
+    assert.ok(await pagina.getByRole("heading", { name: "Limitações" }).isVisible());
+  });
 });
 
-test("a página de Toledo traz o nome, os conjuntos, os gráficos com fonte e os avisos dos dados", async () => {
-  const { pagina, erros } = await abrir("municipio/toledo/", "celular");
-
-  assert.match(await pagina.locator("h1").innerText(), /Toledo/);
-  const figuras = pagina.locator("main figure");
-  assert.ok((await figuras.count()) >= 4);
-  for (const figura of await figuras.all()) {
-    assert.match(await figura.innerText(), /Fontes?:/);
-  }
-  assert.ok(await pagina.getByText(/não trazem interrupções da Copel Distribuição em junho de 2025/).isVisible());
-  assert.deepEqual(erros, []);
-  await pagina.context().close();
+test("a página de Toledo traz o nome, os gráficos com fonte e os avisos dos dados", async () => {
+  await comPagina("municipio/toledo/", "celular", async (pagina) => {
+    assert.match(await pagina.locator("h1").innerText(), /Toledo/);
+    const figuras = pagina.locator("main figure");
+    assert.ok((await figuras.count()) >= 4);
+    for (const figura of await figuras.all()) {
+      assert.match(await figura.innerText(), /Fontes?:/);
+    }
+    assert.ok(await pagina.getByText(/não trazem interrupções da Copel Distribuição em junho de 2025/).isVisible());
+  });
 });
 
 test("no celular, a busca do explorador abre o painel do município dentro da tela", async () => {
-  const { pagina, erros } = await abrir("", "celular");
-  await pagina.waitForSelector("[data-mapa][data-pronto]");
+  await comPagina("", "celular", async (pagina) => {
+    await abrirPainelPelaBusca(pagina, "Maringá");
 
-  await abrirPainelPelaBusca(pagina, "Maringá");
-
-  const caixa = await pagina.locator("[data-painel]").boundingBox();
-  assert.ok(caixa && caixa.x >= 0 && caixa.x + caixa.width <= TELAS.celular.width + 1);
-  assert.deepEqual(erros, []);
-  await pagina.context().close();
+    const caixa = await pagina.locator("[data-painel]").boundingBox();
+    assert.ok(caixa && caixa.x >= 0 && caixa.x + caixa.width <= TELAS.celular.width + 1);
+  });
 });
 
-for (const tela of Object.keys(TELAS) as NomeDaTela[]) {
-  test(`capturas de referência no ${tela}: início, explorador com painel, município, ranking e metodologia`, async () => {
-    const inicio = await abrir("", tela);
-    await compararComReferencia(inicio.pagina, `${tela}-inicio`);
-    await inicio.pagina.waitForSelector("[data-mapa][data-pronto]");
-    await abrirPainelPelaBusca(inicio.pagina, "Maringá");
-    await inicio.pagina.locator("[data-mapa]").scrollIntoViewIfNeeded();
-    await compararComReferencia(inicio.pagina, `${tela}-explorador-com-painel`);
-    assert.deepEqual(inicio.erros, []);
-    await inicio.pagina.context().close();
+const TELAS_CAPTURADAS: { nome: string; endereco: string; preparar?: (pagina: Page) => Promise<void> }[] = [
+  { nome: "inicio", endereco: "" },
+  {
+    nome: "explorador-com-painel",
+    endereco: "",
+    preparar: async (pagina) => {
+      await abrirPainelPelaBusca(pagina, "Maringá");
+      await pagina.locator("[data-mapa]").scrollIntoViewIfNeeded();
+    },
+  },
+  { nome: "municipio-toledo", endereco: "municipio/toledo/" },
+  { nome: "ranking", endereco: "ranking/" },
+  { nome: "metodologia", endereco: "metodologia/" },
+];
 
-    for (const [endereco, nome] of [
-      ["municipio/toledo/", "municipio-toledo"],
-      ["ranking/", "ranking"],
-      ["metodologia/", "metodologia"],
-    ]) {
-      const { pagina, erros } = await abrir(endereco, tela);
-      await compararComReferencia(pagina, `${tela}-${nome}`);
-      assert.deepEqual(erros, []);
-      await pagina.context().close();
-    }
-  });
+for (const tela of Object.keys(TELAS) as NomeDaTela[]) {
+  for (const { nome, endereco, preparar } of TELAS_CAPTURADAS) {
+    test(`captura de referência: ${nome} no ${tela}`, async () => {
+      await comPagina(endereco, tela, async (pagina) => {
+        await preparar?.(pagina);
+        await compararComReferencia(pagina, `${tela}-${nome}`);
+      });
+    });
+  }
 }

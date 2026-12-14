@@ -12,6 +12,22 @@
 - Encerramento: nenhum ciclo novo às 06h00 ou depois.
 - Próximo passo: tarefa 1 (espaços antes de links e dica do SVG).
 
+## 14/12/2026 02h50 — ciclo 6, tarefa 4 (regressão)
+
+- site/tests/regressao.test.ts: fluxos de ranking, metodologia, página de
+  Toledo e busca no celular; 10 capturas de referência (início, explorador com
+  painel, município, ranking e metodologia, em 390x844 e 1440x900), pixelmatch
+  com tolerância de 2%. Servidor dos testes extraído para servidor_do_site.ts.
+- CI: passo "Regressão visual" e artefato com as diferenças quando falha.
+  Atualização semanal: regrava as capturas com os dados novos e as registra
+  junto com os dados.
+- Discordância parcial com a revisão: ela sugeriu 0,5% de tolerância; mantive
+  2% porque as referências foram gravadas no WSL e a CI roda em Ubuntu (sem
+  o gh não dá para baixar capturas geradas na CI). Detalhes pequenos de cor
+  ficam com os testes de regras e de navegador.
+- Se a CI acusar diferença só de plataforma: regravar as referências e,
+  se persistir, subir a tolerância com o motivo registrado aqui.
+
 ## 14/12/2026 02h25 — ciclo 5, tarefa 3 (CI/CD)
 
 - Integração contínua: push em main, pull requests, todo dia às 03:23 e
