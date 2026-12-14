@@ -192,6 +192,18 @@ test("o mapa da história tem todos os municípios, colorido, e os conjuntos aci
   assert.ok(historia.includes(`${acimaDoLimite}</span> dos 167 conjuntos acima do limite`));
 });
 
+test("a descrição longa dos mapas e gráficos da página inicial não vira dica do navegador", () => {
+  // Um <title> dentro do SVG aparece como dica ao passar o mouse; a descrição
+  // para leitor de tela vai num <desc> ligado por aria-labelledby.
+  for (const seletor of ["data-desenho-da-historia", "descricao-do-grafico-do-clima"]) {
+    const svg = new RegExp(`<svg[^>]*${seletor}[\\s\\S]*?</svg>`).exec(paginaInicial)?.[0] ?? "";
+    assert.ok(svg, seletor);
+    assert.doesNotMatch(svg, /<title\b/, seletor);
+    const idDaDescricao = /aria-labelledby="([^"]+)"/.exec(svg)?.[1] ?? "";
+    assert.match(svg, new RegExp(`<desc id="${idDaDescricao}"[^>]*>[^<]{20,}`), seletor);
+  }
+});
+
 test("a página inicial não conta a história de Toledo: só a pessoa escolhe o município", () => {
   const semListasNemExplorador = paginaInicial
     .replace(/<datalist[\s\S]*?<\/datalist>/g, "")
