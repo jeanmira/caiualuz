@@ -1,5 +1,6 @@
 """Testes do download de arquivos com novas tentativas."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -175,7 +176,9 @@ def test_arquivo_inexistente_no_servidor_tem_erro_proprio(tmp_path: Path) -> Non
 def test_endereco_fora_dos_dominios_das_fontes_e_recusado_antes_de_qualquer_requisicao(
     tmp_path: Path,
 ) -> None:
-    with pytest.raises(ErroDeDownload, match="dados.exemplo.org não está entre os domínios"):
+    with pytest.raises(
+        ErroDeDownload, match=re.escape("dados.exemplo.org não está entre os domínios")
+    ):
         baixar_arquivo(criar_sessao(), "https://dados.exemplo.org/a.csv", tmp_path / "a.csv")
 
 
@@ -209,7 +212,9 @@ def test_redirecionamento_para_fora_dos_dominios_e_recusado(tmp_path: Path) -> N
     )
     responses.get("https://outro.exemplo.org/arquivo.parquet", body=b"x")
 
-    with pytest.raises(ErroDeDownload, match="outro.exemplo.org não está entre os domínios"):
+    with pytest.raises(
+        ErroDeDownload, match=re.escape("outro.exemplo.org não está entre os domínios")
+    ):
         baixar_arquivo(criar_sessao(), ENDERECO, tmp_path / "a.parquet", esperar=nao_esperar)
 
     assert list(tmp_path.iterdir()) == []
