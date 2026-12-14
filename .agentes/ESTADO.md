@@ -20,6 +20,8 @@
   build saíram idênticos byte a byte antes e depois; saiu da lista.
 - Avisos do ESLint: 19 para 15 (--max-warnings 15). Restam 11 arquivos do
   código do navegador na lista.
+- Revisão: nada alto; acrescentados testes dos ramos de script do tema, de
+  script ausente e do caminho base (processo filho) e tipos de retorno.
 
 ## 14/12/2026 04h50 — ciclo 10, tarefa 7 (parte 2)
 
