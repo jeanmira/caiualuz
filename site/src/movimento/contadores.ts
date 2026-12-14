@@ -1,5 +1,5 @@
 /**
- * Números que sobem de zero até o valor final quando entram na tela. O valor
+ * Números que sobem de zero até o valor final conforme a rolagem. O valor
  * final está no HTML; aqui ele é trocado por zero só quando o movimento é
  * permitido, e devolvido intacto quando o movimento deixa de ser permitido.
  *
@@ -8,11 +8,8 @@
  * valor final. Os componentes que já trazem essa cópia no HTML a reaproveitam.
  */
 import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { escreverValorDoContador, type PartesDoNumero, separarNumeroDoTexto } from "./numero_do_contador";
-
-const DURACAO_DA_CONTAGEM = 1.8;
 
 interface ContadorLigado {
   elemento: HTMLElement;
@@ -52,41 +49,6 @@ function restaurarAoDesligar(contadores: ContadorLigado[]): () => void {
       }
     }
   };
-}
-
-/** Liga os contadores e devolve a função que restaura os textos e o HTML originais. */
-export function ligarContadores(elementos: Iterable<HTMLElement>): () => void {
-  const contadores = listarElementosContaveis(elementos).map(({ elemento, textoFinal, partes }) =>
-    ligarUmContador(elemento, textoFinal, partes),
-  );
-  return restaurarAoDesligar(contadores);
-}
-
-function ligarUmContador(elemento: HTMLElement, textoFinal: string, partes: PartesDoNumero): ContadorLigado {
-  const contador: ContadorLigado = { elemento, textoFinal, copiaCriada: criarCopiaParaLeitorDeTela(elemento, textoFinal), tween: null };
-  const contagem = { valor: 0 };
-  elemento.textContent = escreverValorDoContador(partes, 0);
-
-  function iniciarContagem(): void {
-    if (contador.tween) return;
-    contador.tween = gsap.to(contagem, {
-      valor: partes.numero,
-      duration: DURACAO_DA_CONTAGEM,
-      ease: "power2.out",
-      onUpdate: () => {
-        elemento.textContent = escreverValorDoContador(partes, contagem.valor);
-      },
-      onComplete: () => {
-        elemento.textContent = textoFinal;
-      },
-    });
-  }
-
-  const gatilho = ScrollTrigger.create({ trigger: elemento, start: "top 95%", once: true, onEnter: iniciarContagem });
-  // Se a página abriu já abaixo do número (link com âncora, volta pelo
-  // histórico), o gatilho pode nunca disparar: a contagem começa na hora.
-  if (gatilho.progress > 0 || elemento.getBoundingClientRect().bottom < 0) iniciarContagem();
-  return contador;
 }
 
 function criarCopiaParaLeitorDeTela(elemento: HTMLElement, textoFinal: string): HTMLElement | null {

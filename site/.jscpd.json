@@ -1,7 +1,7 @@
 {
   "minLines": 8,
   "minTokens": 70,
-  "threshold": 1,
+  "threshold": 0,
   "format": ["typescript", "javascript", "python", "astro"],
   "ignore": ["**/node_modules/**", "**/dist/**", "**/.astro/**"],
   "reporters": ["console"],

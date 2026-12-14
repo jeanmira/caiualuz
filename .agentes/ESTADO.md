@@ -22,6 +22,9 @@
 - jscpd: um único bloco repetido (contadores.ts) eliminado; 0% de
   duplicação, limite de 1% na CI ("npm run estrutura").
 - Verificador de links dividido em funções pequenas; testes iguais.
+- Revisão: nada alto; aplicados --max-warnings 19 (função nova acima do
+  limite reprova mesmo nos arquivos da lista), jscpd com limite 0, lacuna dos
+  scripts em .astro registrada e ligarContadores (sem uso) removida.
 
 ## 14/12/2026 04h20 — ciclo 9, tarefa 7 (parte 1)
 
