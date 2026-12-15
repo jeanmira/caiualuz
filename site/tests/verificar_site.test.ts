@@ -45,6 +45,14 @@ test("acusa palavra grudada em link", () => {
   assert.deepEqual(verificarConteudoDaPagina(pagina), ['palavra grudada em link: "oranking"']);
 });
 
+test("acusa frase grudada na anterior, mas aceita siglas e itens numerados", () => {
+  const grudada = `${AVISOS}${DESCRICAO}<p>Quando começaram.As interrupções</p>`;
+  const correta = `${AVISOS}${DESCRICAO}<p>Quando começaram. As da S.A. e o item 1.Alfa</p>`;
+
+  assert.deepEqual(verificarConteudoDaPagina(grudada), ['frase grudada na anterior: "começaram.As"']);
+  assert.deepEqual(verificarConteudoDaPagina(correta), []);
+});
+
 test("aceita o script do tema e os do pacote que existem; acusa o do pacote que falta", () => {
   const pagina = `${AVISOS}${DESCRICAO}<script src="/tema.js"></script><script type="module" src="/_astro/inexistente.js"></script>`;
 

@@ -80,6 +80,14 @@ function verificarPalavrasGrudadasEmLinks(conteudo) {
   return grudados.slice(0, 3).map((encontrado) => `palavra grudada em link: "${encontrado[0].replace(/<[^>]*>/g, "").slice(0, 40)}"`);
 }
 
+/** Frase grudada na seguinte, como "começaram.As": falta um espaço entre o texto e uma expressão. */
+function verificarFrasesGrudadas(conteudo) {
+  const texto = conteudo.replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ");
+  return [...texto.matchAll(/\p{Ll}{2,}[.!?]\p{Lu}\p{Ll}*/gu)]
+    .slice(0, 3)
+    .map(([encontrado]) => `frase grudada na anterior: "${encontrado}"`);
+}
+
 function verificarPagina(caminho) {
   return verificarConteudoDaPagina(readFileSync(caminho, "utf-8"));
 }
@@ -90,6 +98,7 @@ export function verificarConteudoDaPagina(conteudo) {
     ...verificarAvisos(conteudo),
     ...verificarScripts(conteudo),
     ...verificarPalavrasGrudadasEmLinks(conteudo),
+    ...verificarFrasesGrudadas(conteudo),
     ...(/<meta name="description" content="[^"]+"/.test(conteudo) ? [] : ["sem descrição"]),
     ...verificarFiguras(conteudo),
     ...verificarLinksDaPagina(conteudo),
