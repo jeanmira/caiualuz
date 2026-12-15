@@ -182,7 +182,8 @@ import {
     {
       municipio.populacao !== null && (
         <>
-          {municipio.nome} tinha {formatarInteiro(municipio.populacao)} habitantes no Censo de 2022.{" "}
+          {municipio.nome} tinha {formatarInteiro(municipio.populacao)} habitantes no Censo de 2022
+          (IBGE, tabela 4709).{" "}
         </>
       )
     }
@@ -235,8 +236,8 @@ import {
                 <span class="valor">{formatarInteiro(indicadoresDeReferencia.consumidores)}</span>
                 {posicaoNoRanking !== null && (
                   <span class="complemento">
-                    {posicaoNoRanking}º de {ranking.conjuntos.length} no{" "}
-                    <a href={montarEndereco("/ranking/")}>ranking</a>
+                    {posicaoNoRanking}º de {ranking.conjuntos.length} na{" "}
+                    <a href={montarEndereco("/ranking/")}>ordem de DEC em relação ao limite</a>
                   </span>
                 )}
               </li>
@@ -382,7 +383,8 @@ import {
 
     <h3>Causa registrada das interrupções em {anoDeReferencia}</h3>
     <p class="observacao">
-      A causa é a classificação informada pela distribuidora à ANEEL para cada interrupção.
+      A causa é a categoria informada pela distribuidora à ANEEL para cada interrupção, com os nomes
+      usados na fonte; este site não verifica essa classificação.
     </p>
     <figure>
       <GraficoDeBarras

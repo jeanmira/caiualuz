@@ -176,7 +176,7 @@ Para rodar o pipeline e conferir os números na sua máquina, veja o [guia de de
   isso a análise é feita por conjunto, e a ligação entre município e conjunto
   usa só as interrupções de 2026 em diante.
 - Os dados do ano corrente são parciais e podem ser revisados.
-- O arquivo de interrupções de 2025 não traz junho da Copel, e o de 2022 não
+- O arquivo de interrupções de 2025 não traz junho da Copel Distribuição, e o de 2022 não
   traz agosto da COCEL. Os totais desses anos não incluem esses meses; o site
   avisa ao lado de cada total. O DEC e o FEC vêm de outro arquivo, completo.
 - O arquivo de 2026 mudou de formato: um mesmo evento pode aparecer uma vez por

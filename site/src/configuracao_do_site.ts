@@ -12,8 +12,10 @@ export const DESCRICAO_DO_SITE =
 
 export const AVISO_DE_INDEPENDENCIA =
   "Este site é independente e não oficial. Não tem vínculo com as distribuidoras, " +
-  "com a ANEEL, o INMET, o IBGE nem com qualquer outro órgão público. Os números são calculados a partir " +
-  "de dados abertos e podem conter erros; em caso de dúvida, vale a fonte original.";
+  "com a ANEEL, o INMET, o IBGE nem com qualquer outro órgão público. Os dados são publicados por esses " +
+  "órgãos, podem conter erros e ser revisados por eles; o ano corrente é parcial, e a estação do INMET " +
+  "pode ficar a dezenas de quilômetros do município. Os números deste site são calculados a partir desses " +
+  "arquivos e também podem conter erros; em caso de divergência, vale a fonte original.";
 
 export const PAGINAS_DO_MENU = [
   { titulo: "Início", caminho: "/" },

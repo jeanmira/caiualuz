@@ -145,7 +145,8 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
   </p>
   <p>
     Outras distribuidoras também têm conjuntos ligados a municípios paranaenses nos arquivos da
-    ANEEL, como as registradas com as siglas CELESC, CERAL-DIS e CASTRO-DIS. Elas ficam fora deste
+    ANEEL (ligação entre conjunto e município), como as registradas com as siglas CELESC, CERAL-DIS
+    e CASTRO-DIS. Elas ficam fora deste
     recorte: o pipeline lê só as interrupções das distribuidoras acima, identificadas pelo CNPJ.
   </p>
   <p>
@@ -174,8 +175,8 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     iguais no mapa, e o mapa por município é uma aproximação.
   </p>
   <p>
-    Em janeiro de 2022 a distribuidora redividiu parte da rede: conjuntos antigos deixaram de ter
-    dados publicados e conjuntos novos começaram. Quando todos os conjuntos de um município são
+    Em 2022, parte dos conjuntos deixou de ter indicadores publicados pela ANEEL e outros passaram a
+    tê-los. Quando todos os conjuntos de um município são
     desses novos, os anos anteriores vêm dos conjuntos antigos que a ligação oficial da ANEEL entre
     conjunto e município associa a ele e que terminaram antes da criação dos novos. A página avisa
     quais são. Na análise de clima do estado, cada conjunto antigo usa o clima do município mais
@@ -302,7 +303,7 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     </li>
     <li>
       Os arquivos não trazem todos os meses de todas as distribuidoras: o de 2025 não tem junho da
-      Copel, e o de 2022 não tem agosto da COCEL. Os totais desses anos não incluem esses meses e
+      Copel Distribuição, e o de 2022 não tem agosto da COCEL. Os totais desses anos não incluem esses meses e
       não são completados com estimativa; a página inicial e as páginas dos municípios atendidos
       avisam ao lado dos totais. O DEC e o FEC vêm do arquivo de indicadores, que tem esses meses.
     </li>
@@ -325,8 +326,8 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
       período de uma hora, mas não diz, para a chuva e a rajada, se a linha das 12h UTC se refere à
       hora que começa ou à que termina nesse horário. Este site adota a hora anterior: a linha das
       12h UTC vale de 11h a 12h UTC, a mesma convenção que o INMET usa para as máximas e mínimas de
-      temperatura. Os próprios dados apoiam a escolha: na hora em que a chuva começa, a temperatura
-      cai em média 3,5 °C em relação à linha anterior, e quase nada na linha seguinte. Com isso, a
+      temperatura (a conferência com os próprios dados está no relatório de verificação do
+      repositório). Com isso, a
       chuva das 23h à meia-noite no horário de Brasília conta no dia em que caiu, e não no dia
       seguinte. Fontes:{" "}
       <a href="https://portal.inmet.gov.br/noticias/saiba-como-acessar-os-dados-meteorol%C3%B3gicos-dispon%C3%ADveis-no-site-do-inmet">
@@ -423,16 +424,15 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     }
   </p>
   <p>
-    Limiares mais baixos classificam mais dias como de clima severo, inclusive dias de chuva comum,
-    e a diferença entre os grupos diminui. A página de cada município traz a mesma tabela para os
-    seus conjuntos; em municípios pequenos, com poucos dias de clima severo, os números variam
-    mais.
+    Na tabela, limiares mais baixos classificam mais dias como de clima severo, e a razão entre os
+    grupos diminui. A página de cada município traz a mesma tabela para os seus conjuntos.
   </p>
 
   <h2>Compensações e autos de infração</h2>
   <p>
     As compensações são os valores e as quantidades que a distribuidora informa à ANEEL como pagos
-    aos consumidores por descumprimento dos limites individuais de continuidade, somados nos
+    aos consumidores quando os limites individuais de continuidade são ultrapassados, conforme a
+    regulação, somados nos
     conjuntos que atendem o Paraná. Os autos de infração são os lavrados pela própria ANEEL contra
     as distribuidoras que atuam somente no Paraná. Ficam de fora os autos de agências estaduais
     conveniadas de outros estados, que fiscalizam fatos do seu estado, e todos os autos das
@@ -443,8 +443,9 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     O total de cada ano soma todos os tipos de compensação publicados: por violação do limite do
     mês, do trimestre, do ano, de dia crítico (DICRI) e de situação de emergência (DISE), conforme a{" "}
     <a href={ENDERECO_DA_LISTA_DE_SIGLAS} rel="noopener">lista de siglas da ANEEL</a>. Nem todos os
-    tipos existem em todos os anos: nos dados de 2020 a 2026, as compensações por trimestre e por
-    ano só têm valores até 2021, e as de situação de emergência só aparecem em 2026. Por isso os
+    tipos existem em todos os anos: no arquivo de compensações da ANEEL de 2020 a 2026, as
+    compensações a unidades consumidoras por trimestre e por ano só têm valores até 2021, e as de
+    situação de emergência só aparecem em 2026. Por isso os
     totais de anos diferentes não são diretamente comparáveis. A quantidade conta compensações, e
     não consumidores: a mesma unidade pode ser compensada mais de uma vez no ano.
   </p>
