@@ -113,3 +113,30 @@ def test_ano_parcial_esta_marcado_no_mapa() -> None:
 
     if not ultimo_dia.endswith("12-31"):
         assert int(ultimo_dia[:4]) in mapa["anos_incompletos"]
+
+
+def test_dias_usados_de_cada_estacao_somam_os_dias_com_dado_da_mesma_secao() -> None:
+    """A seção do clima da página cobre de 2020 a 2025; os dias de cada estação também."""
+    for pagina in sorted((PASTA_PROCESSADA / "municipios").glob("*.json")):
+        municipio = json.loads(pagina.read_text(encoding="utf-8"))
+        resumo = {linha["tipo_de_dia"]: linha["dias"] for linha in municipio["clima"]["resumo"]}
+        dias_usados = sum(
+            estacao["dias_usados"] for estacao in municipio["estacoes_meteorologicas"]
+        )
+
+        assert dias_usados == resumo.get("clima_severo", 0) + resumo.get("tempo_bom", 0), (
+            pagina.name
+        )
+
+
+def test_dias_com_medicao_das_estacoes_do_estado_ficam_no_periodo_da_analise() -> None:
+    clima = ler("clima_do_estado.json")
+    dias_do_periodo = (
+        date.fromisoformat(clima["periodo"]["fim"]) - date.fromisoformat(clima["periodo"]["inicio"])
+    ).days + 1
+
+    acima = [
+        e["codigo_inmet"] for e in clima["estacoes"] if e["dias_com_medicao"] > dias_do_periodo
+    ]
+
+    assert acima == []

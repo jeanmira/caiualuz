@@ -61,9 +61,11 @@ QUALIFY row_number() OVER (PARTITION BY d.localidade ORDER BY c.interrupcoes DES
 ORDER BY d.localidade, c.interrupcoes DESC, d.data
 """
 
+# "Usada em N dias" está na seção da comparação com o clima, que vai até o fim
+# do período comparável (31/12/2025): os dias contados param ali.
 SQL_DOS_DIAS_USADOS = """
 SELECT localidade, estacao, count(*) AS dias
-FROM dias WHERE tipo_de_dia <> 'sem_dado_meteorologico' GROUP BY ALL
+FROM dias WHERE tipo_de_dia <> 'sem_dado_meteorologico' AND data <= $fim GROUP BY ALL
 """
 
 
@@ -211,7 +213,9 @@ def montar_clima_das_paginas(
     dias_com_mais = _dias_com_mais_interrupcoes(contexto, fim_comparavel)
     usados = {
         (localidade, estacao): int(dias)
-        for localidade, estacao, dias in contexto.conexao.execute(SQL_DOS_DIAS_USADOS).fetchall()
+        for localidade, estacao, dias in contexto.conexao.execute(
+            SQL_DOS_DIAS_USADOS, {"fim": fim_comparavel}
+        ).fetchall()
     }
     inicios = dict(contexto.conexao.execute("SELECT * FROM inicio_de_cada_pagina").fetchall())
     clima = {

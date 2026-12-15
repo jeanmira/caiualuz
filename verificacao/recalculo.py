@@ -183,7 +183,10 @@ def montar_valores_do_estado(contexto: Contexto, periodo: tuple[date, date]) -> 
     }
     dias_com_medicao = dict(
         contexto.conexao.execute(
-            "SELECT estacao, count(*) FROM clima_diario GROUP BY ALL"
+            # "Dias com medição no período": o período da análise do estado.
+            "SELECT estacao, count(*) FROM clima_diario WHERE data BETWEEN $inicio AND $fim "
+            "GROUP BY ALL",
+            {"inicio": periodo[0], "fim": periodo[1]},
         ).fetchall()
     )
     return {

@@ -340,7 +340,10 @@ def _montar_pagina_do_municipio(
             "codigo_ibge": municipio.codigo_ibge,
             "populacao": dados.tabelas.populacao_por_municipio.get(municipio.codigo_ibge),
         },
-        "estacoes_meteorologicas": _montar_estacoes_do_municipio(municipio, dias),
+        # Os dias usados são os do mesmo período da comparação com o clima (até 2025).
+        "estacoes_meteorologicas": _montar_estacoes_do_municipio(
+            municipio, _recortar_dias(dias, _ultimo_dia_comparavel(dados))
+        ),
         "conjuntos": _montar_conjuntos_do_municipio(municipio, dados.tabelas),
         "conjuntos_antecessores": _montar_conjuntos_antecessores(municipio, dados.tabelas),
         "interrupcoes": {
@@ -599,14 +602,18 @@ def _encontrar_ultimo_dia_com_interrupcao(interrupcoes: pd.DataFrame) -> date:
     return ultimo_dia
 
 
-def _descrever_estacao(clima: ClimaDeUmaEstacao) -> dict[str, Any]:
+def _descrever_estacao(
+    clima: ClimaDeUmaEstacao, primeiro_dia: date, ultimo_dia: date
+) -> dict[str, Any]:
+    """Estação usada na análise do estado; os dias com medição são os do período da análise."""
+    dias = clima.clima_diario["data"]
     return {
         "codigo_inmet": clima.estacao.codigo_inmet,
         "nome": clima.estacao.nome,
         "sigla_da_unidade_federativa": clima.estacao.sigla_da_unidade_federativa,
         "latitude": clima.estacao.latitude,
         "longitude": clima.estacao.longitude,
-        "dias_com_medicao": len(clima.clima_diario),
+        "dias_com_medicao": int(((dias >= primeiro_dia) & (dias <= ultimo_dia)).sum()),
     }
 
 
@@ -669,7 +676,10 @@ def _montar_clima_do_estado(dados: DadosDeEntrada) -> dict[str, Any]:
         "quantidade_de_conjuntos": len(localidades),
         "dias_sem_dado_so_com_a_estacao_mais_proxima": dias_sem_dado_so_com_a_mais_proxima,
         "sensibilidade": converter_tabela_em_registros(_analisar_sensibilidade(dados, localidades)),
-        "estacoes": [_descrever_estacao(clima) for clima in dados.clima_por_estacao.values()],
+        "estacoes": [
+            _descrever_estacao(clima, dados.clima.primeiro_dia, ultimo_dia)
+            for clima in dados.clima_por_estacao.values()
+        ],
         "maior_distancia_da_estacao_mais_proxima_em_quilometros": max(
             round(municipio.estacoes[0].distancia_em_quilometros) for municipio in dados.municipios
         ),
