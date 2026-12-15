@@ -274,6 +274,10 @@ test("com o mapa ampliado, o foco do teclado traz para a vista o município foca
 });
 
 /** Rola até o meio de um passo da história e espera as transições. */
+// Prazo para uma animação presa à rolagem chegar ao estado esperado.
+const PRAZO_DAS_ANIMACOES_EM_MILISSEGUNDOS = 5000;
+const MINIMO_DE_MUNICIPIOS_PINTADOS_PELA_ROLAGEM = 300;
+
 async function rolarAtePasso(pagina: Page, nome: string, fracaoDoPasso = 0.5): Promise<void> {
   await pagina.evaluate(
     ([nomeDoPasso, fracao]) => {
@@ -350,21 +354,36 @@ test("a história acompanha a rolagem: valores intermediários no meio e volta a
 
 test("a linha do tempo avança e volta no tempo com a rolagem, interpolando a cor", async () => {
   const { pagina } = await abrirPaginaInicial({});
-  const lerAno = () => pagina.locator("[data-numero-do-ano]").innerText();
+  const lerAno = async () => Number(await pagina.locator("[data-numero-do-ano]").innerText());
+  // Espera pela condição, com prazo, em vez de um tempo fixo: na integração
+  // contínua a pintura pela rolagem às vezes demora mais que os 700 ms do passo.
+  const esperarAno = (condicao: string, ano: number) =>
+    pagina.waitForFunction(
+      ([comparacao, referencia]) => {
+        const atual = Number(document.querySelector("[data-numero-do-ano]")?.textContent);
+        return comparacao === "maior" ? atual > Number(referencia) : atual < Number(referencia);
+      },
+      [condicao, ano] as const,
+      { timeout: PRAZO_DAS_ANIMACOES_EM_MILISSEGUNDOS },
+    );
 
   await rolarAtePasso(pagina, "linha-do-tempo", 0.3);
-  const anoNoComeco = Number(await lerAno());
-  const coresInterpoladas = await pagina
-    .locator("[data-municipios-da-historia] path")
-    .evaluateAll((formas) => formas.filter((forma) => (forma as SVGPathElement).style.fill !== "").length);
+  const anoNoComeco = await lerAno();
+  await pagina
+    .waitForFunction(
+      (minimo) =>
+        [...document.querySelectorAll<SVGPathElement>("[data-municipios-da-historia] path")].filter(
+          (forma) => forma.style.fill !== "",
+        ).length > minimo,
+      MINIMO_DE_MUNICIPIOS_PINTADOS_PELA_ROLAGEM,
+      { timeout: PRAZO_DAS_ANIMACOES_EM_MILISSEGUNDOS },
+    )
+    .catch(() => assert.fail("as cores não estão sendo pintadas pela rolagem"));
   await rolarAtePasso(pagina, "linha-do-tempo", 0.8);
-  const anoAdiante = Number(await lerAno());
+  await esperarAno("maior", anoNoComeco).catch(() => assert.fail(`o ano não avançou de ${anoNoComeco}`));
+  const anoAdiante = await lerAno();
   await rolarAtePasso(pagina, "linha-do-tempo", 0.3);
-  const anoDeVolta = Number(await lerAno());
-
-  assert.ok(coresInterpoladas > 300, "as cores não estão sendo pintadas pela rolagem");
-  assert.ok(anoAdiante > anoNoComeco, `${anoNoComeco} -> ${anoAdiante}`);
-  assert.ok(anoDeVolta < anoAdiante, `${anoAdiante} -> ${anoDeVolta}`);
+  await esperarAno("menor", anoAdiante).catch(() => assert.fail(`o ano não voltou de ${anoAdiante}`));
   await pagina.context().close();
 });
 
