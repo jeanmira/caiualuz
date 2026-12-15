@@ -33,7 +33,7 @@ async function escolherACidade(pagina, { altura, comTitulo }) {
   if (comTitulo) await mostrarTitulo(pagina, "Escolha sua cidade");
   await clicarEm(pagina, "[data-campo-da-escolha]", 800);
   await digitar(pagina, "[data-campo-da-escolha]", "Toledo");
-  // O nome completo é o mesmo da sugestão do autocompletar: a escolha vale na hora.
+  await pagina.keyboard.press("Enter");
   await pagina.waitForSelector(`${passo("municipio-zoom")}:not([hidden])`);
   await pagina.waitForTimeout(1600);
   for (const nome of ["municipio-zoom", "municipio-conjuntos", "municipio-linha-do-tempo", "municipio-clima"]) {
@@ -133,6 +133,7 @@ export async function encenarGifDoReadme(pagina, endereco, tela) {
   await rolarAte(pagina, "[data-escolha]", { deslocamento: -tela.height * 0.15, duracao: 1100 });
   await clicarEm(pagina, "[data-campo-da-escolha]", 600);
   await digitar(pagina, "[data-campo-da-escolha]", "Toledo");
+  await pagina.keyboard.press("Enter");
   await pagina.waitForSelector(`${passo("municipio-zoom")}:not([hidden])`);
   await pagina.waitForTimeout(1100);
   await rolarAte(pagina, passo("municipio-conjuntos"), { deslocamento: tela.height * 0.15, duracao: 1300 });
@@ -157,6 +158,7 @@ export async function encenarCelular(pagina, endereco, tela) {
   await rolarAte(pagina, "[data-escolha]", { deslocamento: -alturaDaTela * 0.1, duracao: 1200 });
   await tocarEm(pagina, "[data-campo-da-escolha]");
   await digitar(pagina, "[data-campo-da-escolha]", "Toledo");
+  await pagina.keyboard.press("Enter");
   await pagina.waitForSelector(`${passo("municipio-zoom")}:not([hidden])`);
   await pagina.waitForTimeout(2000);
   for (const nome of ["municipio-conjuntos", "municipio-linha-do-tempo", "municipio-clima"]) {
