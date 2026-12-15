@@ -1,7 +1,6 @@
 """Execução da verificação: recálculo, comparação, linhagem, amostras e fontes."""
 
 import logging
-import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -39,18 +38,18 @@ from verificacao.relatorios import (
 
 registro = logging.getLogger(__name__)
 
-# Divergências já investigadas: o caminho (expressão regular) e a explicação.
-# Cada uma é gravada com os dois valores; se um deles mudar, o teste falha.
-EXPLICACOES_CONHECIDAS = (
-    (
-        re.compile(r"/clima_das_paginas/\d+/sensibilidade/chuva_30_rajada_70/\d"),
-        "Chuva somada em ponto flutuante no pipeline: em 30/09/2025 a estação A862 (Rio "
-        "Negrinho/SC) mediu 0,4 + 1,0 + 17,4 + 5,6 + 1,6 + 2,2 + 0,8 + 1,0 = 30,0 mm, mas a soma "
-        "do pipeline dá 29,999999999999996 e fica abaixo do limiar de 30 mm. Com rajada de "
-        "68,4 km/h, o dia só é severo pela chuva no cenário 30 mm / 70 km/h. A verificação "
-        "arredonda a soma a 0,1 mm (resolução do pluviômetro) e conta o dia como severo.",
-    ),
-)
+
+@dataclass(frozen=True)
+class DivergenciaConhecida:
+    """Divergência já investigada: vale só para o caminho e os dois valores exatos."""
+
+    divergencia: Divergencia
+    explicacao: str
+
+
+# Vazia: nenhuma diferença é aceita. Se um dia houver uma, ela entra com o
+# caminho completo e os dois valores; mudando qualquer um, volta a ser erro.
+EXPLICACOES_CONHECIDAS: tuple[DivergenciaConhecida, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -75,23 +74,17 @@ def verificar(
 
 def explicar_divergencias(divergencias: list[Divergencia]) -> dict[str, dict[str, Any]]:
     """Divergências com explicação conhecida, com os valores dos dois lados."""
-    explicadas = {}
-    for divergencia in divergencias:
-        explicacao = next(
-            (
-                texto
-                for formato, texto in EXPLICACOES_CONHECIDAS
-                if formato.fullmatch(divergencia.caminho)
-            ),
-            None,
-        )
-        if explicacao is not None:
-            explicadas[divergencia.caminho] = {
-                "publicado": divergencia.publicado,
-                "independente": divergencia.recalculado,
-                "explicacao": explicacao,
-            }
-    return explicadas
+    explicacoes = {conhecida.divergencia.caminho: conhecida for conhecida in EXPLICACOES_CONHECIDAS}
+    return {
+        divergencia.caminho: {
+            "publicado": divergencia.publicado,
+            "independente": divergencia.recalculado,
+            "explicacao": explicacoes[divergencia.caminho].explicacao,
+        }
+        for divergencia in divergencias
+        if divergencia.caminho in explicacoes
+        and explicacoes[divergencia.caminho].divergencia == divergencia
+    }
 
 
 def analisar_complementos(preparacao: Preparacao, periodo: tuple[date, date]) -> dict[str, Any]:

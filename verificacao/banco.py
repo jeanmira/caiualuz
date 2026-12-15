@@ -11,11 +11,10 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from verificacao.caminhos import PASTA_DA_ANEEL
+from verificacao.caminhos import PADRAO_DOS_ARQUIVOS_DE_INDICADORES, PASTA_DA_ANEEL
 from verificacao.recorte import DURACAO_MINIMA_EM_SEGUNDOS, Recorte
 
 PADRAO_DOS_ARQUIVOS_DE_INTERRUPCOES = "interrupcoes-energia-eletrica-*.parquet"
-ARQUIVO_DE_INDICADORES = "indicadores-continuidade-coletivos-2020-2029.parquet"
 ARQUIVO_DE_LIMITES = "indicadores-continuidade-coletivos-limite.csv"
 ARQUIVO_DA_LIGACAO = "indqual-municipio.csv"
 
@@ -133,21 +132,10 @@ SELECT DISTINCT
     AnoIndice AS ano,
     NumPeriodoIndice AS mes,
     VlrIndiceEnviado AS valor
-FROM read_parquet($caminho)
+FROM read_parquet($caminhos, union_by_name = true)
 WHERE list_contains($cnpjs, NumCNPJ)
   AND IdeConjUndConsumidoras IN (SELECT codigo_do_conjunto FROM conjuntos_do_estado)
   AND AnoIndice >= $primeiro_ano
-"""
-
-# Sigla da distribuidora de cada conjunto, pelo registro mais recente dele.
-SQL_DA_DISTRIBUIDORA_DE_CADA_CONJUNTO = """
-CREATE OR REPLACE TABLE distribuidora_de_cada_conjunto AS
-SELECT IdeConjUndConsumidoras AS codigo_do_conjunto, trim(SigAgente) AS sigla_da_distribuidora
-FROM read_parquet($caminho)
-WHERE list_contains($cnpjs, NumCNPJ) AND AnoIndice >= $primeiro_ano
-QUALIFY row_number() OVER (
-    PARTITION BY IdeConjUndConsumidoras ORDER BY AnoIndice DESC, NumPeriodoIndice DESC
-) = 1
 """
 
 SQL_DOS_LIMITES = """
@@ -175,6 +163,14 @@ def listar_arquivos_de_interrupcoes(pasta: Path = PASTA_DA_ANEEL) -> dict[str, l
             }
             formato = "antigo" if "IdeConjuntoUnidadeConsumidora" in colunas else "novo"
             arquivos[formato].append(str(caminho))
+    return arquivos
+
+
+def listar_arquivos_de_indicadores(pasta: Path = PASTA_DA_ANEEL) -> list[str]:
+    """Arquivos de indicadores de todas as décadas baixadas, em ordem de nome."""
+    arquivos = sorted(str(caminho) for caminho in pasta.glob(PADRAO_DOS_ARQUIVOS_DE_INDICADORES))
+    if not arquivos:
+        raise FileNotFoundError(f"Nenhum {PADRAO_DOS_ARQUIVOS_DE_INDICADORES} em {pasta}.")
     return arquivos
 
 
@@ -220,10 +216,8 @@ def abrir_banco(recorte: Recorte, pasta: Path = PASTA_DA_ANEEL) -> duckdb.DuckDB
         {"duracao_minima": DURACAO_MINIMA_EM_SEGUNDOS, "primeiro_ano": recorte.primeiro_ano},
     )
     parametros = {"cnpjs": cnpjs, "primeiro_ano": recorte.primeiro_ano}
-    caminho_dos_indicadores = str(pasta / ARQUIVO_DE_INDICADORES)
-    conexao.execute(SQL_DOS_INDICADORES, {**parametros, "caminho": caminho_dos_indicadores})
     conexao.execute(
-        SQL_DA_DISTRIBUIDORA_DE_CADA_CONJUNTO, {**parametros, "caminho": caminho_dos_indicadores}
+        SQL_DOS_INDICADORES, {**parametros, "caminhos": listar_arquivos_de_indicadores(pasta)}
     )
     conexao.execute(SQL_DOS_LIMITES, {"cnpjs": cnpjs, "caminho": str(pasta / ARQUIVO_DE_LIMITES)})
     return conexao

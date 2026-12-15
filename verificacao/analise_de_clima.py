@@ -2,7 +2,9 @@
 
 Uma localidade é uma página de município (soma dos conjuntos da página,
 antecessores incluídos) ou um conjunto elétrico (análise do estado, com o
-clima do município-sede). As interrupções vêm da visão
+clima do município-sede). Os meses ausentes do arquivo da distribuidora não
+contam dias nem interrupções (``meses_ausentes.py``), e na comparação também não
+os anos com poucos dias medidos (``cobertura.py``). As interrupções vêm da visão
 ``interrupcoes_da_analise``, que por padrão aponta para todas as do recorte e
 pode ser trocada para refazer a conta com outra regra.
 """
@@ -16,7 +18,9 @@ import pandas as pd
 
 from verificacao import classificacao
 from verificacao.classificacao import CLIMA_SEVERO, SEM_DADO, TEMPO_BOM, Limiares
+from verificacao.cobertura import montar_cobertura_por_ano, retirar_anos_sem_cobertura
 from verificacao.geografia import Estacao, escolher_estacoes
+from verificacao.meses_ausentes import retirar_meses_ausentes
 from verificacao.recorte import Recorte
 
 TIPOS_DE_DIA = (CLIMA_SEVERO, TEMPO_BOM, SEM_DADO)
@@ -35,7 +39,7 @@ QUALIFY row_number() OVER (
 
 SQL_DAS_INTERRUPCOES_DAS_PAGINAS = """
 CREATE OR REPLACE TABLE interrupcoes_das_localidades AS
-SELECT p.codigo_do_municipio AS localidade, i.data_de_inicio AS data,
+SELECT p.codigo_do_municipio AS localidade, i.inicio, i.data_de_inicio AS data,
        i.duracao_em_minutos, i.unidades_consumidoras
 FROM conjuntos_de_cada_pagina p
 JOIN interrupcoes_da_analise i USING (codigo_do_conjunto)
@@ -44,7 +48,7 @@ WHERE i.entra_na_contagem AND NOT i.programada
 
 SQL_DAS_INTERRUPCOES_DOS_CONJUNTOS = """
 CREATE OR REPLACE TABLE interrupcoes_das_localidades AS
-SELECT CAST(i.codigo_do_conjunto AS VARCHAR) AS localidade, i.data_de_inicio AS data,
+SELECT CAST(i.codigo_do_conjunto AS VARCHAR) AS localidade, i.inicio, i.data_de_inicio AS data,
        i.duracao_em_minutos, i.unidades_consumidoras
 FROM interrupcoes_da_analise i
 WHERE i.entra_na_contagem AND NOT i.programada
@@ -76,6 +80,10 @@ FROM interrupcoes_das_localidades i
 JOIN dias d USING (localidade, data)
 WHERE d.data <= CAST($fim AS DATE)
 GROUP BY ALL
+"""
+
+SQL_DAS_LOCALIDADES_REGISTRADAS = """
+SELECT DISTINCT localidade, CAST(NULL AS BIGINT) AS ano FROM localidades
 """
 
 SQL_DAS_PAGINAS_COM_INICIO = "SELECT codigo_do_municipio, primeiro_dia FROM inicio_de_cada_pagina"
@@ -172,17 +180,55 @@ def montar_interrupcoes_das_localidades(contexto: Contexto, do_estado: bool) -> 
 def classificar(
     contexto: Contexto, localidades: pd.DataFrame, periodo: tuple[date, date], limiares: Limiares
 ) -> None:
-    """Registra as localidades e cria ``dias``; a estação é escolhida com os mesmos limiares."""
+    """Registra as localidades e cria ``dias``, sem os meses ausentes de cada localidade.
+
+    A estação de cada dia é escolhida com os mesmos limiares da classificação.
+    """
     classificacao.registrar_localidades(contexto.conexao, localidades)
     classificacao.classificar_dias(contexto.conexao, periodo, limiares)
+    retirar_meses_ausentes(contexto.conexao)
+
+
+def medir_cobertura(
+    contexto: Contexto, localidades: pd.DataFrame, periodo: tuple[date, date]
+) -> None:
+    """Cria ``cobertura_por_ano``; ``localidades`` traz todas as estações de cada uma.
+
+    Deixa em ``dias`` a classificação com os limiares em uso, ainda com todos os anos.
+    """
+    classificar(contexto, localidades, periodo, contexto.limiares_em_uso)
+    montar_cobertura_por_ano(contexto.conexao, contexto.recorte.minimo_de_horas_medidas)
+
+
+def classificar_para_comparar(
+    contexto: Contexto,
+    localidades: pd.DataFrame,
+    periodo: tuple[date, date],
+    limiares: Limiares,
+    cobertura_minima: float | None = None,
+) -> None:
+    """Cria ``dias`` só com os anos de cobertura suficiente (por padrão, o mínimo em uso).
+
+    Precisa de ``medir_cobertura`` feita antes para as mesmas localidades.
+    """
+    classificar(contexto, localidades, periodo, limiares)
+    minimo = contexto.recorte.cobertura_minima_por_ano
+    retirar_anos_sem_cobertura(
+        contexto.conexao, minimo if cobertura_minima is None else cobertura_minima
+    )
 
 
 def resumir_localidades(contexto: Contexto, fim: date, por_ano: bool) -> pd.DataFrame:
-    """Dias, interrupções, unidades e mediana por localidade e tipo de dia (todos os tipos)."""
+    """Dias, interrupções, unidades e mediana por localidade e tipo de dia (todos os tipos).
+
+    Sem separar por ano, toda localidade aparece, com zeros se nenhum ano dela entrou.
+    """
     parametros = {"fim": fim, "por_ano": por_ano}
     dias = contexto.conexao.execute(SQL_DOS_DIAS_POR_TIPO, parametros).df()
     interrupcoes = contexto.conexao.execute(SQL_DAS_INTERRUPCOES_POR_TIPO, parametros).df()
     chaves = dias[["localidade", "ano"]].drop_duplicates()
+    if not por_ano:
+        chaves = contexto.conexao.execute(SQL_DAS_LOCALIDADES_REGISTRADAS).df()
     todos_os_tipos = chaves.merge(pd.DataFrame({"tipo_de_dia": TIPOS_DE_DIA}), how="cross")
     resumo = todos_os_tipos.merge(dias, how="left", on=["localidade", "ano", "tipo_de_dia"])
     resumo = resumo.merge(interrupcoes, how="left", on=["localidade", "ano", "tipo_de_dia"])

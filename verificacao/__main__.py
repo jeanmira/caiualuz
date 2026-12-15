@@ -10,7 +10,9 @@ from verificacao.execucao import executar
 
 def ler_argumentos() -> argparse.Namespace:
     """Pastas e arquivo de configuração; por padrão, os do repositório."""
-    leitor = argparse.ArgumentParser(description="Verificação independente dos números do site.")
+    leitor = argparse.ArgumentParser(
+        description="Refaz os números do site com uma segunda implementação e compara."
+    )
     leitor.add_argument("--pasta-bruta", type=Path, default=PASTA_BRUTA)
     leitor.add_argument("--configuracao", type=Path, default=ARQUIVO_DE_CONFIGURACAO)
     leitor.add_argument("--pasta-processada", type=Path, default=PASTA_PROCESSADA)

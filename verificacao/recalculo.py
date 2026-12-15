@@ -1,4 +1,4 @@
-"""Recálculo independente dos valores publicados, no formato de ``publicados.py``.
+"""Recálculo dos valores publicados, no formato de ``publicados.py``.
 
 O resultado tem duas partes: a principal (estado, conjuntos e séries de cada
 página) e o clima de cada página, gravadas em arquivos separados para que
@@ -15,17 +15,20 @@ from verificacao import indicadores
 from verificacao import interrupcoes as contagens
 from verificacao.analise_de_clima import (
     Contexto,
-    classificar,
+    classificar_para_comparar,
     combinacoes_de_limiares,
     estacoes_de_um_municipio,
+    medir_cobertura,
     montar_interrupcoes_das_localidades,
     montar_localidades_das_paginas,
     montar_localidades_do_estado,
     resumir_localidades,
     somar_por_tipo,
 )
+from verificacao.arredondamento import arredondar
+from verificacao.classificacao import calcular_razao_e_percentual
+from verificacao.cobertura import contar_localidades, contar_pares_que_entram
 from verificacao.paginas import (
-    arredondar,
     calcular_sensibilidade_das_paginas,
     contar_dias_sem_dado_so_com_a_mais_proxima,
     linha_de_sensibilidade,
@@ -33,6 +36,12 @@ from verificacao.paginas import (
     montar_series_das_paginas,
 )
 from verificacao.publicados import chave_da_combinacao
+from verificacao.razao_ajustada import (
+    POR_CONJUNTO,
+    REGISTRO,
+    calcular_razao,
+    calcular_razao_por_metodo,
+)
 from verificacao.recorte import ULTIMO_DIA_DA_ANALISE_DE_CLIMA
 
 CASAS_DO_PERCENTUAL_FORA_DAS_PAGINAS = 1
@@ -53,7 +62,7 @@ def periodo_da_comparacao(ultimo_dia: date, primeiro_ano: int) -> tuple[date, da
 def montar_valores_das_distribuidoras(
     conexao: duckdb.DuckDBPyConnection, contexto: Contexto, ultimo_dia: date
 ) -> dict[str, Any]:
-    """Série do estado, meses sem interrupções, acima do limite e fora das páginas."""
+    """Série do estado, meses ausentes, acima do limite e fora das páginas."""
     serie = contagens.contar_serie_do_estado(conexao)
     acima = indicadores.contar_acima_do_limite(conexao)
     fora = contagens.contar_interrupcoes_fora_das_paginas(conexao)
@@ -62,7 +71,7 @@ def montar_valores_das_distribuidoras(
             str(linha.ano): [int(linha.quantidade), int(linha.quantidade_nao_programada)]
             for linha in serie.itertuples()
         },
-        "meses_sem_interrupcoes_no_arquivo": contagens.listar_meses_sem_interrupcoes(
+        "meses_sem_interrupcoes_no_arquivo": contagens.listar_meses_ausentes(
             conexao, contexto.recorte, ultimo_dia
         ),
         "conjuntos_acima_do_limite_por_ano": {
@@ -153,27 +162,62 @@ def montar_valores_dos_municipios(contexto: Contexto, series: pd.DataFrame) -> d
 
 
 def _sensibilidade_do_estado(
-    contexto: Contexto, periodo: tuple[date, date]
+    contexto: Contexto, localidades: pd.DataFrame, periodo: tuple[date, date]
 ) -> dict[str, list[Any]]:
-    localidades = montar_localidades_do_estado(contexto)
     linhas = {}
     for limiares in combinacoes_de_limiares(contexto):
-        classificar(contexto, localidades, periodo, limiares)
+        classificar_para_comparar(contexto, localidades, periodo, limiares)
         por_tipo = somar_por_tipo(resumir_localidades(contexto, periodo[1], por_ano=False))
         chave = chave_da_combinacao(
             limiares.chuva_em_milimetros, limiares.rajada_em_quilometros_por_hora
         )
-        linhas[chave] = linha_de_sensibilidade(por_tipo)
+        razao_ajustada = calcular_razao(contexto.conexao, REGISTRO, POR_CONJUNTO)
+        linhas[chave] = linha_de_sensibilidade(por_tipo, razao_ajustada)
     return linhas
 
 
-def montar_valores_do_estado(contexto: Contexto, periodo: tuple[date, date]) -> dict[str, Any]:
-    """Sensibilidade somando os conjuntos, cada um com o clima do seu município-sede."""
-    montar_interrupcoes_das_localidades(contexto, do_estado=True)
-    sem_dado = contar_dias_sem_dado_so_com_a_mais_proxima(
-        contexto, montar_localidades_do_estado(contexto, so_a_mais_proxima=True), periodo
-    )
-    # O site lista só as estações que valem para algum município.
+def _razao_do_estado_por_metodo(
+    contexto: Contexto, localidades: pd.DataFrame, periodo: tuple[date, date]
+) -> dict[str, float | None]:
+    """As seis razões do estado, só com os limiares em uso."""
+    classificar_para_comparar(contexto, localidades, periodo, contexto.limiares_em_uso)
+    return calcular_razao_por_metodo(contexto.conexao)
+
+
+def _contar_pares_de_municipio_e_ano(
+    contexto: Contexto, periodo: tuple[date, date]
+) -> dict[float, int]:
+    """Pares de página e ano que entram com cada cobertura mínima da sensibilidade."""
+    medir_cobertura(contexto, montar_localidades_das_paginas(contexto), periodo)
+    return {
+        minimo: contar_pares_que_entram(contexto.conexao, minimo)
+        for minimo in contexto.recorte.coberturas_minimas_da_sensibilidade
+    }
+
+
+def _sensibilidade_da_cobertura(
+    contexto: Contexto, localidades: pd.DataFrame, periodo: tuple[date, date]
+) -> dict[str, list[Any]]:
+    """Razões do estado com os limiares em uso e cada cobertura mínima."""
+    pares_de_municipio = _contar_pares_de_municipio_e_ano(contexto, periodo)
+    medir_cobertura(contexto, localidades, periodo)
+    linhas = {}
+    for minimo, pares in pares_de_municipio.items():
+        classificar_para_comparar(contexto, localidades, periodo, contexto.limiares_em_uso, minimo)
+        resumo = resumir_localidades(contexto, periodo[1], por_ano=False)
+        indicadores_do_resumo = calcular_razao_e_percentual(somar_por_tipo(resumo))
+        linhas[f"{minimo:g}"] = [
+            pares,
+            contar_pares_que_entram(contexto.conexao, minimo),
+            arredondar(indicadores_do_resumo["razao_entre_clima_severo_e_tempo_bom"]),
+            arredondar(calcular_razao(contexto.conexao, REGISTRO, POR_CONJUNTO)),
+            arredondar(indicadores_do_resumo["percentual_em_tempo_bom"]),
+        ]
+    return linhas
+
+
+def _estacoes_do_estado(contexto: Contexto, periodo: tuple[date, date]) -> dict[str, list[Any]]:
+    """Estado e dias com medição das estações que valem para algum município."""
     usadas = {
         estacao.codigo: estacao.sigla_da_unidade_federativa
         for municipio in contexto.conexao.execute(
@@ -183,20 +227,36 @@ def montar_valores_do_estado(contexto: Contexto, periodo: tuple[date, date]) -> 
     }
     dias_com_medicao = dict(
         contexto.conexao.execute(
-            # "Dias com medição no período": o período da análise do estado.
+            # "Dias com medição no período": o período da análise do estado, sem
+            # descontar os meses ausentes, que são da distribuidora e não da estação.
             "SELECT estacao, count(*) FROM clima_diario WHERE data BETWEEN $inicio AND $fim "
+            # Dia de anemômetro parado e sem chuva medida não tem nenhuma medição válida.
+            "AND (chuva_em_milimetros IS NOT NULL OR rajada_em_quilometros_por_hora IS NOT NULL) "
             "GROUP BY ALL",
             {"inicio": periodo[0], "fim": periodo[1]},
         ).fetchall()
     )
+    return {codigo: [uf, int(dias_com_medicao.get(codigo, 0))] for codigo, uf in usadas.items()}
+
+
+def montar_valores_do_estado(contexto: Contexto, periodo: tuple[date, date]) -> dict[str, Any]:
+    """Sensibilidade somando os conjuntos, cada um com o clima do seu município-sede."""
+    montar_interrupcoes_das_localidades(contexto, do_estado=True)
+    localidades = montar_localidades_do_estado(contexto)
+    medir_cobertura(contexto, localidades, periodo)
+    # Conta todos os conjuntos com exposição, inclusive os que ficam sem nenhum ano.
+    quantidade_de_conjuntos = contar_localidades(contexto.conexao)
+    sem_dado = contar_dias_sem_dado_so_com_a_mais_proxima(
+        contexto, montar_localidades_do_estado(contexto, so_a_mais_proxima=True), periodo
+    )
     return {
         "periodo": [periodo[0].isoformat(), periodo[1].isoformat()],
-        "quantidade_de_conjuntos": len(sem_dado),
+        "quantidade_de_conjuntos": quantidade_de_conjuntos,
         "dias_sem_dado_so_com_a_estacao_mais_proxima": sum(sem_dado.values()),
-        "sensibilidade": _sensibilidade_do_estado(contexto, periodo),
-        "estacoes": {
-            codigo: [uf, int(dias_com_medicao.get(codigo, 0))] for codigo, uf in usadas.items()
-        },
+        "sensibilidade": _sensibilidade_do_estado(contexto, localidades, periodo),
+        "razao_por_metodo": _razao_do_estado_por_metodo(contexto, localidades, periodo),
+        "sensibilidade_da_cobertura": _sensibilidade_da_cobertura(contexto, localidades, periodo),
+        "estacoes": _estacoes_do_estado(contexto, periodo),
     }
 
 

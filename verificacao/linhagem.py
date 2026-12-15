@@ -10,8 +10,8 @@ from typing import Any
 import duckdb
 
 from verificacao.banco import (
-    ARQUIVO_DE_INDICADORES,
     ARQUIVO_DE_LIMITES,
+    listar_arquivos_de_indicadores,
     listar_arquivos_de_interrupcoes,
 )
 from verificacao.recorte import Recorte
@@ -93,7 +93,7 @@ SELECT
         SELECT codigo_do_conjunto, indicador, ano, mes FROM indicadores
         GROUP BY ALL HAVING count(DISTINCT valor) > 1)) AS meses_com_valores_divergentes,
     (SELECT count(*) FROM indicadores_anuais) AS conjuntos_e_anos
-FROM read_parquet($caminho)
+FROM read_parquet($caminhos, union_by_name = true)
 """
 
 SQL_DOS_LIMITES = """
@@ -178,7 +178,7 @@ def contar_indicadores_e_limites(
             conexao,
             SQL_DOS_INDICADORES,
             {
-                "caminho": str(pasta_da_aneel / ARQUIVO_DE_INDICADORES),
+                "caminhos": listar_arquivos_de_indicadores(pasta_da_aneel),
                 "cnpjs": cnpjs,
                 "primeiro_ano": recorte.primeiro_ano,
             },

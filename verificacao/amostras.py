@@ -213,7 +213,11 @@ def _somar_horas(
 
 
 def refazer_dia_do_inmet(pasta_do_inmet: Path, estacao: str, dia_local: date) -> dict[str, Any]:
-    """Chuva, rajada e horas medidas de um dia local, lidas das linhas UTC do ZIP original."""
+    """Chuva, rajada e horas medidas de um dia local, lidas das linhas UTC do ZIP original.
+
+    Se todas as rajadas do dia valem zero, o anemômetro estava parado: a rajada é
+    ausente e nenhuma hora conta como medida.
+    """
     janela = janela_do_dia(dia_local)
     chuvas, rajadas, horas = [], [], 0
     for ano in sorted({janela[0].year, janela[1].year}):
@@ -227,6 +231,8 @@ def refazer_dia_do_inmet(pasta_do_inmet: Path, estacao: str, dia_local: date) ->
             rajadas + rajadas_do_ano,
             horas + horas_do_ano,
         )
+    if rajadas and max(rajadas) == 0:
+        rajadas, horas = [], 0
     return {
         "janela_utc": f"{janela[0]:%Y-%m-%d %H}h a {janela[1]:%Y-%m-%d %H}h",
         # Soma em decimal (arredondada a 0,1 mm), como a medição é registrada.
@@ -295,7 +301,7 @@ SELECT hora_utc, count(*) AS dias FROM (
 
 
 def conferir_fusos(conexao: Any, ano_do_formato_novo: int) -> dict[str, Any]:
-    """Indícios independentes do fuso de cada fonte, a partir do perfil das horas."""
+    """Indícios do fuso de cada fonte, a partir do perfil das horas."""
     return {
         "aneel_inicio_por_hora_local": conexao.execute(
             SQL_DO_PERFIL_HORARIO_DA_ANEEL, {"ano_do_formato_novo": ano_do_formato_novo}

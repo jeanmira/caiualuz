@@ -23,6 +23,20 @@ CAMPOS_DA_SENSIBILIDADE = (
     "interrupcoes_por_dia_em_tempo_bom",
     "razao_entre_clima_severo_e_tempo_bom",
     "percentual_em_tempo_bom",
+    "razao_ajustada",
+)
+CAMPOS_DA_SENSIBILIDADE_DA_COBERTURA = (
+    "pares_de_municipio_e_ano",
+    "pares_de_conjunto_e_ano",
+    "razao_entre_clima_severo_e_tempo_bom",
+    "razao_ajustada",
+    "percentual_em_tempo_bom",
+)
+CAMPOS_DA_COBERTURA_POR_ANO = (
+    "dias_considerados",
+    "dias_com_medicao",
+    "cobertura",
+    "entra_na_comparacao",
 )
 CAMPOS_DO_RESUMO = (
     "dias",
@@ -64,6 +78,11 @@ def ler_json(caminho: Path) -> Any:
 def chave_da_combinacao(chuva: float, rajada: float) -> str:
     """Chave estável de uma combinação de limiares, como ``chuva_50_rajada_60``."""
     return f"chuva_{chuva:g}_rajada_{rajada:g}"
+
+
+def chave_do_metodo(unidade: str, comparacao: str) -> str:
+    """Chave de um método de cálculo da razão do estado, como ``registro/agregada``."""
+    return f"{unidade}/{comparacao}"
 
 
 def extrair_sensibilidade(linhas: list[dict[str, Any]]) -> dict[str, list[Any]]:
@@ -154,6 +173,11 @@ def _extrair_clima_de_uma_pagina(pagina: dict[str, Any]) -> dict[str, Any]:
         por_ano.setdefault(str(linha["ano"]), []).append(linha)
     return {
         "periodo": [clima["periodo"]["inicio"], clima["periodo"]["fim"]],
+        # Ausente do arquivo, a lista fica vazia e cada ano vira uma divergência.
+        "cobertura_por_ano": {
+            str(linha["ano"]): [linha[campo] for campo in CAMPOS_DA_COBERTURA_POR_ANO]
+            for linha in clima.get("cobertura_por_ano", [])
+        },
         "resumo": _por_tipo(clima["resumo"]),
         "resumo_por_ano": {ano: _por_tipo(linhas) for ano, linhas in por_ano.items()},
         "sensibilidade": extrair_sensibilidade(clima["sensibilidade"]),
@@ -182,6 +206,17 @@ def _extrair_clima_do_estado(clima: dict[str, Any]) -> dict[str, Any]:
             "maior_distancia_da_estacao_mais_proxima_em_quilometros"
         ),
         "sensibilidade": extrair_sensibilidade(clima["sensibilidade"]),
+        # Ausente do arquivo, a lista fica vazia e cada método vira uma divergência.
+        "razao_por_metodo": {
+            chave_do_metodo(linha["unidade"], linha["comparacao"]): linha["razao"]
+            for linha in clima.get("razao_por_metodo", [])
+        },
+        "sensibilidade_da_cobertura": {
+            f"{linha['cobertura_minima']:g}": [
+                linha[campo] for campo in CAMPOS_DA_SENSIBILIDADE_DA_COBERTURA
+            ]
+            for linha in clima.get("sensibilidade_da_cobertura", [])
+        },
         "estacoes": {
             estacao["codigo_inmet"]: [
                 estacao.get("sigla_da_unidade_federativa"),

@@ -1,8 +1,8 @@
 """Municípios do IBGE, centro de cada um e escolha das estações meteorológicas.
 
 O centro é o centroide de área do município inteiro (todos os polígonos,
-descontados os buracos), calculado em graus. É uma definição independente da
-do pipeline, que usa só o maior polígono; a escolha das estações só muda se
+descontados os buracos), calculado em graus. A definição difere da do
+pipeline, que usa só o maior polígono; a escolha das estações só muda se
 os dois centros ficarem em lados diferentes de uma distância de corte.
 """
 

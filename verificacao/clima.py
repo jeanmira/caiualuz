@@ -7,6 +7,9 @@ resumidos por dia em SQL (DuckDB).
 
 Convenção da hora (metodologia): a linha das H UTC vale para a hora que termina
 em H, de H-1 a H UTC; o dia é o do início dessa hora no horário de Brasília.
+
+Anemômetro parado: num dia em que todas as rajadas medidas valem zero, a rajada
+do dia é ausente e nenhuma hora conta como medida. A chuva do dia continua valendo.
 """
 
 import re
@@ -58,23 +61,31 @@ FROM convertidas
 
 # A soma da chuva é arredondada a 0,1 mm (a resolução do pluviômetro é 0,2 mm):
 # sem isso, um dia com 50,0 mm poderia virar 49,999999 pela ordem da soma.
+# O dia de anemômetro parado continua na tabela mesmo sem chuva medida: a estação
+# gravou dados nele, e "dias com medição" de cada estação conta essas linhas.
 SQL_DO_CLIMA_DIARIO = """
 CREATE OR REPLACE TABLE clima_diario AS
 WITH unicas AS (
     SELECT * FROM medicoes_horarias
     QUALIFY row_number() OVER (PARTITION BY estacao, instante_utc ORDER BY ano_do_arquivo) = 1
+), por_dia AS (
+    SELECT
+        estacao,
+        CAST(instante_utc + to_hours($deslocamento) AS DATE) AS data,
+        round(sum(chuva_em_milimetros), 1) AS chuva_em_milimetros,
+        max(rajada_em_metros_por_segundo) AS rajada_maxima,
+        count(*) FILTER (
+            WHERE chuva_em_milimetros IS NOT NULL AND rajada_em_metros_por_segundo IS NOT NULL
+        ) AS horas_medidas
+    FROM unicas
+    GROUP BY ALL
 )
 SELECT
-    estacao,
-    CAST(instante_utc + to_hours($deslocamento) AS DATE) AS data,
-    round(sum(chuva_em_milimetros), 1) AS chuva_em_milimetros,
-    max(rajada_em_metros_por_segundo) * 3.6 AS rajada_em_quilometros_por_hora,
-    count(*) FILTER (
-        WHERE chuva_em_milimetros IS NOT NULL AND rajada_em_metros_por_segundo IS NOT NULL
-    ) AS horas_medidas
-FROM unicas
-GROUP BY ALL
-HAVING sum(chuva_em_milimetros) IS NOT NULL OR max(rajada_em_metros_por_segundo) IS NOT NULL
+    estacao, data, chuva_em_milimetros,
+    nullif(rajada_maxima, 0) * 3.6 AS rajada_em_quilometros_por_hora,
+    CASE WHEN rajada_maxima = 0 THEN 0 ELSE horas_medidas END AS horas_medidas
+FROM por_dia
+WHERE chuva_em_milimetros IS NOT NULL OR rajada_maxima IS NOT NULL
 """
 
 

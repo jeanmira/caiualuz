@@ -1,10 +1,10 @@
-"""Comparação chave a chave entre o recálculo independente e os valores publicados.
+"""Comparação chave a chave entre o recálculo da verificação e os valores publicados.
 
 Critério: inteiros, textos e valores lógicos têm de ser iguais; números reais
 podem diferir em até um passo da quarta casa decimal (0,0001), que é a
 precisão com que o site e o recálculo gravam os valores. Os dois lados partem
-dos mesmos números brutos, então qualquer diferença maior é de regra ou de
-cálculo, não de arredondamento.
+dos mesmos números brutos e das mesmas definições, então qualquer diferença
+maior é de implementação, não de arredondamento.
 """
 
 from dataclasses import dataclass

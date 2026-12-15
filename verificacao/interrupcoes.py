@@ -15,9 +15,12 @@ from datetime import date
 import duckdb
 import pandas as pd
 
-from verificacao.recorte import PRIMEIRO_ANO_DO_FORMATO_NOVO, Recorte
-
-MESES_NO_ANO = 12
+from verificacao.recorte import (
+    FRACAO_MINIMA_DO_ESPERADO_NO_MES,
+    MEDIANA_MINIMA_PARA_JULGAR_O_MES,
+    PRIMEIRO_ANO_DO_FORMATO_NOVO,
+    Recorte,
+)
 
 SQL_DA_SERIE_DO_ESTADO = """
 SELECT ano,
@@ -102,9 +105,33 @@ WHERE entra_na_contagem AND codigo_do_municipio IS NOT NULL
 GROUP BY ALL ORDER BY ALL
 """
 
-SQL_DOS_MESES_COM_INTERRUPCOES = """
-SELECT cnpj, ano, list(DISTINCT month(inicio) ORDER BY month(inicio)) AS meses
-FROM interrupcoes WHERE entra_na_contagem GROUP BY ALL ORDER BY ALL
+# Meses de cada distribuidora e ano, do primeiro com alguma interrupção até
+# dezembro (no ano do último dia, até o mês dele), com a quantidade de cada um. A
+# mediana é a dos meses com ao menos uma; o último mês do período só é esperado
+# na proporção dos dias que já passaram.
+SQL_DOS_MESES_AUSENTES = """
+WITH por_mes AS (
+    SELECT cnpj, ano, month(inicio) AS mes, count(*) AS interrupcoes
+    FROM interrupcoes WHERE entra_na_contagem GROUP BY ALL
+), por_ano AS (
+    SELECT cnpj, ano, min(mes) AS primeiro_mes, median(interrupcoes) AS mediana
+    FROM por_mes GROUP BY ALL
+), calendario AS (
+    SELECT a.cnpj, a.ano, a.mediana, CAST(m.mes AS INTEGER) AS mes,
+        make_date(a.ano, CAST(m.mes AS INTEGER), 1) AS inicio_do_mes
+    FROM por_ano a JOIN range(1, 13) AS m(mes) ON m.mes >= a.primeiro_mes
+), esperados AS (
+    SELECT c.cnpj, c.ano, c.mes, c.mediana, coalesce(p.interrupcoes, 0) AS interrupcoes,
+        CASE WHEN c.inicio_do_mes = date_trunc('month', CAST($ultimo_dia AS DATE))
+             THEN c.mediana * day(CAST($ultimo_dia AS DATE)) / day(last_day(c.inicio_do_mes))
+             ELSE c.mediana END AS esperado
+    FROM calendario c LEFT JOIN por_mes p USING (cnpj, ano, mes)
+    WHERE c.inicio_do_mes <= CAST($ultimo_dia AS DATE)
+)
+SELECT cnpj, ano, mes, interrupcoes FROM esperados
+WHERE interrupcoes = 0
+   OR (mediana >= $mediana_minima
+       AND interrupcoes < CAST($fracao_minima AS DOUBLE) * esperado)
 """
 
 
@@ -154,23 +181,31 @@ def contar_por_municipio_registrado(conexao: duckdb.DuckDBPyConnection) -> pd.Da
     return conexao.execute(SQL_DA_CONTAGEM_POR_MUNICIPIO_REGISTRADO).df()
 
 
-def listar_meses_sem_interrupcoes(
+def listar_meses_ausentes(
     conexao: duckdb.DuckDBPyConnection, recorte: Recorte, ultimo_dia: date
 ) -> list[dict[str, int | str]]:
-    """Meses sem nenhuma interrupção de uma distribuidora, do primeiro mês com dados ao último dia.
+    """Meses sem interrupções, ou com muito menos que o esperado, de cada distribuidora e ano.
 
     A distribuidora é a do CNPJ gravado na própria linha de interrupção.
     """
-    lacunas = []
-    for cnpj, ano, meses in conexao.execute(SQL_DOS_MESES_COM_INTERRUPCOES).fetchall():
-        ultimo_mes = ultimo_dia.month if ano == ultimo_dia.year else MESES_NO_ANO
-        lacunas.extend(
-            {"sigla_da_distribuidora": recorte.sigla_por_cnpj[cnpj], "ano": ano, "mes": mes}
-            for mes in range(min(meses), ultimo_mes + 1)
-            if mes not in meses
-        )
+    parametros = {
+        "ultimo_dia": ultimo_dia,
+        "mediana_minima": MEDIANA_MINIMA_PARA_JULGAR_O_MES,
+        "fracao_minima": FRACAO_MINIMA_DO_ESPERADO_NO_MES,
+    }
+    ausentes = [
+        {
+            "sigla_da_distribuidora": recorte.sigla_por_cnpj[cnpj],
+            "ano": ano,
+            "mes": mes,
+            "interrupcoes": interrupcoes,
+        }
+        for cnpj, ano, mes, interrupcoes in conexao.execute(
+            SQL_DOS_MESES_AUSENTES, parametros
+        ).fetchall()
+    ]
     return sorted(
-        lacunas, key=lambda item: (item["ano"], item["mes"], item["sigla_da_distribuidora"])
+        ausentes, key=lambda item: (item["ano"], item["mes"], item["sigla_da_distribuidora"])
     )
 
 

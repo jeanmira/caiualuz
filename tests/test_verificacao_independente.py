@@ -115,13 +115,27 @@ def test_recalculo_cobre_todos_os_municipios_e_conjuntos_publicados() -> None:
     assert len(principais["municipios"]) == 399
 
 
+# Na amostra cada estação mediu um dia só: com o corte do projeto nenhum ano entra na
+# comparação com o clima; sem corte, a classificação dos dias também é confrontada.
 @pytest.mark.integration
-def test_pipeline_e_verificacao_concordam_na_pasta_de_amostra(tmp_path: Path) -> None:
+@pytest.mark.parametrize("cobertura_minima", ["0.5", "0.0"])
+def test_pipeline_e_verificacao_concordam_na_pasta_de_amostra(
+    tmp_path: Path, cobertura_minima: str
+) -> None:
     pasta_bruta = amostras.montar_pasta_de_dados_brutos(tmp_path / "raw")
-    configuracao = carregar_configuracao(ARQUIVO_DE_CONFIGURACAO)
+    arquivo_de_configuracao = tmp_path / "projeto.toml"
+    texto = ARQUIVO_DE_CONFIGURACAO.read_text(encoding="utf-8")
+    assert texto.count("cobertura_minima_por_ano = 0.5") == 1
+    arquivo_de_configuracao.write_text(
+        texto.replace(
+            "cobertura_minima_por_ano = 0.5", f"cobertura_minima_por_ano = {cobertura_minima}"
+        ),
+        encoding="utf-8",
+    )
+    configuracao = carregar_configuracao(arquivo_de_configuracao)
     processar(configuracao, pasta_bruta, tmp_path / "processed", DATA_DA_EXECUCAO)
 
-    _, resultado = verificar(pasta_bruta, ARQUIVO_DE_CONFIGURACAO, tmp_path / "processed")
+    _, resultado = verificar(pasta_bruta, arquivo_de_configuracao, tmp_path / "processed")
 
     encontradas = {d.caminho: (d.publicado, d.recalculado) for d in resultado.divergencias}
     assert encontradas == DIVERGENCIAS_ESPERADAS_NA_AMOSTRA

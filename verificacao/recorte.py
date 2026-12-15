@@ -16,6 +16,11 @@ DURACAO_MINIMA_EM_SEGUNDOS = 180
 # comparações entre anos e da análise de clima".
 PRIMEIRO_ANO_DO_FORMATO_NOVO = 2026
 ULTIMO_DIA_DA_ANALISE_DE_CLIMA = date(PRIMEIRO_ANO_DO_FORMATO_NOVO - 1, 12, 31)
+# Metodologia: um mês com menos de 20% das interrupções esperadas (a mediana dos
+# meses do ano) é mês ausente do arquivo, se essa mediana chega a 100; abaixo
+# dela, a distribuidora é pequena e um mês com poucas interrupções é normal.
+MEDIANA_MINIMA_PARA_JULGAR_O_MES = 100
+FRACAO_MINIMA_DO_ESPERADO_NO_MES = 0.2
 # O Paraná segue o horário de Brasília, sem horário de verão desde o Decreto
 # 9.772/2019. De 2020 em diante o horário local é sempre UTC-3; usar o
 # deslocamento fixo, em vez da base de fusos, é um caminho diferente do pipeline.
@@ -37,12 +42,18 @@ class Recorte:
     rajada_em_quilometros_por_hora: float
     chuva_em_milimetros: float
     minimo_de_horas_medidas: int
+    cobertura_minima_por_ano: float
     chuvas_da_sensibilidade: tuple[float, ...]
     rajadas_da_sensibilidade: tuple[float, ...]
+    coberturas_minimas_da_sensibilidade: tuple[float, ...]
     parcela_minima_dos_conjuntos: float
     quantidade_maxima_de_estacoes: int
     distancia_maxima_das_estacoes_em_quilometros: float
     unidades_federativas_das_estacoes: tuple[str, ...]
+
+
+def _ler_reais(valores: list[float]) -> tuple[float, ...]:
+    return tuple(float(valor) for valor in valores)
 
 
 def ler_recorte(caminho_da_configuracao: Path) -> Recorte:
@@ -62,12 +73,14 @@ def ler_recorte(caminho_da_configuracao: Path) -> Recorte:
         rajada_em_quilometros_por_hora=float(clima["limiar_de_rajada_em_quilometros_por_hora"]),
         chuva_em_milimetros=float(clima["limiar_de_chuva_em_milimetros_por_dia"]),
         minimo_de_horas_medidas=int(clima["minimo_de_horas_medidas_por_dia"]),
-        chuvas_da_sensibilidade=tuple(
-            float(valor) for valor in sensibilidade["limiares_de_chuva_em_milimetros_por_dia"]
+        cobertura_minima_por_ano=float(clima["cobertura_minima_por_ano"]),
+        chuvas_da_sensibilidade=_ler_reais(
+            sensibilidade["limiares_de_chuva_em_milimetros_por_dia"]
         ),
-        rajadas_da_sensibilidade=tuple(
-            float(valor) for valor in sensibilidade["limiares_de_rajada_em_quilometros_por_hora"]
+        rajadas_da_sensibilidade=_ler_reais(
+            sensibilidade["limiares_de_rajada_em_quilometros_por_hora"]
         ),
+        coberturas_minimas_da_sensibilidade=_ler_reais(sensibilidade["coberturas_minimas_por_ano"]),
         parcela_minima_dos_conjuntos=float(
             conteudo["conjuntos_por_municipio"]["parcela_minima_das_interrupcoes"]
         ),

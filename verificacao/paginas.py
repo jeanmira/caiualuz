@@ -10,7 +10,11 @@ Regras declaradas:
 - quedas em tempo bom: percentual das não programadas que começaram em dia de
   tempo bom, entre as que começaram em dias com dado meteorológico;
 - clima: dias a partir do conjunto mais antigo da página; o resumo, a
-  sensibilidade e os dias com mais interrupções param em 31/12/2025.
+  sensibilidade e os dias com mais interrupções param em 31/12/2025;
+- os meses ausentes do arquivo de alguma distribuidora da página não contam em
+  nada que venha da classificação dos dias (``meses_ausentes.py``);
+- os anos com cobertura abaixo do mínimo também não contam (``cobertura.py``),
+  menos na lista dos dias com mais interrupções, que olha o período inteiro.
 """
 
 from datetime import date
@@ -19,21 +23,25 @@ from typing import Any
 import pandas as pd
 
 from verificacao.analise_de_clima import (
+    TIPOS_DE_DIA,
     Contexto,
-    classificar,
+    classificar_para_comparar,
     combinacoes_de_limiares,
     estacoes_de_um_municipio,
+    medir_cobertura,
     montar_interrupcoes_das_localidades,
     montar_localidades_das_paginas,
     resumir_localidades,
 )
+from verificacao.arredondamento import arredondar
 from verificacao.classificacao import CLIMA_SEVERO, SEM_DADO, TEMPO_BOM, calcular_razao_e_percentual
+from verificacao.cobertura import listar_cobertura_por_ano, retirar_anos_sem_cobertura
 from verificacao.interrupcoes import resumir_paginas_por_ano
 from verificacao.publicados import chave_da_combinacao
+from verificacao.razao_ajustada import calcular_razao_ajustada_das_paginas
 
 UNIDADES_DE_REFERENCIA = 1000
 QUANTIDADE_DE_DIAS_COM_MAIS_INTERRUPCOES = 10
-CASAS_DECIMAIS = 4
 CAMPOS_DO_RESUMO = (
     "dias",
     "interrupcoes",
@@ -69,17 +77,6 @@ FROM dias WHERE tipo_de_dia <> 'sem_dado_meteorologico' AND data <= $fim GROUP B
 """
 
 
-def arredondar(valor: Any) -> Any:
-    """Número real com 4 casas (a precisão publicada); ausente vira ``None``."""
-    if valor is None or valor is pd.NA or (isinstance(valor, float) and pd.isna(valor)):
-        return None
-    if hasattr(valor, "item"):
-        valor = valor.item()
-    if isinstance(valor, bool | int | str):
-        return valor
-    return round(float(valor), CASAS_DECIMAIS)
-
-
 def montar_series_das_paginas(contexto: Contexto, resumo_por_ano: pd.DataFrame) -> pd.DataFrame:
     """Uma linha por município e ano, com tudo o que a página e o mapa mostram por ano."""
     series = resumir_paginas_por_ano(contexto.conexao)
@@ -92,7 +89,7 @@ def montar_series_das_paginas(contexto: Contexto, resumo_por_ano: pd.DataFrame) 
     )
     por_tipo = resumo_por_ano.pivot_table(
         index=["localidade", "ano"], columns="tipo_de_dia", values="interrupcoes", aggfunc="sum"
-    )
+    ).reindex(columns=TIPOS_DE_DIA)
     classificadas = por_tipo[TEMPO_BOM] + por_tipo[CLIMA_SEVERO]
     percentual = (100 * por_tipo[TEMPO_BOM] / classificadas.where(classificadas > 0)).rename(
         "percentual_em_tempo_bom"
@@ -109,8 +106,10 @@ def _linhas_do_resumo(resumo: pd.DataFrame) -> dict[str, list[Any]]:
     }
 
 
-def linha_de_sensibilidade(por_tipo: dict[str, dict[str, int]]) -> list[Any]:
-    """Linha publicada da sensibilidade, a partir dos totais por tipo de dia."""
+def linha_de_sensibilidade(
+    por_tipo: dict[str, dict[str, int]], razao_ajustada: float | None
+) -> list[Any]:
+    """Linha publicada da sensibilidade: totais por tipo de dia, razões e percentual."""
     indicadores = calcular_razao_e_percentual(por_tipo)
     return [
         por_tipo[CLIMA_SEVERO]["dias"],
@@ -122,6 +121,7 @@ def linha_de_sensibilidade(por_tipo: dict[str, dict[str, int]]) -> list[Any]:
         arredondar(indicadores["interrupcoes_por_dia_em_tempo_bom"]),
         arredondar(indicadores["razao_entre_clima_severo_e_tempo_bom"]),
         arredondar(indicadores["percentual_em_tempo_bom"]),
+        arredondar(razao_ajustada),
     ]
 
 
@@ -140,24 +140,32 @@ def calcular_sensibilidade_das_paginas(
 ) -> dict[str, dict[str, list[Any]]]:
     """Sensibilidade de cada página; cada cenário escolhe a estação com os próprios limiares."""
     localidades = montar_localidades_das_paginas(contexto)
+    medir_cobertura(contexto, localidades, periodo)
     sensibilidade: dict[str, dict[str, list[Any]]] = {}
     for limiares in combinacoes_de_limiares(contexto):
-        classificar(contexto, localidades, periodo, limiares)
+        classificar_para_comparar(contexto, localidades, periodo, limiares)
+        ajustadas = calcular_razao_ajustada_das_paginas(contexto.conexao)
         chave = chave_da_combinacao(
             limiares.chuva_em_milimetros, limiares.rajada_em_quilometros_por_hora
         )
         for localidade, por_tipo in _por_tipo_de_cada_localidade(
             resumir_localidades(contexto, periodo[1], por_ano=False)
         ).items():
-            sensibilidade.setdefault(localidade, {})[chave] = linha_de_sensibilidade(por_tipo)
+            sensibilidade.setdefault(localidade, {})[chave] = linha_de_sensibilidade(
+                por_tipo, ajustadas.get(localidade)
+            )
     return sensibilidade
 
 
 def contar_dias_sem_dado_so_com_a_mais_proxima(
     contexto: Contexto, localidades: pd.DataFrame, periodo: tuple[date, date]
 ) -> dict[str, int]:
-    """Dias sem dado de cada localidade se só a estação mais próxima valesse."""
-    classificar(contexto, localidades, periodo, contexto.limiares_em_uso)
+    """Dias sem dado de cada localidade se só a estação mais próxima valesse.
+
+    Os anos são os que entram na comparação com todas as estações: a cobertura
+    precisa ter sido medida antes (``medir_cobertura``).
+    """
+    classificar_para_comparar(contexto, localidades, periodo, contexto.limiares_em_uso)
     linhas = contexto.conexao.execute(
         "SELECT localidade, count(*) FILTER (WHERE tipo_de_dia = 'sem_dado_meteorologico') "
         "FROM dias GROUP BY ALL"
@@ -197,37 +205,38 @@ def _estacoes_com_dias_usados(contexto: Contexto, municipio: str, usados: dict) 
     ]
 
 
+def _resumos_por_ano_da_pagina(resumo_por_ano: pd.DataFrame) -> dict[str, dict[str, list[Any]]]:
+    return {str(int(ano)): _linhas_do_resumo(grupo) for ano, grupo in resumo_por_ano.groupby("ano")}
+
+
+def _contar_dias_usados(contexto: Contexto, fim: date) -> dict[tuple[str, str], int]:
+    linhas = contexto.conexao.execute(SQL_DOS_DIAS_USADOS, {"fim": fim}).fetchall()
+    return {(localidade, estacao): int(dias) for localidade, estacao, dias in linhas}
+
+
 def montar_clima_das_paginas(
     contexto: Contexto, periodo_completo: tuple[date, date], fim_comparavel: date
 ) -> tuple[dict[str, dict[str, Any]], pd.DataFrame]:
     """Clima publicado em cada página e o resumo por ano (usado também no mapa)."""
+    conexao, minimo = contexto.conexao, contexto.recorte.cobertura_minima_por_ano
     montar_interrupcoes_das_localidades(contexto, do_estado=False)
-    classificar(
-        contexto,
-        montar_localidades_das_paginas(contexto),
-        periodo_completo,
-        contexto.limiares_em_uso,
-    )
+    medir_cobertura(contexto, montar_localidades_das_paginas(contexto), periodo_completo)
+    cobertura = listar_cobertura_por_ano(conexao, minimo)
+    # A lista dos dias com mais interrupções olha todos os anos; o resto, só os que entram.
+    dias_com_mais = _dias_com_mais_interrupcoes(contexto, fim_comparavel)
+    retirar_anos_sem_cobertura(conexao, minimo)
     resumo = resumir_localidades(contexto, fim_comparavel, por_ano=False)
     resumo_por_ano = resumir_localidades(contexto, periodo_completo[1], por_ano=True)
-    dias_com_mais = _dias_com_mais_interrupcoes(contexto, fim_comparavel)
-    usados = {
-        (localidade, estacao): int(dias)
-        for localidade, estacao, dias in contexto.conexao.execute(
-            SQL_DOS_DIAS_USADOS, {"fim": fim_comparavel}
-        ).fetchall()
-    }
-    inicios = dict(contexto.conexao.execute("SELECT * FROM inicio_de_cada_pagina").fetchall())
+    usados = _contar_dias_usados(contexto, fim_comparavel)
+    inicios = dict(conexao.execute("SELECT * FROM inicio_de_cada_pagina").fetchall())
     clima = {
         municipio: {
             "periodo": [inicio.isoformat(), fim_comparavel.isoformat()],
+            "cobertura_por_ano": cobertura.get(municipio, {}),
             "resumo": _linhas_do_resumo(resumo[resumo["localidade"] == municipio]),
-            "resumo_por_ano": {
-                str(int(ano)): _linhas_do_resumo(grupo)
-                for ano, grupo in resumo_por_ano[resumo_por_ano["localidade"] == municipio].groupby(
-                    "ano"
-                )
-            },
+            "resumo_por_ano": _resumos_por_ano_da_pagina(
+                resumo_por_ano[resumo_por_ano["localidade"] == municipio]
+            ),
             "dias_com_mais_interrupcoes": dias_com_mais.get(municipio, []),
             "estacoes": _estacoes_com_dias_usados(contexto, municipio, usados),
         }

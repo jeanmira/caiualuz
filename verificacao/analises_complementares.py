@@ -11,7 +11,8 @@ from typing import Any
 from verificacao import indicadores
 from verificacao.analise_de_clima import (
     Contexto,
-    classificar,
+    classificar_para_comparar,
+    medir_cobertura,
     montar_interrupcoes_das_localidades,
     montar_localidades_das_paginas,
     montar_localidades_do_estado,
@@ -19,9 +20,9 @@ from verificacao.analise_de_clima import (
     somar_por_tipo,
     usar_fonte,
 )
+from verificacao.arredondamento import arredondar
 from verificacao.classificacao import calcular_razao_e_percentual
 from verificacao.clima import SQL_DO_CLIMA_DIARIO
-from verificacao.paginas import arredondar
 from verificacao.publicados import CODIGO_IBGE_DE_TOLEDO
 from verificacao.recorte import (
     DESLOCAMENTO_DO_HORARIO_LOCAL_EM_HORAS,
@@ -87,7 +88,8 @@ def _resumir_em_uso(contexto: Contexto, periodo: tuple[date, date], do_estado: b
     else:
         localidades = montar_localidades_das_paginas(contexto)
         localidades = localidades[localidades["localidade"] == CODIGO_IBGE_DE_TOLEDO]
-    classificar(contexto, localidades, periodo, contexto.limiares_em_uso)
+    medir_cobertura(contexto, localidades, periodo)
+    classificar_para_comparar(contexto, localidades, periodo, contexto.limiares_em_uso)
     por_tipo = somar_por_tipo(resumir_localidades(contexto, periodo[1], por_ano=False))
     indicadores_do_resumo = calcular_razao_e_percentual(por_tipo)
     return {

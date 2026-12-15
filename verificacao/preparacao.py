@@ -16,6 +16,7 @@ from verificacao.geografia import (
     ler_nomes_dos_municipios,
     ler_populacao_dos_municipios,
 )
+from verificacao.meses_ausentes import montar_meses_fora_da_exposicao
 from verificacao.recorte import ler_recorte
 
 
@@ -46,6 +47,7 @@ def preparar(
     montar_exposicao(
         conexao, date(recorte.primeiro_ano, 1, 1), ler_populacao_dos_municipios(arquivo_do_censo)
     )
+    montar_meses_fora_da_exposicao(conexao, recorte)
     usar_fonte(conexao)
     contexto = Contexto(
         conexao=conexao,
