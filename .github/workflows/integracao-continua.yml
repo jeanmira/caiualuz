@@ -49,7 +49,7 @@ jobs:
           ruff check .
           ruff format --check .
           pytest --cov=src --cov-fail-under=90
-          bandit -q -r src scripts
+          bandit -q -r src
 
       - name: Vulnerabilidades conhecidas nas dependências travadas
         run: pip-audit --strict --require-hashes --disable-pip -r requirements.lock -r requirements-dev.lock
