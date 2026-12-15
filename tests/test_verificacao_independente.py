@@ -59,7 +59,7 @@ DATA_DA_EXECUCAO = date(2026, 12, 14)
 
 # Nenhuma diferença na pasta de amostra. A última (o pipeline encerrava como
 # extinto um conjunto que só ia até o fim do arquivo da distribuidora) foi
-# corrigida no pipeline em 640f515; se uma diferença voltar, este teste falha.
+# corrigida no pipeline em f27d922; se uma diferença voltar, este teste falha.
 DIVERGENCIAS_ESPERADAS_NA_AMOSTRA: dict[str, tuple[object, object]] = {}
 
 

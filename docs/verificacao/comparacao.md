@@ -1,7 +1,7 @@
 # Comparação: recálculo independente × dados publicados
 
 Segunda rodada da verificação, em 14/12/2026, depois das correções do pipeline (commits
-de80d86, c137591, fadaa41, 67125fd, 4c115f1 e 9d3dea6) e de `data/processed` reprocessado. As
+6af891f, 36d8e83, 44495ca, c580abc, 39cb2c8 e edd28e1) e de `data/processed` reprocessado. As
 regras novas foram implementadas **a partir do texto** da metodologia
 (`site/src/pages/metodologia.astro`), do registro de decisão 0007 e de
 `estacoes-de-fora-do-parana.md`, sem ler as funções novas do pipeline. O pipeline só foi
@@ -84,8 +84,8 @@ razão vai de 2,5659 a 3,7119 e o percentual de 76,82% a 92,44%, ou seja, "2,6 a
 
 > **Situação em 14/12/2026, 21h.** As duas divergências abaixo eram erros do
 > pipeline e foram corrigidas: a chuva do dia passou a ser arredondada a
-> 0,1 mm (commit f98839e) e só é extinto o conjunto que para antes do último
-> mês publicado pela distribuidora (commit 640f515). Depois disso, a
+> 0,1 mm (commit b77fb55) e só é extinto o conjunto que para antes do último
+> mês publicado pela distribuidora (commit f27d922). Depois disso, a
 > verificação termina com **0 divergências** nos dados reais e na pasta de
 > amostra, e o teste falha se qualquer diferença aparecer. O texto abaixo
 > registra como cada uma foi achada.

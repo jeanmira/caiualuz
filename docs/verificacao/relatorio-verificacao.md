@@ -72,19 +72,19 @@ registros de decisão 0007, 0008 e 0009.
 
 | # | Problema | Como foi achado | Correção | Efeito principal |
 |---|---|---|---|---|
-| 1 | A sensibilidade escolhia a estação de cada dia com os limiares em uso, e não com os do cenário | Divergência entre as implementações | Cada cenário recombina as estações com os próprios limiares (de80d86) | Linha em uso igual; as outras oito mudam |
-| 2 | 29 conjuntos criados em 2022 contavam 2020 e 2021 como dias sem interrupção | Perito | Cada conjunto conta a partir do primeiro mês com DEC publicado (c137591) | Razão do estado 3,4565 → 3,4339 |
-| 3 | A hora do INMET era atribuída ao início, e não ao fim | Perito e revisor | Hora anterior, declarada como suposição (fadaa41) | Toledo 3,7287 → 3,7159 |
-| 4 | Só estações do Paraná, embora o método ordene pela distância | Perito | Entram SC, SP e MS (67125fd) | 121 municípios mudam a lista; 36 têm a mais próxima em outro estado |
-| 5 | Conjuntos extintos fora de qualquer página e da análise do estado | Perito e revisor | Atribuídos pela ligação oficial da ANEEL (4c115f1) | Fora das páginas em 2020: 15,8% → 6,5% |
-| 6 | O mesmo valor podia sair com arredondamentos diferentes; 3,74 escrito no lugar de 3,73 | Registro de afirmações | Regra única de arredondamento, com teste (9d3dea6) | — |
-| 7 | A soma da chuva em ponto flutuante deixava 30,0 mm como 29,999999999999996 | Segunda implementação | Chuva do dia arredondada a 0,1 mm (f98839e) | Cenário 30 mm/70 km/h de cinco páginas |
-| 8 | Um conjunto era dado como extinto quando o arquivo da distribuidora acabava | Segunda implementação, na amostra | Extinto só quem para antes da distribuidora (640f515) | Nenhum número de hoje; protege as atualizações |
-| 9 | Os dias usados de cada estação contavam até 2026 numa seção sobre 2020 a 2025 | Registro de afirmações | Dias recortados no período da comparação (4d39dd9) | Toledo, A820: 2.189 → 1.916 dias |
+| 1 | A sensibilidade escolhia a estação de cada dia com os limiares em uso, e não com os do cenário | Divergência entre as implementações | Cada cenário recombina as estações com os próprios limiares (6af891f) | Linha em uso igual; as outras oito mudam |
+| 2 | 29 conjuntos criados em 2022 contavam 2020 e 2021 como dias sem interrupção | Perito | Cada conjunto conta a partir do primeiro mês com DEC publicado (36d8e83) | Razão do estado 3,4565 → 3,4339 |
+| 3 | A hora do INMET era atribuída ao início, e não ao fim | Perito e revisor | Hora anterior, declarada como suposição (44495ca) | Toledo 3,7287 → 3,7159 |
+| 4 | Só estações do Paraná, embora o método ordene pela distância | Perito | Entram SC, SP e MS (c580abc) | 121 municípios mudam a lista; 36 têm a mais próxima em outro estado |
+| 5 | Conjuntos extintos fora de qualquer página e da análise do estado | Perito e revisor | Atribuídos pela ligação oficial da ANEEL (39cb2c8) | Fora das páginas em 2020: 15,8% → 6,5% |
+| 6 | O mesmo valor podia sair com arredondamentos diferentes; 3,74 escrito no lugar de 3,73 | Registro de afirmações | Regra única de arredondamento, com teste (edd28e1) | — |
+| 7 | A soma da chuva em ponto flutuante deixava 30,0 mm como 29,999999999999996 | Segunda implementação | Chuva do dia arredondada a 0,1 mm (b77fb55) | Cenário 30 mm/70 km/h de cinco páginas |
+| 8 | Um conjunto era dado como extinto quando o arquivo da distribuidora acabava | Segunda implementação, na amostra | Extinto só quem para antes da distribuidora (f27d922) | Nenhum número de hoje; protege as atualizações |
+| 9 | Os dias usados de cada estação contavam até 2026 numa seção sobre 2020 a 2025 | Registro de afirmações | Dias recortados no período da comparação (699d390) | Toledo, A820: 2.189 → 1.916 dias |
 
 O registro também achou textos com números desatualizados ou sem fonte no
 README, nos registros de decisão, na auditoria anterior e no site. Foram
-corrigidos ou retirados (65583ef e 5f8105c), e o tamanho do JavaScript da
+corrigidos ou retirados (c1300e8 e c51bb33), e o tamanho do JavaScript da
 página inicial passou a ser conferido por teste.
 
 ## Hora do INMET: a suposição declarada
