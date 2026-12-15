@@ -6,6 +6,7 @@ conjunto, eles acusam antes de o site ser construído.
 """
 
 import json
+from calendar import monthrange
 from collections import Counter
 from datetime import date
 from pathlib import Path
@@ -96,15 +97,29 @@ def test_conjuntos_de_cada_municipio_nao_se_repetem_e_existem_no_mapa() -> None:
         assert set(conjuntos) <= conjuntos_do_mapa, arquivo.name
 
 
-def test_dias_classificados_somam_o_periodo_inteiro_em_cada_municipio() -> None:
-    """Clima severo, tempo bom e sem dado dividem todos os dias, sem sobra nem repetição."""
-    for arquivo in list((PASTA_PROCESSADA / "municipios").glob("*.json"))[:40]:
-        clima = json.loads(arquivo.read_text(encoding="utf-8"))["clima"]
-        inicio = date.fromisoformat(clima["periodo"]["inicio"])
-        fim = date.fromisoformat(clima["periodo"]["fim"])
-        assert sum(linha["dias"] for linha in clima["resumo"]) == (fim - inicio).days + 1, (
-            arquivo.name
+def test_dias_considerados_somam_o_periodo_sem_os_meses_que_faltam_no_arquivo() -> None:
+    """Os dias considerados na cobertura são todos os do período que têm arquivo."""
+    lacunas = ler("distribuidoras.json")["meses_sem_interrupcoes_no_arquivo"]
+    fim = date.fromisoformat(ler("mapa.json")["ultimo_dia_com_interrupcoes"])
+    for arquivo in sorted((PASTA_PROCESSADA / "municipios").glob("*.json")):
+        pagina = json.loads(arquivo.read_text(encoding="utf-8"))
+        inicio = date.fromisoformat(pagina["clima"]["periodo"]["inicio"])
+        siglas = {
+            conjunto["sigla_da_distribuidora"]
+            for conjunto in pagina["conjuntos"] + pagina["conjuntos_antecessores"]
+        }
+        meses_ausentes = {
+            (lacuna["ano"], lacuna["mes"])
+            for lacuna in lacunas
+            if lacuna["sigla_da_distribuidora"] in siglas
+            and inicio <= date(lacuna["ano"], lacuna["mes"], 1) <= fim
+        }
+        dias_ausentes = sum(monthrange(ano, mes)[1] for ano, mes in meses_ausentes)
+
+        considerados = sum(
+            linha["dias_considerados"] for linha in pagina["clima"]["cobertura_por_ano"]
         )
+        assert considerados == (fim - inicio).days + 1 - dias_ausentes, arquivo.name
 
 
 def test_ano_parcial_esta_marcado_no_mapa() -> None:
@@ -140,3 +155,44 @@ def test_dias_com_medicao_das_estacoes_do_estado_ficam_no_periodo_da_analise() -
     ]
 
     assert acima == []
+
+
+def test_nenhum_par_de_municipio_e_ano_abaixo_da_cobertura_minima_aparece_com_numero() -> None:
+    """Ano pouco medido não pode ter percentual, linha no resumo nem dias na comparação."""
+    minimo = ler("metadados.json")["limiares_de_clima"]["cobertura_minima_por_ano"]
+    no_mapa = {
+        (municipio["codigo_ibge"], linha["ano"]): linha["percentual_em_tempo_bom"]
+        for municipio in ler("mapa.json")["municipios"]
+        for linha in municipio["indicadores_por_ano"]
+    }
+    abaixo = 0
+    for arquivo in sorted((PASTA_PROCESSADA / "municipios").glob("*.json")):
+        pagina = json.loads(arquivo.read_text(encoding="utf-8"))
+        clima, codigo = pagina["clima"], pagina["municipio"]["codigo_ibge"]
+        anos_no_resumo = {linha["ano"] for linha in clima["resumo_por_ano"]}
+        aceitos_ate_2025 = 0
+        for linha in clima["cobertura_por_ano"]:
+            par = f"{arquivo.stem} {linha['ano']}"
+            assert linha["entra_na_comparacao"] == (linha["cobertura"] >= minimo), par
+            assert (linha["ano"] in anos_no_resumo) == linha["entra_na_comparacao"], par
+            if linha["entra_na_comparacao"]:
+                aceitos_ate_2025 += linha["dias_considerados"] if linha["ano"] <= 2025 else 0
+            else:
+                abaixo += 1
+                assert no_mapa[codigo, linha["ano"]] is None, par
+        assert sum(linha["dias"] for linha in clima["resumo"]) == aceitos_ate_2025, arquivo.stem
+        for linha in clima["sensibilidade"]:
+            dias = linha["dias_de_clima_severo"] + linha["dias_de_tempo_bom"]
+            assert dias + linha["dias_sem_dado"] == aceitos_ate_2025, arquivo.stem
+    assert abaixo > 0
+
+
+def test_a_conclusao_do_estado_se_mantem_com_todos_os_cortes_de_cobertura() -> None:
+    linhas = ler("clima_do_estado.json")["sensibilidade_da_cobertura"]
+
+    assert [linha["cobertura_minima"] for linha in linhas] == [0.0, 0.5, 0.7, 0.8]
+    for linha in linhas:
+        assert linha["razao_ajustada"] > 1, linha["cobertura_minima"]
+        assert linha["percentual_em_tempo_bom"] > 50, linha["cobertura_minima"]
+    pares = [linha["pares_de_municipio_e_ano"] for linha in linhas]
+    assert pares == sorted(pares, reverse=True)
