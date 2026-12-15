@@ -55,6 +55,14 @@ jobs:
       - name: Baixar as fontes e processar
         run: python -m caiualuz tudo
 
+      # A segunda implementação refaz os números novos a partir dos mesmos brutos.
+      # Os testes comparam data/processed com esse recálculo: os dois precisam ser
+      # registrados juntos, ou a integração contínua fica vermelha.
+      - name: Recalcular com a segunda implementação e conferir os dados novos
+        run: |
+          python -m verificacao
+          pytest tests/test_dados_processados.py tests/test_verificacao_independente.py
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -98,6 +106,13 @@ jobs:
           path: data/processed
           retention-days: 14
 
+      - name: Guardar o recálculo
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verificacao
+          path: docs/verificacao
+          retention-days: 14
+
   registrar:
     needs: processar
     runs-on: ubuntu-latest
@@ -120,10 +135,16 @@ jobs:
           name: capturas-de-referencia
           path: site/tests/capturas-de-referencia
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verificacao
+          path: docs/verificacao
+
+      # A data de geração muda em toda execução: sozinha, não vira um commit.
       - name: Registrar os dados atualizados no repositório
         run: |
-          git add --all data/processed site/tests/capturas-de-referencia
-          if git diff --cached --quiet; then
+          git add --all data/processed docs/verificacao site/tests/capturas-de-referencia
+          if [ -z "$(git diff --cached -I'"gerado_em":' -- data/processed)" ]; then
             echo "Sem mudanças nos dados."
             exit 0
           fi

@@ -6,6 +6,7 @@ acusa a mudança.
 """
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -111,3 +112,41 @@ def test_seguranca_roda_codeql_nas_duas_linguagens_e_gitleaks_em_todo_o_historic
     assert any(acao.startswith("gitleaks/gitleaks-action@") for acao in acoes)
     assert checkout_do_gitleaks["with"]["fetch-depth"] == 0
     assert workflow["permissions"] == {"contents": "read"}
+
+
+def test_atualizacao_semanal_refaz_e_registra_o_recalculo_junto_com_os_dados() -> None:
+    workflow = ler_yaml(WORKFLOWS / "atualizar-dados.yml")
+    processar = comandos_do_job(workflow, "processar")
+    registrar = comandos_do_job(workflow, "registrar")
+
+    # Sem isso, a primeira mudança de dados deixaria data/processed diferente do recálculo.
+    assert processar.index("caiualuz tudo") < processar.index("python -m verificacao")
+    assert processar.index("python -m verificacao") < processar.index(
+        "tests/test_verificacao_independente.py"
+    )
+    assert "git add --all data/processed docs/verificacao" in registrar
+
+
+def test_atualizacao_semanal_ignora_mudanca_so_na_data_de_geracao(tmp_path: Path) -> None:
+    registrar = comandos_do_job(ler_yaml(WORKFLOWS / "atualizar-dados.yml"), "registrar")
+    comando = re.search(r'\[ -z "\$\((git diff .*?)\)" \]', registrar)
+    assert comando is not None
+    arquivo = tmp_path / "data" / "processed" / "metadados.json"
+    arquivo.parent.mkdir(parents=True)
+
+    def executar(linha: str) -> str:
+        return subprocess.run(  # noqa: S602
+            linha, shell=True, cwd=tmp_path, check=True, capture_output=True, text=True
+        ).stdout
+
+    def gravar(data: str, valor: int) -> None:
+        arquivo.write_text(f'{{\n "gerado_em": "{data}",\n "a": 1,\n "valor": {valor}\n}}\n')
+        executar("git add --all")
+
+    executar("git init -q")
+    gravar("2026-12-07", 1)
+    executar("git -c user.name=teste -c user.email=teste@exemplo.com commit -qm inicio")
+    gravar("2026-12-14", 1)
+    assert executar(comando[1]) == ""
+    gravar("2026-12-14", 2)
+    assert executar(comando[1]) != ""
