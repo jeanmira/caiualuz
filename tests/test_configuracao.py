@@ -33,6 +33,7 @@ parcela_minima_das_interrupcoes = 0.8
 limiar_de_rajada_em_quilometros_por_hora = 60.0
 limiar_de_chuva_em_milimetros_por_dia = 50.0
 minimo_de_horas_medidas_por_dia = 18
+cobertura_minima_por_ano = 0.5
 
 [estacoes_meteorologicas]
 unidades_federativas = ["PR", "SC"]
@@ -45,6 +46,7 @@ distancia_maxima_em_quilometros = 100.0
 [analise_de_sensibilidade]
 limiares_de_chuva_em_milimetros_por_dia = [30.0, 40.0, 50.0]
 limiares_de_rajada_em_quilometros_por_hora = [50.0, 60.0, 70.0]
+coberturas_minimas_por_ano = [0.0, 0.5]
 
 [[bases_geograficas]]
 sigla_da_distribuidora = "COPEL-DIS"

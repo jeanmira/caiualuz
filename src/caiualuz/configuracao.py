@@ -52,6 +52,8 @@ class LimiaresDeClima:
     rajada_em_quilometros_por_hora: float
     chuva_em_milimetros_por_dia: float
     minimo_de_horas_medidas_por_dia: int
+    # Fração mínima dos dias de um ano com medição para o ano entrar na comparação.
+    cobertura_minima_por_ano: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -87,6 +89,7 @@ class AnaliseDeSensibilidade:
 
     limiares_de_chuva_em_milimetros_por_dia: tuple[float, ...]
     limiares_de_rajada_em_quilometros_por_hora: tuple[float, ...]
+    coberturas_minimas_por_ano: tuple[float, ...]
 
 
 @dataclass(frozen=True)
@@ -222,6 +225,7 @@ def _montar_limiares_de_clima(dados: dict[str, Any]) -> LimiaresDeClima:
         rajada_em_quilometros_por_hora=float(dados["limiar_de_rajada_em_quilometros_por_hora"]),
         chuva_em_milimetros_por_dia=float(dados["limiar_de_chuva_em_milimetros_por_dia"]),
         minimo_de_horas_medidas_por_dia=int(dados["minimo_de_horas_medidas_por_dia"]),
+        cobertura_minima_por_ano=_ler_fracao(dados["cobertura_minima_por_ano"]),
     )
     valores_que_devem_ser_positivos = (
         limiares.rajada_em_quilometros_por_hora,
@@ -234,6 +238,13 @@ def _montar_limiares_de_clima(dados: dict[str, Any]) -> LimiaresDeClima:
     if limiares.minimo_de_horas_medidas_por_dia > HORAS_EM_UM_DIA:
         raise ValueError(f"minimo_de_horas_medidas_por_dia não pode passar de {HORAS_EM_UM_DIA}.")
     return limiares
+
+
+def _ler_fracao(valor: object) -> float:
+    fracao = float(str(valor))
+    if not 0 <= fracao <= 1:
+        raise ValueError(f"A cobertura mínima deve ficar entre 0 e 1; valor recebido: {valor!r}.")
+    return fracao
 
 
 def _montar_abrangencia(dados: dict[str, Any]) -> Abrangencia:
@@ -293,6 +304,9 @@ def _montar_analise_de_sensibilidade(dados: dict[str, Any]) -> AnaliseDeSensibil
         ),
         limiares_de_rajada_em_quilometros_por_hora=_converter_em_limiares(
             dados["limiares_de_rajada_em_quilometros_por_hora"]
+        ),
+        coberturas_minimas_por_ano=tuple(
+            _ler_fracao(valor) for valor in dados["coberturas_minimas_por_ano"]
         ),
     )
     return analise

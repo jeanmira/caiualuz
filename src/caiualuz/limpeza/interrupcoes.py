@@ -31,13 +31,23 @@ from caiualuz.limpeza.textos import (
     padronizar_nome_proprio,
     remover_acentos_e_passar_para_maiusculas,
 )
+from caiualuz.limpeza.valores_reconhecidos import (
+    FRACAO_MAXIMA_DE_CAUSAS_NAO_RECONHECIDAS,
+    QUANTIDADE_MINIMA_DE_LINHAS,
+    exigir_valores_reconhecidos,
+)
 
 registro = logging.getLogger(__name__)
+
+TIPO_PROGRAMADA = "PROGRAMADA"
+TIPOS_CONHECIDOS = {TIPO_PROGRAMADA, "NAO PROGRAMADA", "NAO-PROGRAMADA"}
 
 Esquema = Literal["ate_2025", "a_partir_de_2026"]
 # Primeiro ano do formato novo do arquivo de interrupções. O site usa o mesmo
 # valor (site/src/dados/anos_parciais.ts) para separar esse ano das comparações.
 PRIMEIRO_ANO_DO_FORMATO_NOVO = 2026
+# Um arquivo anual pode trazer algumas linhas iniciadas no fim do ano anterior.
+FRACAO_MAXIMA_DE_ANO_ANTERIOR = 0.01
 
 # Pelas regras da ANEEL (PRODIST, Módulo 8), só interrupções com duração igual
 # ou superior a 3 minutos entram no cálculo do DEC e do FEC.
@@ -116,6 +126,7 @@ EXPURGO_NAO_RECONHECIDO = "Outro motivo"
 
 COLUNAS_PADRONIZADAS = [
     "identificador_da_interrupcao",
+    "cnpj_da_distribuidora",
     "codigo_do_conjunto",
     "nome_do_conjunto",
     "codigo_ibge_do_municipio",
@@ -170,7 +181,29 @@ def ler_interrupcoes_das_distribuidoras(
     padronizada = validar(
         padronizar_interrupcoes(tabela_bruta), ESQUEMA_DAS_INTERRUPCOES_PADRONIZADAS
     )
+    _exigir_formato_do_ano(caminho.name, esquema, padronizada)
     return compactar_interrupcoes(padronizada)
+
+
+def _exigir_formato_do_ano(
+    nome_do_arquivo: str, esquema: Esquema, interrupcoes: pd.DataFrame
+) -> None:
+    """Interrompe se um ano anterior a 2026 vier no formato novo.
+
+    As análises que juntam anos param no fim de 2025 porque o formato novo conta
+    de outro jeito. Um ano antigo republicado nesse formato entraria nelas sem
+    nenhum outro sinal.
+    """
+    if esquema != "a_partir_de_2026" or len(interrupcoes) < QUANTIDADE_MINIMA_DE_LINHAS:
+        return
+    anos = interrupcoes["inicio"].dt.year
+    antigas = int((anos < PRIMEIRO_ANO_DO_FORMATO_NOVO).sum())
+    if antigas > FRACAO_MAXIMA_DE_ANO_ANTERIOR * len(interrupcoes):
+        raise EsquemaDesconhecido(
+            f"{nome_do_arquivo} está no formato de {PRIMEIRO_ANO_DO_FORMATO_NOVO}, mas traz "
+            f"{antigas} interrupções de anos anteriores. Reveja o corte das análises que juntam "
+            "anos antes de publicar."
+        )
 
 
 def compactar_interrupcoes(interrupcoes: pd.DataFrame) -> pd.DataFrame:
@@ -211,6 +244,7 @@ def _extrair_colunas_do_esquema_ate_2025(tabela_bruta: pd.DataFrame) -> pd.DataF
     }
     return pd.DataFrame(
         {
+            "cnpj_da_distribuidora": tabela_bruta["NumCPFCNPJ"],
             "codigo_do_conjunto": tabela_bruta["IdeConjuntoUnidadeConsumidora"],
             "identificador_da_interrupcao": tabela_bruta["NumOrdemInterrupcao"],
             "nome_do_conjunto": tabela_bruta["DscConjuntoUnidadeConsumidora"],
@@ -230,6 +264,7 @@ def _extrair_colunas_do_esquema_ate_2025(tabela_bruta: pd.DataFrame) -> pd.DataF
 def _extrair_colunas_do_esquema_a_partir_de_2026(tabela_bruta: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(
         {
+            "cnpj_da_distribuidora": tabela_bruta["NumCNPJDistribuidora"],
             "codigo_do_conjunto": tabela_bruta["CodConjUnidadeConsumidora"],
             "identificador_da_interrupcao": tabela_bruta["CodInterrupcao"],
             "nome_do_conjunto": tabela_bruta["DscConjuntoUnidadeConsumidora"],
@@ -251,7 +286,10 @@ def _concluir_padronizacao(tabela: pd.DataFrame) -> pd.DataFrame:
     identificador da interrupção: duas falhas simultâneas com os mesmos horários
     continuam sendo duas interrupções.
     """
+    unidades_atingidas = _ler_unidades_atingidas(tabela["unidades_consumidoras_atingidas"])
+    causas = _ler_causas(tabela["causa"])
     tabela = tabela.assign(
+        cnpj_da_distribuidora=pd.to_numeric(tabela["cnpj_da_distribuidora"]).astype("int64"),
         codigo_do_conjunto=pd.to_numeric(tabela["codigo_do_conjunto"]).astype("int64"),
         nome_do_conjunto=tabela["nome_do_conjunto"]
         .astype("string")
@@ -263,15 +301,11 @@ def _concluir_padronizacao(tabela: pd.DataFrame) -> pd.DataFrame:
         identificador_da_interrupcao=tabela["identificador_da_interrupcao"]
         .astype("string")
         .astype("object"),
-        causa=tabela["causa"].map(_rotulo_da_causa).astype("object"),
+        causa=causas.astype("object"),
         motivo_do_expurgo=tabela["motivo_do_expurgo"].astype("object"),
         # Unidade atingida ausente vira zero, de propósito: a interrupção continua
         # contada, mas não soma unidades. Por isso o esquema não vê esses nulos.
-        unidades_consumidoras_atingidas=pd.to_numeric(
-            tabela["unidades_consumidoras_atingidas"], errors="coerce"
-        )
-        .fillna(0)
-        .astype("int64"),
+        unidades_consumidoras_atingidas=unidades_atingidas.fillna(0).astype("int64"),
     )
     tabela["duracao_em_minutos"] = (tabela["fim"] - tabela["inicio"]).dt.total_seconds() / 60
     # Comparação com valor ausente resulta em falso: interrupção sem data de
@@ -285,25 +319,46 @@ def _concluir_padronizacao(tabela: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+def _ler_unidades_atingidas(valores: pd.Series) -> pd.Series:
+    unidades = pd.to_numeric(valores, errors="coerce")
+    exigir_valores_reconhecidos("Unidades consumidoras atingidas", unidades.isna())
+    return unidades
+
+
+def _ler_causas(causas_como_publicadas: pd.Series) -> pd.Series:
+    causas = causas_como_publicadas.map(_rotulo_da_causa)
+    exigir_valores_reconhecidos(
+        "Causa da interrupção",
+        causas == CAUSA_QUANDO_NAO_INFORMADA,
+        FRACAO_MAXIMA_DE_CAUSAS_NAO_RECONHECIDAS,
+    )
+    return causas
+
+
 def _e_programada(tipos_de_interrupcao: pd.Series) -> pd.Series:
     """Diz, linha a linha, se o tipo publicado é "Programada", em qualquer grafia."""
     tipos_comparaveis = tipos_de_interrupcao.map(
         remover_acentos_e_passar_para_maiusculas, na_action="ignore"
     )
-    return (tipos_comparaveis == "PROGRAMADA").fillna(False).astype("bool")
+    exigir_valores_reconhecidos(
+        "Tipo da interrupção (programada ou não)", ~tipos_comparaveis.isin(TIPOS_CONHECIDOS)
+    )
+    return (tipos_comparaveis == TIPO_PROGRAMADA).fillna(False).astype("bool")
 
 
 def _converter_para_data_e_hora(valores: pd.Series) -> pd.Series:
     """Converte para data e hora com precisão de segundos, a mesma dos arquivos.
 
     Um valor que não pode ser lido vira ausente (a interrupção deixa de entrar
-    na contagem), mas a quantidade é registrada: se o número for grande, o
-    formato do arquivo mudou e a limpeza precisa ser revista.
+    na contagem) e a quantidade é registrada. Se forem muitos, o formato do
+    arquivo mudou e o processamento para.
     """
     # ISO8601 é o formato dos arquivos ("2026-01-09 18:52:16"); fixá-lo evita que
     # o pandas adivinhe um formato diferente para cada arquivo.
     convertidos = pd.to_datetime(valores, errors="coerce", format="ISO8601")
-    quantidade_ilegivel = int((valores.notna() & convertidos.isna()).sum())
+    ilegiveis = valores.notna() & convertidos.isna()
+    exigir_valores_reconhecidos("Data e hora da interrupção", ilegiveis)
+    quantidade_ilegivel = int(ilegiveis.sum())
     if quantidade_ilegivel:
         registro.warning(
             "%d valor(es) de data e hora de interrupção não puderam ser lidos.",

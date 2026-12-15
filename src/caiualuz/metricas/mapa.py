@@ -32,7 +32,10 @@ def calcular_indicadores_do_mapa(
     )
     percentual_por_ano = {
         ano: calcular_percentual_em_tempo_bom(resumo_do_ano)
-        for ano, resumo_do_ano in resumo_do_clima_por_ano.groupby("ano")
+        for ano, resumo_do_ano in (
+            # Sem nenhum ano com cobertura mínima, o resumo chega vazio.
+            [] if resumo_do_clima_por_ano.empty else resumo_do_clima_por_ano.groupby("ano")
+        )
     }
     indicadores["percentual_em_tempo_bom"] = (
         indicadores["ano"].map(percentual_por_ano).astype("float64")

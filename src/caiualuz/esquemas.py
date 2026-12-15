@@ -247,6 +247,7 @@ def _duracao_igual_a_fim_menos_inicio(tabela: pd.DataFrame) -> pd.Series:
 
 
 COLUNAS_DAS_INTERRUPCOES_LIMPAS = {
+    "cnpj_da_distribuidora": pa.Column("int64", POSITIVO),
     "codigo_do_conjunto": pa.Column("int64", POSITIVO),
     "nome_do_conjunto": pa.Column(nullable=True),
     "codigo_ibge_do_municipio": pa.Column(nullable=True, checks=CODIGO_IBGE_VALIDO),
@@ -424,20 +425,22 @@ ESQUEMA_DOS_INDICADORES_ANUAIS = pa.DataFrameSchema(
 
 
 def _posicoes_seguidas_a_partir_de_um(posicoes: pd.Series) -> bool:
+    posicoes = posicoes.dropna()
     return sorted(posicoes.tolist()) == list(range(1, len(posicoes) + 1))
 
 
+# Um conjunto sem limite publicado fica no fim, sem limite, razão nem posição.
 ESQUEMA_DO_RANKING = pa.DataFrameSchema(
     {
         "posicao": pa.Column(
-            "int64",
+            "Int64",
             pa.Check(_posicoes_seguidas_a_partir_de_um, error="posições 1, 2, 3... sem falhas"),
-            unique=True,
+            nullable=True,
         ),
         "codigo_do_conjunto": pa.Column("int64", POSITIVO, unique=True),
         "dec": pa.Column("float64", NUMERO_FINITO_NAO_NEGATIVO),
-        "limite_de_dec": pa.Column("float64", POSITIVO),
-        "razao_de_dec": pa.Column("float64", NUMERO_FINITO_NAO_NEGATIVO),
+        "limite_de_dec": pa.Column("float64", POSITIVO, nullable=True),
+        "razao_de_dec": pa.Column("float64", NUMERO_FINITO_NAO_NEGATIVO, nullable=True),
     },
     name="ranking dos conjuntos",
     strict=False,

@@ -6,6 +6,8 @@ import pandas as pd
 import pytest
 
 import amostras
+from caiualuz.configuracao import LimiaresDeClima
+from caiualuz.esquemas import ESQUEMA_DO_RANKING, validar
 from caiualuz.juncao.classificacao_do_dia import (
     CLIMA_SEVERO,
     SEM_DADO_METEOROLOGICO,
@@ -15,6 +17,7 @@ from caiualuz.limpeza.indicadores import padronizar_indicadores
 from caiualuz.limpeza.interrupcoes import padronizar_interrupcoes
 from caiualuz.limpeza.limites import padronizar_limites
 from caiualuz.metricas.clima import listar_dias_com_mais_interrupcoes, resumir_por_tipo_de_dia
+from caiualuz.metricas.cobertura import listar_meses_sem_cobertura, medir_cobertura_por_ano
 from caiualuz.metricas.compensacoes import somar_compensacoes_por_ano
 from caiualuz.metricas.indicadores_anuais import (
     calcular_indicadores_anuais,
@@ -28,10 +31,16 @@ from caiualuz.metricas.interrupcoes import (
     listar_meses_sem_interrupcoes,
     resumir_interrupcoes_por_ano,
 )
+from caiualuz.metricas.meses_ausentes import agrupar_meses_por_distribuidora, retirar_meses
 from caiualuz.metricas.ranking import (
     contar_conjuntos_acima_do_limite_por_ano,
     montar_ranking,
     ultimo_ano_completo,
+)
+from caiualuz.metricas.sensibilidade import (
+    LocalidadeAnalisada,
+    analisar_sensibilidade,
+    calcular_razao_por_metodo,
 )
 
 pytestmark = pytest.mark.unit
@@ -420,7 +429,9 @@ def test_distribuidora_inteira_sem_um_mes_aparece_e_ano_parcial_vai_ate_o_ultimo
 
     lacunas = listar_meses_sem_interrupcoes(interrupcoes, sigla_por_conjunto, date(2026, 1, 31))
 
-    assert lacunas == [{"sigla_da_distribuidora": "COPEL", "ano": 2025, "mes": 6}]
+    assert lacunas == [
+        {"sigla_da_distribuidora": "COPEL", "ano": 2025, "mes": 6, "interrupcoes": 0}
+    ]
 
 
 def test_distribuidora_que_entra_no_meio_do_ano_nao_tem_os_meses_anteriores_listados() -> None:
@@ -484,3 +495,134 @@ def test_conjunto_que_vai_ate_o_fim_do_arquivo_da_distribuidora_nao_e_extinto() 
     )
 
     assert encontrar_fim_de_cada_conjunto(mensais) == {}
+
+
+def test_retirar_meses_tira_so_o_ano_e_o_mes_pedidos() -> None:
+    dias = pd.DataFrame(
+        {"data": pd.to_datetime(["2025-05-31", "2025-06-01", "2025-06-30", "2024-06-10"])}
+    )
+
+    restantes = retirar_meses(dias, dias["data"], {(2025, 6)})
+
+    assert restantes["data"].dt.strftime("%Y-%m-%d").tolist() == ["2025-05-31", "2024-06-10"]
+
+
+def test_lacunas_sao_agrupadas_por_distribuidora() -> None:
+    lacunas = [
+        {"sigla_da_distribuidora": "A", "ano": 2025, "mes": 6},
+        {"sigla_da_distribuidora": "A", "ano": 2022, "mes": 8},
+    ]
+
+    assert agrupar_meses_por_distribuidora(lacunas) == {"A": {(2025, 6), (2022, 8)}}
+
+
+def _localidade(
+    por_dia: dict[str, int], chuva: list[float], estacao: str = "X", **campos
+) -> LocalidadeAnalisada:
+    """Localidade com uma estação que mediu todos os dias a partir de 01/01/2025."""
+    datas = [dia.date() for dia in pd.date_range("2025-01-01", periods=len(chuva))]
+    clima = pd.DataFrame(
+        {
+            "data": datas,
+            "chuva_em_milimetros": chuva,
+            "rajada_maxima_em_quilometros_por_hora": 10.0,
+            "horas_medidas": 24,
+        }
+    )
+    contagem = pd.Series({date.fromisoformat(dia): vezes for dia, vezes in por_dia.items()})
+    return LocalidadeAnalisada(((estacao, clima),), contagem, **campos)
+
+
+def test_razao_ajustada_nao_confunde_conjunto_movimentado_com_efeito_do_tempo() -> None:
+    # Nos dois conjuntos o tempo não muda nada: 10 por dia num, 1 por dia no outro. O
+    # movimentado teve mais dias severos, e só por isso a razão agregada passa de 1.
+    movimentado = _localidade(
+        {f"2025-01-0{dia}": 10 for dia in range(1, 5)}, [80.0, 80.0, 80.0, 0.0]
+    )
+    calmo = _localidade({f"2025-01-0{dia}": 1 for dia in range(1, 5)}, [80.0, 0.0, 0.0, 0.0], "Y")
+    limiares = LimiaresDeClima(
+        rajada_em_quilometros_por_hora=60.0,
+        chuva_em_milimetros_por_dia=50.0,
+        minimo_de_horas_medidas_por_dia=18,
+    )
+
+    razoes = calcular_razao_por_metodo(
+        [movimentado, calmo], limiares, date(2025, 1, 1), date(2025, 1, 4)
+    ).set_index(["unidade", "comparacao"])["razao"]
+
+    assert razoes["registro", "agregada"] == pytest.approx((31 / 4) / (13 / 4))
+    assert razoes["registro", "conjunto"] == pytest.approx(1.0)
+
+
+def test_dias_de_mes_ausente_nao_entram_na_comparacao_com_o_clima() -> None:
+    datas = 59  # janeiro e fevereiro de 2025
+    limiares = LimiaresDeClima(
+        rajada_em_quilometros_por_hora=60.0,
+        chuva_em_milimetros_por_dia=50.0,
+        minimo_de_horas_medidas_por_dia=18,
+    )
+    localidade = _localidade({"2025-01-10": 4}, [0.0] * datas, meses_fora=frozenset({(2025, 2)}))
+
+    linha = analisar_sensibilidade(
+        [localidade], limiares, [50.0], [60.0], date(2025, 1, 1), date(2025, 2, 28)
+    ).iloc[0]
+
+    assert linha["dias_de_tempo_bom"] == 31
+    assert linha["interrupcoes_por_dia_em_tempo_bom"] == pytest.approx(4 / 31)
+
+
+def test_ranking_com_conjunto_sem_limite_passa_pelo_esquema(
+    indicadores_anuais: pd.DataFrame,
+) -> None:
+    sem_limite = indicadores_anuais.assign(
+        codigo_do_conjunto=99999, limite_de_dec=float("nan"), razao_de_dec=float("nan")
+    )
+    ranking = montar_ranking(
+        pd.concat([indicadores_anuais, sem_limite], ignore_index=True),
+        ultimo_ano_completo(indicadores_anuais),
+    )
+
+    validado = validar(ranking, ESQUEMA_DO_RANKING)
+
+    assert validado["codigo_do_conjunto"].iloc[-1] == 99999
+    assert pd.isna(validado["posicao"].iloc[-1])
+
+
+def _interrupcoes_por_mes(quantidades: dict[str, int]) -> pd.DataFrame:
+    inicios = [f"{mes}-01" for mes, vezes in quantidades.items() for _ in range(vezes)]
+    return pd.DataFrame(
+        {"codigo_do_conjunto": 1, "inicio": pd.to_datetime(inicios), "entra_na_contagem": True}
+    )
+
+
+def test_mes_com_um_registro_isolado_continua_sendo_um_mes_que_falta() -> None:
+    quantidades = {f"2025-{mes:02d}": 1000 for mes in range(1, 13)} | {"2025-06": 1}
+
+    lacunas = listar_meses_sem_interrupcoes(
+        _interrupcoes_por_mes(quantidades), {1: "COPEL"}, date(2025, 12, 31)
+    )
+
+    assert [(lacuna["mes"], lacuna["interrupcoes"]) for lacuna in lacunas] == [(6, 1)]
+
+
+def test_ultimo_mes_e_comparado_pelos_dias_que_tem_e_distribuidora_pequena_nao_e_cobrada() -> None:
+    # Até 3 de abril, 100 interrupções são o esperado de um mês de 1.000.
+    quantidades = {"2025-01": 1000, "2025-02": 1000, "2025-03": 1000, "2025-04": 100}
+    pequena = {"2025-01": 30, "2025-02": 2, "2025-03": 30, "2025-04": 30}
+
+    for por_mes in (quantidades, pequena):
+        tabela = _interrupcoes_por_mes(por_mes)
+        assert listar_meses_sem_interrupcoes(tabela, {1: "A"}, date(2025, 4, 3)) == []
+
+
+def test_cobertura_conta_os_dias_medidos_de_cada_ano_e_aplica_o_corte() -> None:
+    dias = pd.Series(pd.date_range("2024-12-30", "2025-01-04").date)
+    medidos = {date(2024, 12, 30), date(2025, 1, 1)}
+
+    cobertura = medir_cobertura_por_ano(dias, medidos, 0.5)
+
+    assert cobertura["dias_considerados"].tolist() == [2, 4]
+    assert cobertura["cobertura"].tolist() == [0.5, 0.25]
+    # Exatamente no corte, o ano entra.
+    assert cobertura["entra_na_comparacao"].tolist() == [True, False]
+    assert listar_meses_sem_cobertura(cobertura) == {(2025, mes) for mes in range(1, 13)}

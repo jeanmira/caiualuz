@@ -31,6 +31,7 @@ class ClimaDosMunicipios:
         self.ultimo_dia = ultimo_dia
         self._clima_combinado: dict[tuple[str, ...], pd.DataFrame] = {}
         self._dias_classificados: dict[tuple[str, ...], pd.DataFrame] = {}
+        self._dias_medidos: dict[tuple[str, ...], frozenset[date]] = {}
 
     def combinar(self, codigos_das_estacoes: tuple[str, ...]) -> pd.DataFrame:
         """Clima diário das estações pedidas, na ordem de preferência informada."""
@@ -51,3 +52,19 @@ class ClimaDosMunicipios:
                 self.ultimo_dia,
             )
         return self._dias_classificados[codigos_das_estacoes]
+
+    def listar_dias_medidos(self, codigos_das_estacoes: tuple[str, ...]) -> frozenset[date]:
+        """Dias em que ao menos uma das estações mediu o mínimo de horas.
+
+        Não depende dos limiares de chuva e de rajada, ao contrário da escolha da
+        estação de cada dia.
+        """
+        if codigos_das_estacoes not in self._dias_medidos:
+            minimo = self._limiares.minimo_de_horas_medidas_por_dia
+            self._dias_medidos[codigos_das_estacoes] = frozenset().union(
+                *(
+                    clima.loc[clima["horas_medidas"] >= minimo, "data"]
+                    for clima in map(self._clima_por_estacao.__getitem__, codigos_das_estacoes)
+                )
+            )
+        return self._dias_medidos[codigos_das_estacoes]

@@ -171,3 +171,16 @@ def test_chuva_do_dia_e_somada_sem_residuo_de_ponto_flutuante() -> None:
     clima_diario = resumir_clima_por_dia(medicoes)
 
     assert clima_diario.loc[0, "chuva_em_milimetros"] == 0.3
+
+
+def test_dia_inteiro_com_rajada_zero_e_anemometro_parado_mas_a_chuva_vale() -> None:
+    horas = [f"2024-03-10 {hora:02d}:00" for hora in range(5, 24)]
+    parado = resumir_clima_por_dia(medicoes_horarias([(hora, 3.0, 0.0) for hora in horas])).iloc[0]
+    com_vento = resumir_clima_por_dia(
+        medicoes_horarias([(hora, 3.0, 0.1 if hora == horas[0] else 0.0) for hora in horas])
+    ).iloc[0]
+
+    assert pd.isna(parado["rajada_maxima_em_quilometros_por_hora"])
+    assert parado["horas_medidas"] == 0
+    assert parado["chuva_em_milimetros"] == pytest.approx(57.0)
+    assert com_vento["horas_medidas"] == len(horas)

@@ -101,7 +101,25 @@ def resumir_clima_por_dia(medicoes_horarias: pd.DataFrame) -> pd.DataFrame:
     clima_diario = clima_diario.astype(
         {"chuva_em_milimetros": "float64", "rajada_maxima_em_quilometros_por_hora": "float64"}
     )
-    return validar(clima_diario.reset_index(), ESQUEMA_DO_CLIMA_DIARIO)
+    return validar(
+        _descartar_anemometro_parado(clima_diario).reset_index(), ESQUEMA_DO_CLIMA_DIARIO
+    )
+
+
+def _descartar_anemometro_parado(clima_diario: pd.DataFrame) -> pd.DataFrame:
+    """Trata como sem medição de vento o dia em que a maior rajada foi zero.
+
+    Não existe dia inteiro sem nenhum sopro: zero o dia todo é sensor travado. A
+    estação A822 ficou assim em todos os dias medidos de 2020, que passavam por
+    tempo bom. A chuva do dia continua valendo.
+    """
+    parado = clima_diario["rajada_maxima_em_quilometros_por_hora"] == 0
+    return clima_diario.assign(
+        rajada_maxima_em_quilometros_por_hora=clima_diario[
+            "rajada_maxima_em_quilometros_por_hora"
+        ].mask(parado),
+        horas_medidas=clima_diario["horas_medidas"].mask(parado, 0),
+    )
 
 
 def _descartar_linhas_sem_data_ou_hora(tabela_bruta: pd.DataFrame) -> pd.DataFrame:

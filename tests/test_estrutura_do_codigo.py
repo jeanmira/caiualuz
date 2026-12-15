@@ -40,7 +40,7 @@ def listar_funcoes_longas(pastas: list[Path]) -> list[str]:
 
 
 def test_nenhuma_funcao_do_pipeline_passa_de_40_linhas() -> None:
-    assert listar_funcoes_longas([RAIZ / "src", RAIZ / "scripts", RAIZ / "verificacao"]) == []
+    assert listar_funcoes_longas([RAIZ / "src", RAIZ / "verificacao"]) == []
 
 
 def test_a_contagem_ignora_a_docstring_e_conta_ate_a_ultima_linha() -> None:

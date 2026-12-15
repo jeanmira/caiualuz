@@ -1,6 +1,7 @@
 """Testes do pipeline completo e da gravação dos arquivos que o site lê."""
 
 import json
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -13,7 +14,8 @@ from caiualuz.exportacao import converter_tabela_em_registros, gravar_json
 from caiualuz.leitura import ler_tabelas_das_distribuidoras
 from caiualuz.limpeza.interrupcoes import PRIMEIRO_ANO_DO_FORMATO_NOVO
 from caiualuz.linha_de_comando import executar
-from caiualuz.pipeline import calcular_ultimo_dia_comparavel, processar
+from caiualuz.montagem_do_clima import calcular_ultimo_dia_comparavel
+from caiualuz.pipeline import processar
 
 DATA_DA_EXECUCAO = date(2026, 12, 13)
 
@@ -57,7 +59,14 @@ def test_gravar_duas_vezes_os_mesmos_dados_gera_arquivos_identicos(tmp_path: Pat
 
 @pytest.fixture
 def configuracao(caminho_da_configuracao_do_projeto: Path) -> Configuracao:
-    return carregar_configuracao(caminho_da_configuracao_do_projeto)
+    """Configuração do projeto, sem cobertura mínima.
+
+    Na amostra cada estação mediu um dia só: com o corte, nenhum ano entraria na
+    comparação e a separação por tipo de dia não seria testada.
+    """
+    do_projeto = carregar_configuracao(caminho_da_configuracao_do_projeto)
+    limiares = replace(do_projeto.limiares_de_clima, cobertura_minima_por_ano=0.0)
+    return replace(do_projeto, limiares_de_clima=limiares)
 
 
 @pytest.fixture
@@ -157,7 +166,10 @@ def test_dia_sem_medicao_nao_entra_como_tempo_bom_e_a_segunda_estacao_reduz_a_fa
 
     resumo_por_tipo = {linha["tipo_de_dia"]: linha for linha in toledo["clima"]["resumo"]}
     # O resumo do período para em 31/12/2025, antes do formato novo do arquivo.
-    dias_do_periodo = (date(2025, 12, 31) - date(2020, 1, 1)).days + 1
+    # Na amostra, o arquivo de 2024 só tem março: de abril a dezembro os meses faltam,
+    # e os dias deles não contam nem como dias sem dado.
+    dias_ausentes = (date(2024, 12, 31) - date(2024, 4, 1)).days + 1
+    dias_do_periodo = (date(2025, 12, 31) - date(2020, 1, 1)).days + 1 - dias_ausentes
     # A estação mais próxima mediu um dia (de clima severo); a alternativa, outro (calmo).
     assert resumo_por_tipo["tempo_bom"]["dias"] == 1
     assert resumo_por_tipo["sem_dado_meteorologico"]["dias"] == dias_do_periodo - 2
@@ -386,3 +398,22 @@ def test_pipeline_e_site_usam_o_mesmo_primeiro_ano_do_formato_novo() -> None:
     ).read_text(encoding="utf-8")
 
     assert f"PRIMEIRO_ANO_DO_FORMATO_NOVO = {PRIMEIRO_ANO_DO_FORMATO_NOVO};" in texto_do_site
+
+
+@pytest.mark.integration
+def test_com_a_cobertura_minima_do_projeto_ano_pouco_medido_fica_sem_dado(
+    tmp_path: Path, caminho_da_configuracao_do_projeto: Path
+) -> None:
+    pasta_bruta = amostras.montar_pasta_de_dados_brutos(tmp_path / "raw")
+    configuracao = carregar_configuracao(caminho_da_configuracao_do_projeto)
+
+    processar(configuracao, pasta_bruta, tmp_path / "processed", DATA_DA_EXECUCAO)
+
+    toledo = ler_json_estrito(tmp_path / "processed" / "municipios" / "toledo.json")
+    assert not any(linha["entra_na_comparacao"] for linha in toledo["clima"]["cobertura_por_ano"])
+    assert toledo["clima"]["resumo_por_ano"] == []
+    assert {linha["dias"] for linha in toledo["clima"]["resumo"]} == {0}
+    assert all(linha["razao_ajustada"] is None for linha in toledo["clima"]["sensibilidade"])
+    assert {linha["percentual_em_tempo_bom"] for linha in toledo["indicadores_do_mapa"]} == {None}
+    # As contagens não dependem do tempo e continuam lá.
+    assert sum(linha["quantidade"] for linha in toledo["interrupcoes"]["por_ano"]) == 7

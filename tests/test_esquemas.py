@@ -31,6 +31,7 @@ def montar_interrupcoes(**mudancas: list) -> pd.DataFrame:
     inicio = pd.to_datetime(["2025-03-01 10:00:00", "2025-03-02 08:00:00"]).as_unit("s")
     fim = pd.to_datetime(["2025-03-01 11:30:00", "2025-03-02 08:01:00"]).as_unit("s")
     colunas = {
+        "cnpj_da_distribuidora": [4368898000106, 4368898000106],
         "codigo_do_conjunto": [12639, 12639],
         "nome_do_conjunto": ["Toledo", "Toledo"],
         "codigo_ibge_do_municipio": ["4127700", None],

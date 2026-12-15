@@ -69,6 +69,10 @@ limiar_de_chuva_em_milimetros_por_dia = 50.0
 # Um dia com menos horas medidas do que isto fica como "sem dado meteorológico",
 # para não chamar de "tempo bom" um dia em que a estação estava fora do ar.
 minimo_de_horas_medidas_por_dia = 18
+# Um ano só entra nas métricas que dependem do tempo se as estações do lugar
+# mediram ao menos esta fração dos dias dele. Abaixo disso, os poucos dias
+# classificados são quase só os severos, e o ano aparece como "sem dado".
+cobertura_minima_por_ano = 0.5
 
 [estacoes_meteorologicas]
 # Cada município usa a estação automática do INMET mais próxima do seu centro.
@@ -91,6 +95,9 @@ distancia_maxima_em_quilometros = 100.0
 # combinações destes limiares, para mostrar se a conclusão depende da escolha.
 limiares_de_chuva_em_milimetros_por_dia = [30.0, 40.0, 50.0]
 limiares_de_rajada_em_quilometros_por_hora = [50.0, 60.0, 70.0]
+# A análise do estado também é refeita com outros cortes de cobertura; zero é
+# sem corte nenhum.
+coberturas_minimas_por_ano = [0.0, 0.5, 0.7, 0.8]
 
 # Arquivos da Base de Dados Geográfica da Distribuidora (BDGD) publicados pela
 # ANEEL, de onde sai o contorno dos conjuntos elétricos: um por distribuidora.
