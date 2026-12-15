@@ -11,15 +11,16 @@ import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 
-import { ligarContadoresPresosARolagem } from "../../movimento/contadores";
+import { ligarContadores } from "../../movimento/contadores";
 import { animarGraficos } from "../../movimento/graficos";
-import { type ControleDoMovimento, ligarComPreferenciaDeMovimento } from "../../movimento/preferencia_de_movimento";
+import { ligarComPreferenciaDeMovimento } from "../../movimento/preferencia_de_movimento";
 import { acenderAbertura } from "./abertura";
 import { revelarMapaLivre, revelarTitulos } from "./entradas";
-import { ligarEscolhaDoMunicipio } from "./escolha_do_municipio";
+import { comportamentoDaRolagem, ligarEscolhaDoMunicipio } from "./escolha_do_municipio";
 import { desenharGraficoDoClima } from "./grafico_do_clima";
 import { ligarInteracaoDaHistoria } from "./interacao_da_historia";
 import { ligarMapaDaHistoria } from "./mapa_da_historia";
+import { guardarPosicaoAoRolar, voltarAPosicaoGuardada } from "./posicao_na_pagina";
 
 gsap.registerPlugin(ScrollTrigger, SplitText, DrawSVGPlugin);
 
@@ -34,15 +35,17 @@ let chaveEscolhida: string | null = null;
 function montarCoreografia(movimentoPermitido: boolean): () => void {
   const desfazerMapa = historia ? ligarMapaDaHistoria(historia, movimentoPermitido, chaveEscolhida) : () => {};
   if (!movimentoPermitido) return desfazerMapa;
-  const restaurarContadores = ligarContadoresPresosARolagem(document.querySelectorAll<HTMLElement>("[data-contador]"));
+  const desligarContadores = ligarContadores(document.querySelectorAll<HTMLElement>("[data-contador]"));
   const graficoDoClima = encontrar<HTMLElement>("[data-grafico-do-clima]");
-  if (graficoDoClima) desenharGraficoDoClima(graficoDoClima);
+  const desligarGraficoDoClima = graficoDoClima ? desenharGraficoDoClima(graficoDoClima) : () => {};
   revelarTitulos(document.querySelectorAll<HTMLElement>(".clima-do-estado-na-inicial h2, .explore h2, .numeros-do-estado h2"));
-  animarGraficos(document.querySelectorAll<HTMLElement>(".numeros-do-estado figure"));
+  const desligarGraficos = animarGraficos(document.querySelectorAll<HTMLElement>(".numeros-do-estado figure"));
   const explore = encontrar<HTMLElement>("[data-explore]");
   if (explore) revelarMapaLivre(explore);
   return () => {
-    restaurarContadores();
+    desligarContadores();
+    desligarGraficoDoClima();
+    desligarGraficos();
     desfazerMapa();
   };
 }
@@ -65,24 +68,24 @@ function quandoOcioso(tarefa: () => void): void {
 quandoOcioso(() => {
   const movimento = ligarComPreferenciaDeMovimento(montarCoreografia, encontrar<HTMLElement>("[data-aviso-de-movimento]"));
   quandoOcioso(() => {
-    ligarEscolhaEInteracao(movimento).catch((erro: unknown) => {
-      console.error("Não foi possível ligar a escolha do município.", erro);
+    if (!historia) return;
+    ligarInteracaoDaHistoria(historia, anosDaHistoria);
+    guardarPosicaoAoRolar(() => chaveEscolhida !== null);
+    ligarEscolhaDoMunicipio({
+      raizDaHistoria: historia,
+      formulario: encontrar<HTMLFormElement>("[data-formulario-da-escolha]"),
+      aoMudar: (chave, rolarAteOMunicipio) => {
+        chaveEscolhida = chave;
+        movimento.remontar();
+        if (rolarAteOMunicipio) mostrarMunicipioEscolhido();
+        else voltarAPosicaoGuardada();
+      },
     });
   });
 });
 
-async function ligarEscolhaEInteracao(movimento: ControleDoMovimento): Promise<void> {
-  if (!historia) return;
-  ligarInteracaoDaHistoria(historia, anosDaHistoria);
-  const escolha = await ligarEscolhaDoMunicipio({
-    raizDaHistoria: historia,
-    formulario: encontrar<HTMLFormElement>("[data-formulario-da-escolha]"),
-    aoMudar: (rolarAteOMunicipio) => {
-      chaveEscolhida = escolha.chaveEscolhida();
-      movimento.remontar();
-      if (rolarAteOMunicipio) {
-        encontrar<HTMLElement>('[data-passo="municipio-zoom"]')?.scrollIntoView({ behavior: pedeMenosMovimento ? "auto" : "smooth" });
-      }
-    },
-  });
+/** Rola até o começo da história do município e leva o foco, para o leitor de tela acompanhar. */
+function mostrarMunicipioEscolhido(): void {
+  encontrar<HTMLElement>('[data-passo="municipio-zoom"]')?.scrollIntoView({ behavior: comportamentoDaRolagem() });
+  encontrar<HTMLElement>("[data-nome-do-escolhido]")?.focus({ preventScroll: true });
 }

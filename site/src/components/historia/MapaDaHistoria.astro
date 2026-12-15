@@ -46,7 +46,7 @@ const cssDasCores =
   `--cor-do-tempo-bom:${CORES_DAS_SERIES.secundariaNoFundoEscuro}}` +
   cores.map((_, posicao) => `.historia .faixa-${posicao}{--cor:var(--faixa-${posicao})}`).join("");
 
-const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, FONTES.malha];
+const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.baseGeografica, FONTES.malha];
 ---
 
 <style set:html={cssDasCores}></style>
@@ -122,6 +122,10 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
       <span class="numero-do-ano" data-numero-do-ano>{anoDeReferencia}</span>
       <span class="aviso-do-ano" data-aviso-do-ano hidden>{AVISO_DO_FORMATO_NOVO}</span>
     </div>
+    <p class="titulo-da-legenda-da-historia">
+      {historia.nomeDoIndicador}, em {anoDeReferencia}. Nos passos "Ano a ano", no ano mostrado.
+    </p>
+    <p class="aviso-da-historia" role="status" data-aviso-da-historia></p>
     <ol class="legenda-da-historia" aria-label={historia.nomeDoIndicador}>
       {
         historia.rotulosDasFaixas.map((rotulo, posicao) => (
@@ -189,7 +193,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
     <article class="passo passo-do-municipio" data-passo="municipio-zoom" hidden>
       <div class="conteudo-do-passo">
         <p class="sobretitulo">Seu município</p>
-        <h3 data-nome-do-escolhido></h3>
+        <h3 tabindex="-1" data-nome-do-escolhido></h3>
         <p>
           A partir daqui, a história é deste município. Os números são dos conjuntos elétricos que o
           atendem, como a ANEEL os publica.
@@ -204,6 +208,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
       <div class="conteudo-do-passo">
         <p class="sobretitulo">Os limites</p>
         <h3 data-titulo-dos-conjuntos></h3>
+        <p class="nota-das-medidas">Na barra, o traço marca 100% do limite da ANEEL.</p>
         <dl class="conjuntos-do-escolhido" data-conjuntos-do-escolhido></dl>
       </div>
     </article>
@@ -311,6 +316,10 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
   .historia .passo h3 {
     font-size: clamp(1.45rem, 4vw, 2.4rem);
     line-height: 1.08;
+  }
+  /* O título recebe o foco só para o leitor de tela acompanhar a escolha; não é um controle. */
+  .historia [data-nome-do-escolhido]:focus-visible {
+    outline: none;
   }
   .historia .destaque-numerico {
     color: var(--cor-da-luz);
@@ -474,6 +483,20 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
     text-align: right;
     color: var(--texto-secundario);
   }
+  .historia .titulo-da-legenda-da-historia,
+  .historia .aviso-da-historia,
+  .historia .nota-das-medidas {
+    margin: 0.4rem 0 0;
+    font-size: 0.78rem;
+    color: var(--texto-secundario);
+  }
+  .historia .aviso-da-historia {
+    font-size: 0.95rem;
+    color: var(--cor-da-luz);
+  }
+  .historia .aviso-da-historia:empty {
+    display: none;
+  }
   .historia .legenda-da-historia {
     display: flex;
     flex-wrap: wrap;
@@ -547,9 +570,18 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
     margin: 0.3rem 0 0;
   }
   .historia .trilho-da-medida {
+    position: relative;
     display: block;
     height: 0.35rem;
     background: var(--trilho-do-medidor);
+  }
+  /* A barra cheia vale o dobro do limite (FRACAO_MAXIMA_DO_LIMITE): o meio é 100%. */
+  .historia .trilho-da-medida::after {
+    content: "";
+    position: absolute;
+    inset: -0.2rem auto -0.2rem 50%;
+    width: 2px;
+    background: var(--texto-principal);
   }
   .historia .preenchimento-da-medida {
     display: block;
@@ -584,5 +616,32 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.baseGeografica, 
   }
   .historia .anos-do-escolhido .ano-atual {
     border-top-color: var(--cor-da-luz);
+  }
+
+  /* No papel não há rolagem: o mapa e os passos saem em sequência, sem telas vazias. */
+  @media print {
+    .historia {
+      display: block;
+    }
+    .historia .palco-da-historia {
+      position: static;
+      height: auto;
+    }
+    .historia .desenho-da-historia {
+      max-height: none;
+    }
+    .historia .passos-da-historia {
+      padding: 0;
+    }
+    .historia .passo {
+      min-height: 0;
+      padding: 0 0 1rem;
+      break-inside: avoid;
+    }
+    .historia .ano-em-destaque,
+    .historia .convite-para-tocar,
+    .historia .acoes-do-escolhido {
+      display: none;
+    }
   }
 </style>

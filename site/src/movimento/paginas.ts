@@ -1,16 +1,15 @@
 /**
- * Movimento das páginas de município e de ranking: o título sobe palavra por
- * palavra; os números em destaque, as colunas dos gráficos e as linhas de
- * referência acompanham a rolagem nos dois sentidos (scrub): rolando para
- * cima, eles se desfazem. Com movimento reduzido, nada disso roda e a página
- * aparece pronta. Os medidores do ranking enchem pelo CSS (ranking.astro).
+ * Movimento das páginas de município: o título sobe palavra por palavra; os
+ * números em destaque contam e os gráficos se desenham uma vez, quando chegam
+ * à tela, e terminam sempre no valor do dado. Com movimento reduzido, nada
+ * disso roda e a página aparece pronta.
  */
 import { gsap } from "gsap";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 
-import { ligarContadoresPresosARolagem } from "./contadores";
+import { ligarContadores } from "./contadores";
 import { animarGraficos } from "./graficos";
 import { CONDICOES_DE_MOVIMENTO } from "./ritmo";
 
@@ -26,8 +25,12 @@ function animarTituloPrincipal(): void {
 gsap.matchMedia().add(CONDICOES_DE_MOVIMENTO, (contexto) => {
   if (!contexto.conditions?.movimentoPermitido) return undefined;
   animarTituloPrincipal();
-  animarGraficos(document.querySelectorAll<HTMLElement>("main figure"));
-  return ligarContadoresPresosARolagem(
+  const desligarGraficos = animarGraficos(document.querySelectorAll<HTMLElement>("main figure"));
+  const desligarContadores = ligarContadores(
     document.querySelectorAll<HTMLElement>(".indicadores-em-destaque .valor, [data-contador]"),
   );
+  return () => {
+    desligarGraficos();
+    desligarContadores();
+  };
 });

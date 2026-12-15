@@ -18,6 +18,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { type Caixa, calcularCaixaDoDesenho, calcularEnquadramento, type Enquadramento } from "../geometria";
 import { escolherPosicaoDoAno } from "../linha_do_tempo";
+import { tocarNaEntrada } from "../../movimento/entrada_unica";
 import { criarPintorDoMapa, type PintorDoMapa } from "./pintor_do_mapa";
 
 const OPACIDADE_FORA_DO_DESTAQUE = 0.55;
@@ -55,9 +56,12 @@ export function ligarMapaDaHistoria(raiz: HTMLElement, movimentoPermitido: boole
   // Com movimento, o estado "cena" deixa todo o destaque por conta das
   // animações; sem movimento, cada passo troca o estado (ver o CSS).
   elementos.desenho.dataset.estado = movimentoPermitido ? "cena" : "estado";
-  if (movimentoPermitido) montarCenasPresasARolagem(raiz, cena);
-  else montarEstadosInstantaneos(raiz, cena);
-  return () => desfazerCena(cena);
+  const desligarDados = movimentoPermitido ? montarCenas(raiz, cena) : () => {};
+  if (!movimentoPermitido) montarEstadosInstantaneos(raiz, cena);
+  return () => {
+    desligarDados();
+    desfazerCena(cena);
+  };
 }
 
 interface PedidoDeCena {
@@ -118,7 +122,8 @@ function buscarPasso(raiz: HTMLElement, nome: string): HTMLElement | null {
 
 /* ---------- Com movimento: cenas presas à rolagem ---------- */
 
-function montarCenasPresasARolagem(raiz: HTMLElement, cena: Cena): void {
+/** Monta as cenas e devolve a função que desliga a entrada das barras e dos números. */
+function montarCenas(raiz: HTMLElement, cena: Cena): () => void {
   const { elementos } = cena;
   gsap.fromTo(
     elementos.desenho,
@@ -132,12 +137,16 @@ function montarCenasPresasARolagem(raiz: HTMLElement, cena: Cena): void {
   );
   for (const passo of passosVisiveis(raiz)) animarTextoDoPasso(passo);
   animarConjuntosAcimaDoLimite(raiz, elementos);
-  animarLinhaDoTempo(buscarPasso(raiz, "linha-do-tempo"), cena, false);
+  animarLinhaDoTempo(buscarPasso(raiz, "linha-do-tempo"), cena);
   animarZoomNoEscolhido(raiz, cena);
-  animarMedidasDoEscolhido(buscarPasso(raiz, "municipio-conjuntos"));
-  animarLinhaDoTempo(buscarPasso(raiz, "municipio-linha-do-tempo"), cena, true);
-  animarClimaDoEscolhido(buscarPasso(raiz, "municipio-clima"));
+  animarLinhaDoTempo(buscarPasso(raiz, "municipio-linha-do-tempo"), cena);
   ligarSnapDosPassos(raiz);
+  const desligarMedidas = animarMedidasDoEscolhido(buscarPasso(raiz, "municipio-conjuntos"));
+  const desligarClima = animarClimaDoEscolhido(buscarPasso(raiz, "municipio-clima"));
+  return () => {
+    desligarMedidas();
+    desligarClima();
+  };
 }
 
 /** O bloco de texto entra subindo, fica no centro e sai subindo, preso à rolagem. */
@@ -171,7 +180,7 @@ function animarConjuntosAcimaDoLimite(raiz: HTMLElement, elementos: ElementosDoM
  * A linha do tempo avança ano a ano com a rolagem: um objeto intermediário
  * recebe o progresso já suavizado pelo scrub, e o pintor interpola as cores.
  */
-function animarLinhaDoTempo(passo: HTMLElement | null, cena: Cena, doEscolhido: boolean): void {
+function animarLinhaDoTempo(passo: HTMLElement | null, cena: Cena): void {
   if (!passo) return;
   const progresso = { valor: 0 };
   const ultimo = cena.anos.length - 1;
@@ -188,7 +197,7 @@ function animarLinhaDoTempo(passo: HTMLElement | null, cena: Cena, doEscolhido: 
       end: "bottom 40%",
       scrub: SUAVIZACAO_DA_ROLAGEM,
       onLeaveBack: () => cena.pintor.voltarAoAnoDeReferencia(),
-      onLeave: () => doEscolhido || cena.pintor.voltarAoAnoDeReferencia(),
+      onLeave: () => cena.pintor.voltarAoAnoDeReferencia(),
     },
     onUpdate: () => {
       if (tween?.scrollTrigger?.isActive) cena.pintor.pintarProgresso(progresso.valor);
@@ -211,26 +220,30 @@ function animarZoomNoEscolhido(raiz: HTMLElement, cena: Cena): void {
     .fromTo(cena.elementos.contornoDoEscolhido, { opacity: 0 }, { opacity: 1 }, 0.5);
 }
 
-function animarMedidasDoEscolhido(passo: HTMLElement | null): void {
-  if (!passo) return;
-  gsap.from(passo.querySelectorAll(".preenchimento-da-medida"), {
-    scaleX: 0,
-    stagger: 0.1,
-    ease: "none",
-    scrollTrigger: { trigger: passo, start: "top 75%", end: "center 45%", scrub: SUAVIZACAO_DA_ROLAGEM },
-  });
+/**
+ * Barras e números são dados: entram uma vez, por tempo, e terminam sempre no
+ * valor, em vez de ficarem no meio do caminho com a página parada.
+ */
+function animarMedidasDoEscolhido(passo: HTMLElement | null): () => void {
+  const medidas = passo?.querySelector<HTMLElement>("[data-conjuntos-do-escolhido]");
+  if (!medidas) return () => {};
+  return tocarNaEntrada(medidas, () =>
+    gsap.from(medidas.querySelectorAll(".preenchimento-da-medida"), { scaleX: 0, duration: 0.5, stagger: 0.08, ease: "power2.out" }),
+  );
 }
 
-function animarClimaDoEscolhido(passo: HTMLElement | null): void {
-  if (!passo) return;
-  const linhaDoTempo = gsap.timeline({
-    scrollTrigger: { trigger: passo, start: "top 75%", end: "center 40%", scrub: SUAVIZACAO_DA_ROLAGEM },
+function animarClimaDoEscolhido(passo: HTMLElement | null): () => void {
+  const grafico = passo?.querySelector<HTMLElement>("[data-barras-do-clima-do-escolhido]");
+  if (!grafico) return () => {};
+  return tocarNaEntrada(grafico, () => {
+    const linhaDoTempo = gsap.timeline();
+    ["severo", "tempo-bom"].forEach((nome, posicao) => {
+      linhaDoTempo
+        .from(grafico.querySelector(`[data-barra-do-${nome}]`), { drawSVG: "0%", duration: 0.5, ease: "power2.out" }, posicao * 0.2)
+        .from(grafico.querySelector(`[data-numero-do-${nome}]`), { opacity: 0, duration: 0.25 }, posicao * 0.2 + 0.4);
+    });
+    return linhaDoTempo;
   });
-  for (const nome of ["severo", "tempo-bom"]) {
-    linhaDoTempo
-      .fromTo(passo.querySelector(`[data-barra-do-${nome}]`), { drawSVG: "0%" }, { drawSVG: "100%", duration: 1 })
-      .fromTo(passo.querySelector(`[data-numero-do-${nome}]`), { opacity: 0 }, { opacity: 1, duration: 0.3 });
-  }
 }
 
 /**
@@ -268,16 +281,16 @@ function ligarSnapDosPassos(raiz: HTMLElement): void {
 /**
  * Estado final de cada passo sem movimento: se a câmera fica no Paraná inteiro
  * ou no município escolhido, e o que acontece com as cores (voltam ao ano de
- * referência, acompanham a rolagem ano a ano ou ficam como estão).
+ * referência ou acompanham a rolagem ano a ano).
  */
-const ESTADOS_SEM_MOVIMENTO: Record<string, { zoom: "estado" | "escolhido"; cores: "referencia" | "ano-a-ano" | "manter" }> = {
+const ESTADOS_SEM_MOVIMENTO: Record<string, { zoom: "estado" | "escolhido"; cores: "referencia" | "ano-a-ano" }> = {
   estado: { zoom: "estado", cores: "referencia" },
   "acima-do-limite": { zoom: "estado", cores: "referencia" },
   "linha-do-tempo": { zoom: "estado", cores: "ano-a-ano" },
   "municipio-zoom": { zoom: "escolhido", cores: "referencia" },
-  "municipio-conjuntos": { zoom: "escolhido", cores: "manter" },
+  "municipio-conjuntos": { zoom: "escolhido", cores: "referencia" },
   "municipio-linha-do-tempo": { zoom: "escolhido", cores: "ano-a-ano" },
-  "municipio-clima": { zoom: "escolhido", cores: "manter" },
+  "municipio-clima": { zoom: "escolhido", cores: "referencia" },
 };
 
 function montarEstadosInstantaneos(raiz: HTMLElement, cena: Cena): void {

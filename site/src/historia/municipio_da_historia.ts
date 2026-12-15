@@ -3,7 +3,7 @@
  * /municipio/<endereço>/historia.json e baixados quando a pessoa escolhe o
  * município na página inicial. Tudo já vem escrito como deve aparecer na tela.
  */
-import { escreverAnoDasInterrupcoes, ehAnoDoFormatoNovo } from "../dados/anos_parciais.ts";
+import { escreverAnoDasInterrupcoes, ehAnoDoFormatoNovo, PRIMEIRO_ANO_DO_FORMATO_NOVO } from "../dados/anos_parciais.ts";
 import { carregarRanking } from "../dados/carregar.ts";
 import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom.ts";
 import type { DadosDoMunicipio } from "../dados/tipos.ts";
@@ -73,7 +73,10 @@ function montarConjuntoDaHistoria(conjunto: ConjuntoDoMunicipio, anoDeReferencia
   return [
     {
       nome: conjunto.nome_do_conjunto,
-      parcela: formatarPercentual(conjunto.parcela_das_interrupcoes),
+      // Só o formato novo do arquivo informa o município de cada interrupção.
+      parcela:
+        `${formatarPercentual(conjunto.parcela_das_interrupcoes)} das interrupções registradas no ` +
+        `município desde ${PRIMEIRO_ANO_DO_FORMATO_NOVO}`,
       dec: `${formatarNumero(doAno.dec)} h`,
       limiteDeDec: `${formatarNumero(doAno.limite_de_dec)} h`,
       fracaoDoLimiteDeDec: calcularFracaoDoLimite(doAno.dec, doAno.limite_de_dec),

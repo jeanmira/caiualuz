@@ -74,6 +74,7 @@ if (raizDoMapa) {
     .catch((erro: unknown) => {
       // O mapa continua utilizável como veio no HTML; o erro fica registrado para diagnóstico.
       console.error("Não foi possível ligar a interação do mapa.", erro);
-      raizDoMapa.dataset.semInteracao = "";
+      const aviso = raizDoMapa.querySelector<HTMLElement>("[data-aviso-sem-interacao]");
+      if (aviso) aviso.hidden = false;
     });
 }

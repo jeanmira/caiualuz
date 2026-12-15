@@ -3,8 +3,8 @@
  * inteiro, destacar a forma sob o ponteiro, trocar de camada e buscar. Cada
  * ação recebe o contexto e muda só o que lhe cabe.
  */
-import { encontrarPorNome } from "../busca.ts";
-import { formatarValorDoItem, montarRotuloDoAno } from "../descricao.ts";
+import { descreverBuscaSemEscolha, listarPorNome } from "../busca.ts";
+import { formatarValorDoItem, montarMotivoDoSemDado, montarNotaDoIndicadorNoAno, montarRotuloDoAno } from "../descricao.ts";
 import type { ChaveDaCamada } from "../indicadores.ts";
 import type { FormaDoConjunto, ItemDoMapa } from "../tipos.ts";
 import type { AreaLivre } from "./camera.ts";
@@ -45,6 +45,7 @@ export function montarRecorte(contexto: ContextoDoMapa): Recorte {
     itemPorChave: contexto.itemPorChaveDeCadaCamada[estado.camada],
     posicaoDoIndicador: estado.posicaoDoIndicador,
     posicaoDoAno: estado.posicaoDoAno,
+    ano: dados.anos[estado.posicaoDoAno],
     rotuloDoAno: montarRotuloDoAno(dados, estado.posicaoDoAno, estado.camada),
   };
 }
@@ -52,7 +53,13 @@ export function montarRecorte(contexto: ContextoDoMapa): Recorte {
 function montarConteudoDoPainel(contexto: ContextoDoMapa, item: ItemDoMapa, recorte: Recorte) {
   const { dados } = contexto;
   const aviso = contexto.estado.camada === "municipios" ? dados.avisoDeAnoIncompleto : dados.avisoDoAnoParcialDosConjuntos;
-  const notaDaSerie = dados.anosIncompletos.map((ano) => ` (${ano}: ${aviso})`).join("");
+  const indicador = recorte.camada.indicadores[recorte.posicaoDoIndicador];
+  const notaDaSerie = dados.anosIncompletos
+    .map((ano) => {
+      const notaDoIndicador = montarNotaDoIndicadorNoAno(indicador, ano);
+      return ` (${ano}: ${notaDoIndicador === null ? aviso : `${aviso}; ${notaDoIndicador}`})`;
+    })
+    .join("");
   return { ...recorte, item, anos: dados.anos, anosSeparados: dados.anosIncompletos, notaDaSerie };
 }
 
@@ -81,7 +88,7 @@ export function atualizarControles(contexto: ContextoDoMapa, recorte = montarRec
   const { elementos, estado, pecas } = contexto;
   const indicador = recorte.camada.indicadores[recorte.posicaoDoIndicador];
   atualizarBotoesDosIndicadores(elementos.grupoDosIndicadores, recorte.camada.indicadores, recorte.posicaoDoIndicador);
-  atualizarLegenda(elementos.legenda, indicador, recorte.rotuloDoAno);
+  atualizarLegenda(elementos.legenda, indicador, recorte.ano, recorte.rotuloDoAno);
   pecas.linhaDoTempo.mostrar(estado.posicaoDoAno, recorte.rotuloDoAno);
   for (const botao of elementos.raiz.querySelectorAll<HTMLButtonElement>("[data-camada]")) {
     botao.setAttribute("aria-pressed", String(botao.dataset.camada === estado.camada));
@@ -172,9 +179,11 @@ function mostrarDica(contexto: ContextoDoMapa, forma: SVGElement, item: ItemDoMa
   const indicador = recorte.camada.indicadores[recorte.posicaoDoIndicador];
   const caixa = forma.getBoundingClientRect();
   const valor = formatarValorDoItem(item, indicador, recorte.posicaoDoIndicador, recorte.posicaoDoAno);
+  const nota = montarNotaDoIndicadorNoAno(indicador, recorte.ano);
+  const motivo = montarMotivoDoSemDado(indicador, item.valores[recorte.posicaoDoIndicador][recorte.posicaoDoAno]);
   contexto.pecas.dica.mostrar(
     item.nome,
-    `${indicador.titulo}: ${valor}`,
+    `${indicador.titulo}: ${valor}${motivo}${nota === null ? "" : ` (${nota})`}`,
     posicaoNaTela ?? { x: caixa.left + caixa.width / 2, y: caixa.top + caixa.height / 2 },
   );
 }
@@ -250,8 +259,9 @@ function listarItensDesenhados(contexto: ContextoDoMapa): ItemDoMapa[] {
 export function buscar(contexto: ContextoDoMapa): void {
   const { campoDeBusca, avisoDaBusca } = contexto.elementos;
   if (campoDeBusca.value.trim() === "") return;
-  const encontrado = encontrarPorNome(campoDeBusca.value, listarItensDesenhados(contexto));
-  avisoDaBusca.textContent = encontrado ? "" : "Nenhum nome encontrado.";
+  const encontrados = listarPorNome(campoDeBusca.value, listarItensDesenhados(contexto));
+  const encontrado = encontrados.length === 1 ? encontrados[0] : null;
+  avisoDaBusca.textContent = encontrado ? "" : descreverBuscaSemEscolha(encontrados);
   if (encontrado && encontrado.chave !== contexto.estado.chaveSelecionada) selecionar(contexto, encontrado.chave);
 }
 

@@ -1,7 +1,7 @@
 /**
- * Números que sobem de zero até o valor final conforme a rolagem. O valor
- * final está no HTML; aqui ele é trocado por zero só quando o movimento é
- * permitido, e devolvido intacto quando o movimento deixa de ser permitido.
+ * Números que contam de zero até o valor final quando chegam à tela, uma vez
+ * só e por tempo. O valor final está no HTML e é o que aparece antes da
+ * contagem, depois dela, na impressão e quando o movimento não é permitido.
  *
  * Enquanto o número conta, o leitor de tela não deve ouvir "0": o elemento
  * animado fica escondido dele (aria-hidden) e uma cópia invisível guarda o
@@ -9,13 +9,14 @@
  */
 import { gsap } from "gsap";
 
+import { tocarNaEntrada } from "./entrada_unica";
 import { escreverValorDoContador, type PartesDoNumero, separarNumeroDoTexto } from "./numero_do_contador";
 
 interface ContadorLigado {
   elemento: HTMLElement;
   textoFinal: string;
   copiaCriada: HTMLElement | null;
-  tween: gsap.core.Tween | null;
+  desligar: () => void;
 }
 
 interface ElementoContavel {
@@ -41,7 +42,7 @@ function listarElementosContaveis(elementos: Iterable<HTMLElement>): ElementoCon
 function restaurarAoDesligar(contadores: ContadorLigado[]): () => void {
   return () => {
     for (const contador of contadores) {
-      contador.tween?.kill();
+      contador.desligar();
       contador.elemento.textContent = contador.textoFinal;
       if (contador.copiaCriada) {
         contador.copiaCriada.remove();
@@ -61,29 +62,31 @@ function criarCopiaParaLeitorDeTela(elemento: HTMLElement, textoFinal: string): 
   return copia;
 }
 
-/**
- * Variante presa à rolagem: o número sobe conforme o elemento atravessa a
- * tela e desconta quando a pessoa rola de volta.
- */
-export function ligarContadoresPresosARolagem(elementos: Iterable<HTMLElement>): () => void {
-  const contadores: ContadorLigado[] = [];
-  for (const { elemento, textoFinal, partes } of listarElementosContaveis(elementos)) {
-    const contador: ContadorLigado = {
-      elemento,
-      textoFinal,
-      copiaCriada: criarCopiaParaLeitorDeTela(elemento, textoFinal),
-      tween: null,
-    };
-    const contagem = { valor: 0 };
-    contador.tween = gsap.to(contagem, {
-      valor: partes.numero,
-      ease: "none",
-      scrollTrigger: { trigger: elemento, start: "top 92%", end: "top 40%", scrub: 0.6 },
-      onUpdate: () => {
-        elemento.textContent = escreverValorDoContador(partes, contagem.valor);
-      },
-    });
-    contadores.push(contador);
-  }
+const DURACAO_DA_CONTAGEM_EM_SEGUNDOS = 0.8;
+
+/** Liga a contagem de cada número e devolve a função que a desfaz. */
+export function ligarContadores(elementos: Iterable<HTMLElement>): () => void {
+  const contadores = listarElementosContaveis(elementos).map(({ elemento, textoFinal, partes }): ContadorLigado => ({
+    elemento,
+    textoFinal,
+    copiaCriada: criarCopiaParaLeitorDeTela(elemento, textoFinal),
+    desligar: tocarNaEntrada(elemento, () => contarAte(elemento, textoFinal, partes)),
+  }));
   return restaurarAoDesligar(contadores);
+}
+
+function contarAte(elemento: HTMLElement, textoFinal: string, partes: PartesDoNumero): gsap.core.Tween {
+  const contagem = { valor: 0 };
+  return gsap.to(contagem, {
+    valor: partes.numero,
+    duration: DURACAO_DA_CONTAGEM_EM_SEGUNDOS,
+    ease: "power2.out",
+    onUpdate: () => {
+      elemento.textContent = escreverValorDoContador(partes, contagem.valor);
+    },
+    // O texto do HTML, e não o número recalculado: o fim é sempre o dado exato.
+    onComplete: () => {
+      elemento.textContent = textoFinal;
+    },
+  });
 }

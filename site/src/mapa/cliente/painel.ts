@@ -3,7 +3,7 @@ import { interpolateNumber } from "d3-interpolate";
 import { select } from "d3-selection";
 import "d3-transition";
 
-import { montarNomeDoIndicador } from "../descricao.ts";
+import { montarNomeDoIndicador, montarNotaDoIndicadorNoAno } from "../descricao.ts";
 import { formatarValorDoIndicador } from "../indicadores.ts";
 import type { CamadaDoMapa, ItemDoMapa } from "../tipos.ts";
 import { desenharSerieAnual } from "./serie_anual.ts";
@@ -89,7 +89,7 @@ function buscarPartesDoPainel(elemento: HTMLElement) {
  * número conta do zero até o valor; com null (ou sem valor), aparece direto.
  */
 function preencherValores(listaDeValores: HTMLElement, conteudo: ConteudoDoPainel, duracaoDaContagem: number | null): void {
-  const { item, camada, posicaoDoIndicador, posicaoDoAno } = conteudo;
+  const { item, camada, posicaoDoIndicador, posicaoDoAno, anos } = conteudo;
   const linhas = select(listaDeValores)
     .selectAll<HTMLDivElement, unknown>("div")
     .data(camada.indicadores)
@@ -98,12 +98,20 @@ function preencherValores(listaDeValores: HTMLElement, conteudo: ConteudoDoPaine
       const nome = linha.append("dt");
       nome.append("span");
       nome.append("small");
+      nome.append("small").attr("data-nota-do-ano", "");
       linha.append("dd");
       return linha;
     })
     .classed("em-uso", (_, posicao) => posicao === posicaoDoIndicador);
   linhas.select("dt span").text((indicador) => indicador.titulo);
   linhas.select("dt small").text((indicador) => indicador.complemento);
+  linhas
+    .select("[data-nota-do-ano]")
+    .text((indicador, posicao) =>
+      item.valores[posicao][posicaoDoAno] === null
+        ? (indicador.motivoDoSemDado ?? "")
+        : (montarNotaDoIndicadorNoAno(indicador, anos[posicaoDoAno]) ?? ""),
+    );
   linhas.select<HTMLElement>("dd").each(function (indicador, posicao) {
     const valor = item.valores[posicao][posicaoDoAno];
     const celula = select(this).interrupt();
@@ -127,7 +135,8 @@ function preencherSerie(
 ): void {
   const indicador = camada.indicadores[posicaoDoIndicador];
   const valores = item.valores[posicaoDoIndicador];
-  const nomeDoIndicador = montarNomeDoIndicador(indicador);
+  // A série tem todos os anos: o aviso de um deles vem em notaDaSerie, e não no nome.
+  const nomeDoIndicador = montarNomeDoIndicador(indicador, null);
   partes.tituloDaSerie.textContent = `${nomeDoIndicador}, por ano${notaDaSerie}`;
   const valoresPorAno = anos.map((ano, posicao) => `${ano}: ${formatarValorDoIndicador(indicador.tipo, valores[posicao])}`);
   desenharSerieAnual(partes.graficoDaSerie, {

@@ -33,7 +33,7 @@ function criarMedida(rotulo: string, valor: string, limite: string, fracao: numb
 function criarConjunto(conjunto: ConjuntoDaHistoria): HTMLElement {
   const bloco = criar("div");
   const titulo = criar("dt", `Conjunto ${conjunto.nome}`);
-  titulo.append(criar("small", `${conjunto.parcela} das interrupções registradas no município`));
+  titulo.append(criar("small", conjunto.parcela));
   const medidas = criar("dd");
   medidas.append(
     ...criarMedida("DEC", conjunto.dec, conjunto.limiteDeDec, conjunto.fracaoDoLimiteDeDec),
@@ -57,6 +57,13 @@ function preencherClima(raiz: HTMLElement, historia: HistoriaDoMunicipio): void 
     if (numero) numero.textContent = dados.porDia;
     escrever(raiz, `[data-rotulo-do-${nome}]`, `${rotulo} (${dados.dias} dias)`);
   }
+  raiz
+    .querySelector("[data-barras-do-clima-do-escolhido]")
+    ?.setAttribute(
+      "aria-label",
+      `Interrupções não programadas iniciadas por dia: ${clima.severo.porDia} em dias de clima severo (${clima.severo.dias} dias) ` +
+        `e ${clima.tempoBom.porDia} em dias de tempo bom (${clima.tempoBom.dias} dias).`,
+    );
   escrever(raiz, "[data-periodo-do-clima]", `Interrupções não programadas iniciadas por dia, de ${clima.periodo}.`);
   escrever(
     raiz,

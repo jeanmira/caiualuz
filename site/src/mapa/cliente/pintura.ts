@@ -14,12 +14,13 @@ export interface Recorte {
   itemPorChave: Map<string, ItemDoMapa>;
   posicaoDoIndicador: number;
   posicaoDoAno: number;
+  ano: number;
   rotuloDoAno: string;
 }
 
 /** Troca a classe de cor e o rótulo de cada forma; a transição da cor fica por conta do CSS. */
 export function pintarFormas(grupo: SVGGElement, recorte: Recorte): void {
-  const { camada, itemPorChave, posicaoDoIndicador, posicaoDoAno, rotuloDoAno } = recorte;
+  const { camada, itemPorChave, posicaoDoIndicador, posicaoDoAno, ano, rotuloDoAno } = recorte;
   const indicador = camada.indicadores[posicaoDoIndicador];
   const encontrarFaixa = criarEscalaDeFaixas(indicador.limites);
   for (const forma of grupo.querySelectorAll<SVGElement>("[data-chave]")) {
@@ -34,7 +35,7 @@ export function pintarFormas(grupo: SVGGElement, recorte: Recorte): void {
     forma.classList.add(faixa === null ? CLASSE_SEM_DADO : `${PREFIXO_DA_CLASSE_DE_FAIXA}${faixa}`);
     forma.setAttribute(
       "aria-label",
-      montarRotuloAcessivel(item, indicador, posicaoDoIndicador, posicaoDoAno, rotuloDoAno),
+      montarRotuloAcessivel(item, indicador, posicaoDoIndicador, { posicao: posicaoDoAno, ano, rotulo: rotuloDoAno }),
     );
   }
 }
@@ -64,10 +65,11 @@ export function desenharFormasDosConjuntos(
 export function atualizarLegenda(
   legenda: HTMLElement,
   indicador: IndicadorDoMapa,
+  ano: number,
   rotuloDoAno: string,
 ): void {
   const titulo = legenda.querySelector("[data-titulo-da-legenda]");
-  if (titulo) titulo.textContent = `${montarNomeDoIndicador(indicador)}, em ${rotuloDoAno}`;
+  if (titulo) titulo.textContent = `${montarNomeDoIndicador(indicador, ano)}, em ${rotuloDoAno}`;
   legenda.querySelectorAll("[data-rotulo-da-faixa]").forEach((rotulo, posicao) => {
     rotulo.textContent = indicador.rotulos[posicao];
   });
@@ -95,14 +97,14 @@ export function atualizarBotoesDosIndicadores(
 
 /** Reescreve a tabela abaixo do mapa com os valores do ano e da camada em uso. */
 export function preencherTabela(tabela: HTMLTableElement, recorte: Recorte, nomeDaColuna: string): void {
-  const { camada, posicaoDoAno, rotuloDoAno } = recorte;
+  const { camada, posicaoDoAno, ano, rotuloDoAno } = recorte;
   const legendaDaTabela = tabela.querySelector("caption");
   if (legendaDaTabela) legendaDaTabela.textContent = `Valores de ${rotuloDoAno}`;
 
   select(tabela)
     .select("thead tr")
     .selectAll("th")
-    .data([nomeDaColuna, ...camada.indicadores.map(montarNomeDoIndicador)])
+    .data([nomeDaColuna, ...camada.indicadores.map((indicador) => montarNomeDoIndicador(indicador, ano))])
     .join("th")
     .attr("scope", "col")
     .text((cabecalho) => cabecalho);

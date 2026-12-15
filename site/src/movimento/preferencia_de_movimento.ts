@@ -32,9 +32,16 @@ export function ligarComPreferenciaDeMovimento(
     return !pedeMenosMovimento.matches || animacoesAtivadasNestaVisita;
   }
 
-  function remontar(): void {
+  /** Devolve a página ao estado do HTML, com tudo visível. */
+  function desmontar(): void {
     limpeza?.();
+    limpeza = undefined;
     contexto?.revert();
+    contexto = undefined;
+  }
+
+  function remontar(): void {
+    desmontar();
     const permitido = movimentoPermitido();
     document.documentElement.classList.toggle(CLASSE_DE_ANIMACOES_ATIVADAS, animacoesAtivadasNestaVisita);
     if (aviso) aviso.hidden = permitido;
@@ -49,6 +56,9 @@ export function ligarComPreferenciaDeMovimento(
     remontar();
   });
   pedeMenosMovimento.addEventListener("change", remontar);
+  // Na impressão não há rolagem: sem isto, o que ainda não entrou na tela sairia em branco.
+  window.addEventListener("beforeprint", desmontar);
+  window.addEventListener("afterprint", remontar);
   // As posições dos gatilhos dependem da altura do texto: depois que as fontes
   // e o restante da página carregam, elas são recalculadas.
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
