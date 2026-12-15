@@ -13,8 +13,8 @@ JavaScript nenhum, a não ser um script de 1 kB para o botão de tema.
 gráficos no navegador e entregam muito JavaScript. Next.js ou um backend
 trariam servidor, custo e superfície de ataque sem ganho para dados semanais.
 
-**Consequências.** Página inicial com 77 kB de JavaScript comprimido e
-desempenho Lighthouse 96 no celular simulado; tudo legível sem JavaScript
+**Consequências.** Página inicial com 84 kB de JavaScript comprimido e
+desempenho dentro dos mínimos do Lighthouse CI; tudo legível sem JavaScript
 (testado). A política de segurança de conteúdo pode ser estrita
 (`script-src 'self'`, sem scripts embutidos). Interações mais ricas exigem
 cuidado para não quebrar a versão sem JavaScript.

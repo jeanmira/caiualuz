@@ -62,7 +62,7 @@ flowchart LR
 
 Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 
-- **Astro sem JavaScript por padrão** ([ADR 0001](docs/adr/0001-site-estatico-sem-javascript-por-padrao.md)). O público abre no celular, no 4G. As páginas de leitura não carregam JavaScript; a inicial carrega 77 kB comprimidos.
+- **Astro sem JavaScript por padrão** ([ADR 0001](docs/adr/0001-site-estatico-sem-javascript-por-padrao.md)). O público abre no celular, no 4G. As páginas de leitura não carregam JavaScript; a inicial carrega 84 kB comprimidos.
 - **D3 para os dados, na construção** ([ADR 0002](docs/adr/0002-d3-desenha-na-construcao.md)). O mapa chega pronto no HTML, cada município é um link. Nada de Leaflet, Mapbox ou chave de API.
 - **Dados abertos sem servidor** ([ADR 0003](docs/adr/0003-dados-abertos-sem-servidor.md)). Os JSON ficam no git: o histórico mostra quando cada número mudou.
 - **GSAP só para a coreografia, presa à rolagem** ([ADR 0004](docs/adr/0004-gsap-so-para-coreografia.md)). As cenas acompanham a posição da rolagem nos dois sentidos (ScrollTrigger com scrub), com snap suave só perto do centro de cada passo. O mapa nunca perde a cor: as cenas mudam o destaque, o zoom e a cor de cada ano, interpolada sem passar pelo cinza. O mapa fica preso com `position: sticky`, sem sequestrar a rolagem. Com movimento reduzido, cada passo aparece direto no estado final, e uma nota explica por que nada se move, com um botão que liga as animações só naquela visita.
@@ -77,20 +77,20 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 - **Cinco distribuidoras, dois formatos de arquivo, conjuntos de divisa.** Cada conjunto é identificado pelo CNPJ da distribuidora; conjuntos de divisa entram pelo município paranaense.
 - **Desempenho no 4G.** Mapa desenhado na construção, camada de conjuntos sob demanda, um orçamento de 90 kB de JavaScript verificado por teste.
 - **Acessibilidade.** Cada município alcançável pelo teclado, com rótulo para leitor de tela; tabela com os mesmos dados do mapa; contraste AA conferido por código; nenhuma informação só por cor ou só por animação.
-- **Auditoria dos dados.** Uma revisão independente refez as contas a partir dos arquivos brutos: chaves únicas, fusos, DEC e FEC recalculados (diferença de até 1% do oficial), 20 dias de clima conferidos à mão. Ela achou a causa lida errado em 81% das interrupções de 2020 e dois meses ausentes nos arquivos; o primeiro foi corrigido, o segundo é declarado no site ([relatório](docs/auditoria-dados.md)).
+- **Auditoria dos dados.** Uma revisão independente refez as contas a partir dos arquivos brutos: chaves únicas, fusos, DEC e FEC recalculados (diferença de até 1,1% do oficial), 20 dias de clima conferidos um a um contra o arquivo bruto. Ela achou a causa lida errado em 81% das interrupções de 2020 e dois meses ausentes nos arquivos; o primeiro foi corrigido, o segundo é declarado no site ([relatório](docs/auditoria-dados.md)).
 - **Linguagem.** Todo texto é descritivo: mostra o que os dados registram, com fonte e data, sem atribuir causa ou culpa.
 
 ## Números de qualidade
 
 | Item | Resultado |
 |---|---|
-| Testes do pipeline (pytest) | 285, cobertura de 97%; complexidade máxima 8 e funções de até 40 linhas |
+| Testes do pipeline (pytest) | cobertura mínima de 90%, que reprova a integração contínua; complexidade máxima 8 e funções de até 40 linhas |
 | Esquemas das tabelas (Pandera) | 12 tabelas, do bruto ao agregado, validadas em toda execução do pipeline: tipos, chaves únicas, faixas e regras entre colunas ([esquemas](docs/verificacao/esquemas.md)) |
-| Testes do site | 63 de regras (node --test), 71 do site construído e no navegador e 14 de regressão com 10 capturas de referência (celular e computador), todos com Playwright contra o build de produção |
+| Testes do site | regras (node --test), site construído, navegador e regressão visual com 10 capturas de referência (celular e computador), com Playwright contra o build de produção |
 | Estrutura do código do site (ESLint e jscpd) | complexidade máxima 8, funções de até 40 linhas e no máximo 5 parâmetros, sem exceções; nenhum trecho duplicado |
 | Navegadores | Chromium (sem interface e com janela visível) e Firefox, com e sem movimento reduzido |
-| Lighthouse CI, a cada push (celular simulado, mediana de três rodadas) | mínimos que reprovam a integração contínua: desempenho 90 e acessibilidade 100 em quatro páginas (início, município, ranking e metodologia). Hoje: desempenho 94 no início e 100 nas outras três; acessibilidade, boas práticas e SEO 100 em todas |
-| JavaScript da página inicial (comprimido) | 83 kB, com orçamento de 90 kB verificado por teste |
+| Lighthouse CI, a cada push (celular simulado, mediana de três rodadas) | mínimos que reprovam a integração contínua: desempenho 90 e acessibilidade 100 em quatro páginas (início, município, ranking e metodologia). os relatórios de uma execução que falha ficam guardados na integração contínua |
+| JavaScript da página inicial (comprimido) | 84 kB, com orçamento de 90 kB verificado por teste |
 | Páginas de leitura | metodologia e fontes só com o botão de tema (1 kB); município e ranking com o movimento ligado à rolagem (GSAP), que nada essencial exige |
 | Links e texto | links internos e âncoras das 405 páginas a cada push; 426 links externos toda madrugada; ortografia em português com cspell; nenhuma palavra grudada em link |
 | Acessibilidade (axe-core) | nenhuma violação WCAG 2.2 A e AA em 7 páginas, nos temas claro e escuro, e com o painel do explorador aberto |
@@ -182,7 +182,7 @@ Para rodar o pipeline e conferir os números na sua máquina, veja o [guia de de
 - O arquivo de 2026 mudou de formato: um mesmo evento pode aparecer uma vez por
   município atingido. Por isso 2026 fica fora das comparações entre anos.
 - A página de cada município usa os conjuntos de hoje. Em 66 municípios há
-  conjuntos que só aparecem nos dados a partir de 2021, 2022 ou 2023. Em 39
+  conjuntos que só aparecem nos dados a partir de 2022. Em 39
   deles, todos os conjuntos são novos; os anos anteriores vêm dos conjuntos
   extintos que a ligação oficial da ANEEL associa ao município, e a página
   avisa quais são. Nos demais, os anos anteriores não incluem os conjuntos

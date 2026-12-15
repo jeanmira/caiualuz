@@ -4,9 +4,11 @@
  * acusa o texto que ficou para trás (nunca o contrário: o texto segue os dados).
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+
+import { medirJavaScriptComprimido } from "./medidas_do_site.ts";
 
 const RAIZ = path.resolve("..");
 const lerJson = <Tipo>(arquivo: string) =>
@@ -55,4 +57,11 @@ test("a faixa da análise de sensibilidade citada no registro de decisão bate c
   assert.ok(
     decisaoDoClima.includes(`de ${Math.round(Math.min(...percentuais))}% a ${Math.round(Math.max(...percentuais))}%`),
   );
+});
+
+test("o JavaScript da página inicial citado no README é o medido no site construído", { skip: !existsSync(path.resolve("dist")) }, () => {
+  const quilobytes = Math.round(medirJavaScriptComprimido(readFileSync(path.resolve("dist", "index.html"), "utf-8")) / 1000);
+
+  assert.ok(readme.includes(`a inicial carrega ${quilobytes} kB comprimidos`), `README: ${quilobytes} kB`);
+  assert.ok(readme.includes(`| JavaScript da página inicial (comprimido) | ${quilobytes} kB`), `tabela: ${quilobytes} kB`);
 });

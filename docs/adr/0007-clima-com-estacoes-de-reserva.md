@@ -1,7 +1,7 @@
 # 0007. Clima com estações de reserva e dias sem dado à parte
 
 **Contexto.** A estação do INMET mais próxima de Toledo (A820) ficou sem medir
-chuva e rajada em 277 dias de 2020 a 2025. Contar esses dias como "tempo bom" distorceria a
+chuva e rajada em 276 dias de 2020 a 2025. Contar esses dias como "tempo bom" distorceria a
 comparação entre clima severo e tempo bom.
 
 **Decisão.**

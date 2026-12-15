@@ -44,8 +44,8 @@ JavaScript comprimido.
 não permite usar o GSAP em ferramentas que concorram com o Webflow, o que não
 é o caso.
 
-**Consequências.** Página inicial com 83 kB comprimidos e desempenho
-Lighthouse 96 no celular simulado. Testes no navegador (Chromium e Firefox)
+**Consequências.** Página inicial com 84 kB comprimidos e desempenho
+dentro dos mínimos do Lighthouse CI. Testes no navegador (Chromium e Firefox)
 conferem valores intermediários no meio das cenas, a volta ao rolar para
 cima, que nenhum município fica sem cor em nenhum passo nem no meio das
 transições, a escolha pelo endereço com voltar e avançar, e o movimento

@@ -41,5 +41,5 @@ curtas de impacto (abertura, mapa) e textos longos (metodologia, direitos).
   (OKLab).
 
 **Consequências.** Todo texto passa de 4,5:1 nos três fundos. A faixa mais
-clara do mapa fica a 1,6:1 do fundo escuro; por isso os municípios têm
+escura do mapa fica a 1,6:1 do fundo escuro; por isso os municípios têm
 contorno e todo valor também está em texto (dica, rótulo e tabela).

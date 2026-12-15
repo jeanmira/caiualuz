@@ -15,5 +15,5 @@ mapas de fundo de terceiros (chave de API, envio de IP a outros servidores) e
 sem funcionar sem JavaScript. Plotly: mais de 1 MB por página.
 
 **Consequências.** O mapa aparece com a primeira pintura e é testado sem
-JavaScript. Os dados do mapa interativo (29 kB comprimidos) e a camada de
+JavaScript. Os dados do mapa interativo (30 kB comprimidos) e a camada de
 conjuntos elétricos (27 kB, só quando pedida) chegam depois.

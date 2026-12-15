@@ -9,7 +9,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { gzipSync } from "node:zlib";
+
+import { listarJavaScriptDaPagina, medirJavaScriptComprimido } from "./medidas_do_site.ts";
 
 import type { Mapa } from "../src/dados/tipos.ts";
 import { montarCoresDasFaixas } from "../src/mapa/cores.ts";
@@ -123,31 +124,6 @@ test("a tabela abaixo do mapa tem uma linha por município", () => {
 
   assert.equal((tabela.match(/<th scope="row"/g) ?? []).length, mapa.municipios.length);
 });
-
-/** Arquivos JavaScript que uma página carrega: os dos scripts e tudo o que eles importam. */
-function listarJavaScriptDaPagina(html: string): string[] {
-  const pendentes = [...html.matchAll(/<script type="module" src="[^"]*\/_astro\/([^"]+\.js)"/g)].map(
-    (encontrado) => encontrado[1],
-  );
-  const vistos = new Set<string>();
-  while (pendentes.length > 0) {
-    const arquivo = pendentes.pop() ?? "";
-    if (vistos.has(arquivo)) continue;
-    vistos.add(arquivo);
-    const conteudo = readFileSync(path.join(PASTA_DO_SITE, "_astro", arquivo), "utf-8");
-    for (const [, importado] of conteudo.matchAll(/(?:from|import)\s*"\.\/([^"]+\.js)"/g)) {
-      pendentes.push(importado);
-    }
-  }
-  return [...vistos];
-}
-
-function medirJavaScriptComprimido(html: string): number {
-  return listarJavaScriptDaPagina(html).reduce(
-    (soma, arquivo) => soma + gzipSync(readFileSync(path.join(PASTA_DO_SITE, "_astro", arquivo))).length,
-    0,
-  );
-}
 
 test("a página inicial só carrega JavaScript de arquivo do próprio site, sem script embutido", () => {
   const scripts = paginaInicial.match(/<script\b[^>]*>/g) ?? [];

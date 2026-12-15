@@ -7,6 +7,12 @@ projeto, exceto para comparar resultados. Depois cada problema crítico foi
 conferido de novo antes de qualquer correção. Data da auditoria: 14/12/2026.
 Período dos dados: 01/01/2020 a 30/09/2026.
 
+> Os números deste relatório são os da manhã de 14/12/2026. A verificação
+> feita na tarde do mesmo dia (`docs/verificacao/relatorio-verificacao.md`)
+> corrigiu oito pontos do pipeline e mudou vários deles; os valores atuais e
+> a história de cada mudança estão lá e em `.agentes/ESTADO.md`. Aqui foram
+> corrigidos só os erros que este texto já tinha quando foi escrito.
+
 ## Resumo
 
 | Gravidade | Problema | Situação |
@@ -100,8 +106,8 @@ não uma mudança no serviço:
 da ANEEL, não comparável aos anteriores". Agora as análises de clima que juntam
 anos (resumo do período, sensibilidade e dias com mais interrupções) também
 param em 31/12/2025, com aviso nas páginas. Em Toledo, a razão entre dias de
-clima severo e de tempo bom foi de 3,53 para 3,61; a faixa da sensibilidade, de
-2,6–3,6 para 2,6–3,7 vezes. O resumo por ano continua mostrando 2026, separado.
+clima severo e de tempo bom foi de 3,53 para 3,61; no estado, a faixa da
+sensibilidade foi de 2,6–3,6 para 2,6–3,7 vezes. O resumo por ano continua mostrando 2026, separado.
 Testes: `tests/test_pipeline.py` e `site/tests/site_construido.test.ts`.
 
 ## 4. Cruzamento com o tempo
@@ -154,7 +160,7 @@ consumidores do conjunto) e comparação de cada total exibido com os dados.
 | 15968 | 2024 | 6,49 | 6,56 | 4,16 | 4,18 |
 | 15968 | 2025 (11 meses) | 6,02 | 5,99 | 4,60 | 4,59 |
 
-Nenhuma diferença passa de 1%. Com os expurgos, o DEC seria de 13 a 15 horas;
+Nenhuma diferença passa de 1,1% (a maior: conjunto 15968 em 2024, 6,49 contra 6,56). Com os expurgos, o DEC seria de 13 a 15 horas;
 essa é a diferença entre as interrupções do site e o DEC, declarada na
 metodologia.
 
@@ -163,8 +169,8 @@ repetido), 5 distribuidoras escolhidas, 167 conjuntos no ranking de 2025, 35
 acima do limite de DEC, Toledo com DEC 6,79 h e limite 7,00 h, e 3.458.029
 interrupções de 2020 a 30/09/2026.
 
-**Testes.** `site/tests/numeros_publicados.test.ts` compara os números escritos
-no README e nos registros de decisão com os dados processados.
+**Testes.** `site/tests/numeros_publicados.test.ts` compara parte dos números
+escritos no README e nos registros de decisão com os dados processados.
 `tests/test_dados_processados.py` confere a ligação município–conjunto e que os
 dias classificados somam o período inteiro em cada município.
 
@@ -203,7 +209,7 @@ de 2023 e do primeiro ano com indicadores de cada conjunto.
 
 **Resultado.** 62 municípios têm 2020 ou 2021 com menos da metade das
 interrupções de 2023. Em 61 deles, ao menos um conjunto da página só aparece
-nos dados a partir de 2021, 2022 ou 2023 (a Copel criou ou redividiu conjuntos
+nos dados a partir de 2022 (os conjuntos têm o primeiro indicador publicado
 em 2022). O caso restante (Ventania) não tem conjunto novo e fica como
 publicado.
 
@@ -222,10 +228,11 @@ metodologia do site e no README:
   atinge 1 unidade e a outro que atinge 5 mil, e soma o conjunto inteiro,
   inclusive a parte em municípios vizinhos. O texto avisa que o FEC mede a
   experiência do consumidor; a limitação fica registrada.
-- Como 94% dos dias com medição são de tempo bom, o percentual de interrupções
+- Como 96% dos dias de conjunto com medição no estado são de tempo bom (94% em
+  Toledo), o percentual de interrupções
   em tempo bom reflete em boa parte essa proporção. A estatística informativa é
   a razão por dia, que o site também mostra.
-- "Tempo bom" inclui dias com até 49 mm de chuva ou rajada de 59 km/h. A
+- "Tempo bom" inclui dias com menos de 50 mm de chuva e rajada abaixo de 60 km/h. A
   definição está na metodologia; um nome como "sem clima severo registrado"
   seria mais exato.
 - A análise de sensibilidade varia só os limiares; não varia o mínimo de horas,

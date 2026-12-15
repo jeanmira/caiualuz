@@ -5,7 +5,7 @@ mudar qualquer cor). Contraste pela fórmula da WCAG 2.2; daltonismo pelas
 matrizes de Machado, Oliveira e Fernandes (2009) com severidade máxima;
 distância perceptual no espaço OKLab.
 
-A faixa mais clara do mapa fica a 1,6:1 do fundo escuro, abaixo de 3:1. Por
+A faixa mais escura do mapa fica a 1,6:1 do fundo escuro, abaixo de 3:1. Por
 isso cada município tem contorno claro, o valor aparece na dica, no rótulo para
 leitor de tela e na tabela abaixo do mapa, e nenhuma informação depende só da
 cor (WCAG 1.4.1 e 1.4.11).
