@@ -57,8 +57,10 @@ type NomeDaTela = keyof typeof TELAS;
 
 /**
  * Abre um endereço do site com movimento reduzido, roda a verificação e fecha
- * o contexto mesmo se ela falhar. As páginas com o mapa interativo esperam o
- * mapa ficar pronto, para que a captura não pegue o mapa pela metade.
+ * o contexto mesmo se ela falhar. As páginas com o mapa interativo ou com o
+ * aviso de movimento reduzido esperam os dois, para que a captura não pegue a
+ * página pela metade: o aviso só aparece quando o navegador fica ocioso e
+ * empurra o resto para baixo.
  */
 async function comPagina(
   endereco: string,
@@ -68,6 +70,8 @@ async function comPagina(
   const { pagina, erros } = await abrir(endereco, tela);
   try {
     if (await pagina.locator("[data-mapa]").count()) await pagina.waitForSelector("[data-mapa][data-pronto]");
+    const aviso = pagina.locator("[data-aviso-de-movimento]");
+    if (await aviso.count()) await aviso.waitFor({ state: "visible" });
     await verificar(pagina);
     assert.deepEqual(erros, []);
   } finally {
