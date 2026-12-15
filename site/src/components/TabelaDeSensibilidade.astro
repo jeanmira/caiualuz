@@ -18,6 +18,10 @@ interface Props {
 }
 
 const { linhas } = Astro.props;
+// Com um conjunto só, as duas razões são iguais e a segunda coluna não diz nada.
+const temRazaoAjustada = linhas.some((linha) => linha.razao_ajustada !== linha.razao_entre_clima_severo_e_tempo_bom);
+const escreverRazao = (razao: number | null) =>
+  razao === null ? "sem dado" : `${formatarRazao(razao)} vezes`;
 ---
 
 <RolagemHorizontal rotulo="Análise de sensibilidade">
@@ -29,7 +33,8 @@ const { linhas } = Astro.props;
         <th scope="col">Dias de clima severo</th>
         <th scope="col">Interrupções por dia em clima severo</th>
         <th scope="col">Interrupções por dia em tempo bom</th>
-        <th scope="col">Clima severo ÷ tempo bom</th>
+        <th scope="col">Clima severo ÷ tempo bom{temRazaoAjustada && ", tudo somado"}</th>
+        {temRazaoAjustada && <th scope="col">Clima severo ÷ tempo bom, cada conjunto com ele mesmo</th>}
         <th scope="col">Começaram em tempo bom</th>
       </tr>
     </thead>
@@ -45,11 +50,8 @@ const { linhas } = Astro.props;
             <td>{formatarInteiro(linha.dias_de_clima_severo)}</td>
             <td>{formatarInterrupcoesPorDia(linha.interrupcoes_por_dia_em_clima_severo)}</td>
             <td>{formatarInterrupcoesPorDia(linha.interrupcoes_por_dia_em_tempo_bom)}</td>
-            <td>
-              {linha.razao_entre_clima_severo_e_tempo_bom === null
-                ? "sem dado"
-                : `${formatarRazao(linha.razao_entre_clima_severo_e_tempo_bom)} vezes`}
-            </td>
+            <td>{escreverRazao(linha.razao_entre_clima_severo_e_tempo_bom)}</td>
+            {temRazaoAjustada && <td>{escreverRazao(linha.razao_ajustada)}</td>}
             <td>
               {linha.percentual_em_tempo_bom === null
                 ? "sem dado"

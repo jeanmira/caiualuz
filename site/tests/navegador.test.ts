@@ -19,6 +19,8 @@ const TELA_DE_COMPUTADOR = { width: 1280, height: 800 };
 const TELA_DE_CELULAR = { width: 375, height: 700 };
 // Folga sobre os 300 ms das transições, para conferir o estado final.
 const ESPERA_PELAS_TRANSICOES_EM_MILISSEGUNDOS = 450;
+// Folga sobre a contagem dos números (0,8 s) e o desenho dos gráficos.
+const ESPERA_PELA_CONTAGEM_EM_MILISSEGUNDOS = 1500;
 
 let servidor: Server;
 let navegador: Browser;
@@ -147,6 +149,36 @@ test("a linha do tempo muda o ano do mapa e o botão avança sozinho", async () 
   await pagina.locator("[data-reproduzir]").click();
 
   assert.equal(await pagina.locator("[data-reproduzir]").innerText(), "Reproduzir");
+  assert.deepEqual(erros, []);
+  await pagina.context().close();
+});
+
+test("em 2026 o mapa diz que as quedas em tempo bom ficam fora da análise de clima", async () => {
+  const { pagina, erros } = await abrirPaginaInicial({});
+  const legenda = pagina.locator("[data-titulo-da-legenda]");
+  const cabecalhoDoTempoBom = pagina.locator("[data-tabela] thead th").last();
+  const aviso = /\(fora da análise de clima\)/;
+
+  await pagina.locator('[data-indicador="2"]').click();
+  assert.doesNotMatch(await legenda.innerText(), aviso);
+
+  await pagina.locator("[data-ano]").fill(await pagina.locator("[data-ano]").getAttribute("max") ?? "");
+  assert.match(await legenda.innerText(), aviso);
+  assert.match((await cabecalhoDoTempoBom.textContent()) ?? "", aviso);
+  assert.match((await buscarForma(pagina, CODIGO_DE_TOLEDO).getAttribute("aria-label")) ?? "", aviso);
+
+  await buscarForma(pagina, CODIGO_DE_TOLEDO).focus();
+  assert.match(await pagina.locator("[data-dica] [data-valor]").innerText(), aviso);
+  await buscarForma(pagina, CODIGO_DE_TOLEDO).press("Enter");
+  assert.match(await pagina.locator("[data-titulo-da-serie]").innerText(), /\(2026: .*; fora da análise de clima\)/);
+
+  await pagina.locator('[data-indicador="0"]').click();
+  const notasDoPainel = pagina.locator("[data-valores] [data-nota-do-ano]");
+  assert.deepEqual(await notasDoPainel.allTextContents(), ["", "", "fora da análise de clima"]);
+  await pagina.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await notasDoPainel.last().isVisible(), "no celular o painel esconde o aviso de 2026");
+  assert.doesNotMatch(await legenda.innerText(), aviso);
+  assert.match((await cabecalhoDoTempoBom.textContent()) ?? "", aviso);
   assert.deepEqual(erros, []);
   await pagina.context().close();
 });
@@ -409,29 +441,153 @@ test("em cada passo e no meio das transições, nenhum município fica sem cor",
   await pagina.context().close();
 });
 
-test("o número grande conta com a rolagem e desconta ao voltar", async () => {
+test("o número grande conta uma vez e, com a página parada, mostra sempre o valor final", async () => {
   const { pagina } = await abrirPaginaInicial({});
   const numero = pagina.locator("#o-numero [data-contador]");
-  const lerNumero = async () => Number((await numero.innerText()).replaceAll(".", ""));
-  const posicionar = (fracaoDaTela: number) =>
-    pagina.evaluate((fracao) => {
+  const valorFinal = await pagina.locator("#o-numero .visualmente-oculto").first().innerText().then((texto) => texto.split(" ")[0]);
+
+  for (const fracaoDaTela of [0.9, 0.7, 0.5, 0.2, 0.8]) {
+    await pagina.evaluate((fracao) => {
       const elemento = document.querySelector("#o-numero [data-contador]") as HTMLElement;
       window.scrollTo(0, elemento.getBoundingClientRect().top + window.scrollY - window.innerHeight * fracao);
     }, fracaoDaTela);
-
-  await posicionar(0.7);
-  await pagina.waitForTimeout(900);
-  const noMeio = await lerNumero();
-  await posicionar(0.2);
-  await pagina.waitForTimeout(900);
-  const noFim = await lerNumero();
-  await posicionar(0.8);
-  await pagina.waitForTimeout(900);
-  const deVolta = await lerNumero();
-
-  assert.ok(noMeio > 0 && noMeio < noFim, `${noMeio} / ${noFim}`);
-  assert.ok(deVolta < noMeio, `${deVolta} / ${noMeio}`);
+    await pagina.waitForTimeout(ESPERA_PELA_CONTAGEM_EM_MILISSEGUNDOS);
+    assert.equal(await numero.innerText(), valorFinal, `número a ${fracaoDaTela * 100}% da tela`);
+  }
   await pagina.context().close();
+});
+
+/** Textos dos números em destaque e gráficos que não estão no desenho completo. */
+function lerDadosNaTela(pagina: Page) {
+  return pagina.evaluate(() => ({
+    numeros: [...document.querySelectorAll(".indicadores-em-destaque .valor")].map((numero) => numero.textContent?.trim()),
+    graficosIncompletos: [...document.querySelectorAll<SVGElement>("main .coluna, main .barra")].filter((forma) => {
+      const { a: largura, d: altura } = new DOMMatrix(getComputedStyle(forma).transform);
+      return largura !== 1 || altura !== 1;
+    }).length,
+  }));
+}
+
+for (const viewport of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`em ${viewport.width} x ${viewport.height}, os números do município parados em qualquer rolagem são os dos dados`, async () => {
+    const semMovimento = await navegador.newContext({ viewport, javaScriptEnabled: false });
+    const referencia = await semMovimento.newPage();
+    await referencia.goto(`${enderecoDoSite}municipio/toledo/`);
+    const esperados = (await referencia.locator(".indicadores-em-destaque .valor").allTextContents()).map((texto) => texto.trim());
+    await semMovimento.close();
+
+    const contexto = await navegador.newContext({ viewport });
+    const pagina = await contexto.newPage();
+    await pagina.goto(`${enderecoDoSite}municipio/toledo/`);
+    const altura = await pagina.evaluate(() => document.documentElement.scrollHeight);
+    for (const fracao of [0, 0.02, 0.05, 0.1, 0.5, 1, 0.03]) {
+      await pagina.evaluate((posicao) => window.scrollTo(0, posicao), altura * fracao);
+      await pagina.waitForTimeout(ESPERA_PELA_CONTAGEM_EM_MILISSEGUNDOS);
+      assert.deepEqual(await lerDadosNaTela(pagina), { numeros: esperados, graficosIncompletos: 0 }, `rolagem em ${fracao}`);
+    }
+    await contexto.close();
+  });
+}
+
+test("ao imprimir a página do município no meio da contagem, os números e os gráficos estão completos", async () => {
+  const contexto = await navegador.newContext({ viewport: { width: 1920, height: 1080 } });
+  const pagina = await contexto.newPage();
+  await pagina.goto(`${enderecoDoSite}municipio/toledo/`);
+  await pagina.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+
+  const { numeros, graficosIncompletos } = await lerDadosNaTela(pagina);
+  const copias = await pagina
+    .locator(".indicadores-em-destaque .valor + .visualmente-oculto")
+    .allTextContents();
+  assert.ok(copias.length > 0);
+  for (const copia of copias) assert.ok(numeros.includes(copia.trim()), copia);
+  assert.equal(graficosIncompletos, 0);
+  await contexto.close();
+});
+
+test("se a pessoa troca de município antes de o primeiro carregar, vale a última escolha", async () => {
+  const { pagina } = await abrirPaginaInicial({});
+  await pagina.route("**/toledo/historia.json", async (rota) => {
+    await new Promise((resolver) => setTimeout(resolver, 1200));
+    await rota.continue();
+  });
+  const campo = pagina.locator("[data-campo-da-escolha]");
+  const respostaAtrasada = pagina.waitForResponse("**/toledo/historia.json");
+  for (const nome of ["Toledo", "Maringá"]) {
+    await campo.fill(nome);
+    await campo.press("Enter");
+  }
+  await pagina.waitForURL(/\?municipio=maringa$/);
+  await respostaAtrasada;
+  await pagina.waitForTimeout(300);
+
+  assert.match(pagina.url(), /\?municipio=maringa$/);
+  assert.equal(await pagina.locator("[data-nome-do-escolhido]").innerText(), "Maringá");
+  await pagina.context().close();
+});
+
+test("escolher pela busca cria uma entrada só no histórico e leva o foco à história do município", async () => {
+  const { pagina } = await abrirPaginaInicial({});
+  const entradasAntes = await pagina.evaluate(() => history.length);
+  const campo = pagina.locator("[data-campo-da-escolha]");
+
+  await campo.fill("Toledo");
+  await campo.press("Enter");
+  await pagina.waitForURL(/\?municipio=toledo$/);
+  await pagina.waitForFunction(() => document.activeElement?.hasAttribute("data-nome-do-escolhido"));
+  await campo.press("Enter");
+  await pagina.waitForTimeout(300);
+
+  assert.equal(await pagina.evaluate(() => history.length), entradasAntes + 1);
+  assert.match((await pagina.locator("[data-aviso-da-escolha]").textContent()) ?? "", /história de Toledo/);
+  await pagina.context().close();
+});
+
+test("se os dados do município não baixam, a página avisa e a tentativa seguinte funciona", async () => {
+  const { pagina } = await abrirPaginaInicial({});
+  const campo = pagina.locator("[data-campo-da-escolha]");
+  const aviso = pagina.locator("[data-aviso-da-escolha]");
+  await pagina.route("**/historia.json", (rota) => rota.abort());
+
+  await campo.fill("Toledo");
+  await campo.press("Enter");
+  await aviso.filter({ hasText: "Não foi possível carregar" }).waitFor();
+  assert.doesNotMatch(pagina.url(), /municipio=/);
+
+  await pagina.unroute("**/historia.json");
+  await campo.press("Enter");
+  await pagina.waitForURL(/\?municipio=toledo$/);
+  assert.match((await aviso.textContent()) ?? "", /história de Toledo/);
+  await pagina.context().close();
+});
+
+test("se os dados do mapa não baixam, a busca e o explorador avisam", async () => {
+  const contexto = await navegador.newContext({ viewport: TELA_DE_COMPUTADOR });
+  const pagina = await contexto.newPage();
+  await pagina.route("**/mapa/dados.json", (rota) => rota.abort());
+  await pagina.goto(enderecoDoSite);
+
+  await pagina.locator("[data-aviso-sem-interacao]").waitFor({ state: "visible" });
+  await pagina.locator("[data-campo-da-escolha]").fill("Toledo");
+  await pagina.locator("[data-campo-da-escolha]").press("Enter");
+  await pagina.locator("[data-aviso-da-escolha]").filter({ hasText: "Não foi possível carregar" }).waitFor();
+  await contexto.close();
+});
+
+test("um município que não existe no endereço gera um aviso, e não um erro", async () => {
+  const contexto = await navegador.newContext({ viewport: TELA_DE_COMPUTADOR });
+  const pagina = await contexto.newPage();
+  const erros: string[] = [];
+  pagina.on("pageerror", (erro) => erros.push(erro.message));
+  pagina.on("console", (mensagem) => {
+    if (mensagem.type() === "error") erros.push(mensagem.text());
+  });
+
+  await pagina.goto(`${enderecoDoSite}?municipio=naoexiste`);
+  await pagina.locator("[data-aviso-da-escolha]").filter({ hasText: "não foi encontrado" }).waitFor();
+
+  assert.deepEqual(erros, []);
+  await contexto.close();
 });
 
 test("com movimento reduzido, há aviso, tudo aparece pronto e o botão liga as animações nesta visita", async () => {
@@ -713,31 +869,110 @@ test("as transições do mapa duram no máximo 300 ms", async () => {
   await pagina.context().close();
 });
 
-test("os medidores do ranking enchem com a rolagem pelo CSS e aparecem cheios com movimento reduzido", async () => {
-  const medirAnimacao = async (reducedMotion: "reduce" | "no-preference") => {
-    const contexto = await navegador.newContext({ viewport: TELA_DE_COMPUTADOR, reducedMotion });
-    const pagina = await contexto.newPage();
-    await pagina.goto(`${enderecoDoSite}ranking/`);
-    const ultimoMedidor = pagina.locator(".ranking .preenchimento").last();
-    const lerEscala = () => ultimoMedidor.evaluate((medidor) => new DOMMatrix(getComputedStyle(medidor).transform).a);
-    const nomeDaAnimacao = await ultimoMedidor.evaluate((medidor) => getComputedStyle(medidor).animationName);
-    const escalaLonge = await lerEscala();
-    await pagina.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await pagina.waitForTimeout(100);
-    const escalaNaTela = await lerEscala();
-    await contexto.close();
-    return { nomeDaAnimacao, escalaLonge, escalaNaTela };
-  };
+test("os medidores do ranking mostram a fração do limite em qualquer rolagem, sem animação", async () => {
+  const contexto = await navegador.newContext({ viewport: TELA_DE_COMPUTADOR });
+  const pagina = await contexto.newPage();
+  await pagina.goto(`${enderecoDoSite}ranking/`);
 
-  // Navegador sem animação presa à rolagem mostra o medidor cheio, sem animação.
-  const paginaDeConsulta = await navegador.newPage();
-  const suportaAnimacaoPelaRolagem = await paginaDeConsulta.evaluate(() => CSS.supports("animation-timeline: view()"));
-  await paginaDeConsulta.close();
-  const comMovimento = await medirAnimacao("no-preference");
-  assert.equal(comMovimento.nomeDaAnimacao, suportaAnimacaoPelaRolagem ? "encher-o-medidor" : "none");
-  // Longe da tela o último medidor está vazio; no fim da página, cheio.
-  assert.equal(comMovimento.escalaLonge, suportaAnimacaoPelaRolagem ? 0 : 1);
-  assert.equal(comMovimento.escalaNaTela, 1);
-  const semMovimento = await medirAnimacao("reduce");
-  assert.deepEqual(semMovimento, { nomeDaAnimacao: "none", escalaLonge: 1, escalaNaTela: 1 });
+  const animados = await pagina
+    .locator(".ranking .preenchimento")
+    .evaluateAll((medidores) => medidores.filter((medidor) => medidor.getAnimations().length > 0).length);
+
+  assert.equal(animados, 0);
+  await contexto.close();
+});
+
+for (const viewport of [TELA_DE_COMPUTADOR, { width: 1920, height: 1080 }, TELA_DE_CELULAR]) {
+  test(`em ${viewport.width} px, cada passo do município parado no centro mostra dados completos e cores de um ano só`, async () => {
+    const { pagina, erros } = await abrirPaginaInicial({ viewport });
+    await pagina.goto(`${enderecoDoSite}?municipio=toledo`);
+    await pagina.waitForSelector('[data-passo="municipio-clima"]:not([hidden])');
+    const listarCores = () =>
+      pagina.locator("[data-municipios-da-historia] path").evaluateAll((formas) => formas.map((forma) => getComputedStyle(forma).fill));
+    await rolarAtePasso(pagina, "estado");
+    await pagina.waitForTimeout(ESPERA_PELA_CONTAGEM_EM_MILISSEGUNDOS);
+    const coresDeReferencia = await listarCores();
+
+    await rolarAtePasso(pagina, "municipio-linha-do-tempo", 0.6);
+    await pagina.waitForTimeout(400);
+    await rolarAtePasso(pagina, "municipio-clima");
+    await pagina.waitForTimeout(ESPERA_PELA_CONTAGEM_EM_MILISSEGUNDOS);
+
+    const numeros = pagina.locator("[data-numero-do-severo], [data-numero-do-tempo-bom]");
+    assert.deepEqual(await numeros.evaluateAll((lista) => lista.map((numero) => getComputedStyle(numero).opacity)), ["1", "1"]);
+    assert.deepEqual(await listarCores(), coresDeReferencia);
+    assert.deepEqual(erros, []);
+    await pagina.context().close();
+  });
+}
+
+test("a barra de DEC e FEC da história tem a marca do limite no lugar certo", async () => {
+  const { pagina } = await abrirPaginaInicial({ reducedMotion: "reduce" });
+  await pagina.goto(`${enderecoDoSite}?municipio=toledo`);
+  await pagina.waitForSelector('[data-passo="municipio-conjuntos"]:not([hidden])');
+
+  const marca = await pagina
+    .locator(".trilho-da-medida")
+    .first()
+    .evaluate((trilho) => Number.parseFloat(getComputedStyle(trilho, "::after").left) / trilho.clientWidth);
+
+  assert.ok(Math.abs(marca - 0.5) < 0.01, `marca em ${marca}`);
+  assert.ok(await pagina.getByText("o traço marca 100% do limite").isVisible());
+  await pagina.context().close();
+});
+
+test("ao recarregar com um município escolhido, a página volta ao passo em que a pessoa estava", async () => {
+  const { pagina } = await abrirPaginaInicial({ reducedMotion: "reduce" });
+  await pagina.goto(`${enderecoDoSite}?municipio=toledo`);
+  await pagina.waitForSelector('[data-passo="municipio-clima"]:not([hidden])');
+  const lerDistanciaDoPasso = () =>
+    pagina.locator('[data-passo="municipio-linha-do-tempo"]').evaluate((passo) => passo.getBoundingClientRect().top);
+  await rolarAtePasso(pagina, "municipio-linha-do-tempo");
+  await pagina.waitForFunction(() => window.history.state?.posicao !== undefined);
+  const antes = await lerDistanciaDoPasso();
+
+  await pagina.reload();
+  await pagina.waitForSelector('[data-passo="municipio-clima"]:not([hidden])');
+  await pagina.waitForTimeout(800);
+
+  assert.ok(Math.abs((await lerDistanciaDoPasso()) - antes) < 40, `${antes} / ${await lerDistanciaDoPasso()}`);
+  await pagina.context().close();
+});
+
+test("se a história não baixa depois de um clique no mapa, o aviso aparece junto do mapa", async () => {
+  const { pagina } = await abrirPaginaInicial({ reducedMotion: "reduce" });
+  await pagina.route("**/historia.json", (rota) => rota.abort());
+  await rolarAtePasso(pagina, "estado");
+
+  await pagina.locator(`[data-municipios-da-historia] [data-chave="${CODIGO_DE_TOLEDO}"]`).click();
+
+  const aviso = pagina.locator("[data-aviso-da-historia]");
+  await aviso.filter({ hasText: "Não foi possível carregar" }).waitFor({ state: "visible" });
+  await pagina.context().close();
+});
+
+test("ao imprimir a página inicial, os mapas e os textos aparecem e não sobram folhas vazias", async () => {
+  const { pagina } = await abrirPaginaInicial({});
+  await pagina.goto(`${enderecoDoSite}?municipio=toledo`);
+  await pagina.waitForSelector('[data-passo="municipio-clima"]:not([hidden])');
+  await pagina.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await pagina.emulateMedia({ media: "print" });
+
+  const escondidos = await pagina.evaluate(() =>
+    ["[data-desenho-da-historia]", "[data-mapa] .leva", ".conteudo-do-passo", ".explore h2"].filter((seletor) =>
+      [...document.querySelectorAll(seletor)].some((elemento) => {
+        for (let atual: Element | null = elemento; atual; atual = atual.parentElement) {
+          if (getComputedStyle(atual).opacity === "0") return true;
+        }
+        return false;
+      }),
+    ),
+  );
+  const alturaDosPassos = await pagina
+    .locator("[data-passo]:not([hidden])")
+    .evaluateAll((passos) => passos.map((passo) => Number.parseFloat(getComputedStyle(passo).minHeight) || 0));
+
+  assert.deepEqual(escondidos, []);
+  assert.ok(alturaDosPassos.every((altura) => altura === 0));
+  await pagina.context().close();
 });

@@ -6,6 +6,7 @@
  * construção e o mapa repintado no navegador nunca discordem.
  */
 import { AVISO_DO_ANO_PARCIAL, AVISO_DO_FORMATO_NOVO } from "../dados/anos_parciais.ts";
+import { descreverMotivoDaFaltaDeCobertura } from "../dados/cobertura.ts";
 import type { ConjuntoDoMapa, IndicadoresDoMapaEmUmAno, Mapa } from "../dados/tipos.ts";
 import { formatarData } from "../formatacao.ts";
 import { calcularLimitesDasFaixas } from "./faixas.ts";
@@ -30,7 +31,7 @@ interface Enderecos {
   doConjunto: (codigoDoConjunto: number) => string | null;
 }
 
-export function montarDadosDoMapa(mapa: Mapa, enderecos: Enderecos): DadosDoMapa {
+export function montarDadosDoMapa(mapa: Mapa, enderecos: Enderecos, coberturaMinima: number): DadosDoMapa {
   const anosCompletos = mapa.anos.filter((ano) => !mapa.anos_incompletos.includes(ano));
   const municipios = mapa.municipios.map((municipio) => ({
     chave: municipio.codigo_ibge,
@@ -58,9 +59,20 @@ export function montarDadosDoMapa(mapa: Mapa, enderecos: Enderecos): DadosDoMapa
     avisoDeAnoIncompleto: `${AVISO_DO_FORMATO_NOVO} (dados até ${formatarData(mapa.ultimo_dia_com_interrupcoes)})`,
     avisoDoAnoParcialDosConjuntos: AVISO_DO_ANO_PARCIAL,
     camadas: {
-      municipios: montarCamada("municipios", municipios, mapa.anos),
+      municipios: explicarFaltaDeCobertura(montarCamada("municipios", municipios, mapa.anos), coberturaMinima),
       conjuntos: montarCamada("conjuntos", conjuntos, mapa.anos),
     },
+  };
+}
+
+/** O percentual em tempo bom só falta quando a estação mediu pouco no ano: o mapa diz isso. */
+function explicarFaltaDeCobertura(camada: CamadaDoMapa, coberturaMinima: number): CamadaDoMapa {
+  const dependeDoTempo = INDICADORES_DE_CADA_CAMADA.municipios.map(({ campo }) => campo === "percentual_em_tempo_bom");
+  return {
+    ...camada,
+    indicadores: camada.indicadores.map((indicador, posicao) =>
+      dependeDoTempo[posicao] ? { ...indicador, motivoDoSemDado: descreverMotivoDaFaltaDeCobertura(coberturaMinima) } : indicador,
+    ),
   };
 }
 
@@ -107,6 +119,7 @@ function montarIndicador(definicao: DefinicaoDoIndicador, valores: ValorDoMapa[]
     titulo: definicao.titulo,
     complemento: definicao.complemento,
     tipo: definicao.tipo,
+    notaDoFormatoNovo: definicao.notaDoFormatoNovo,
     limites,
     rotulos: montarRotulosDasFaixas(limites, definicao.tipo),
   };

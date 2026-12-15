@@ -68,3 +68,14 @@ function descreverAntecessores(antecessores: readonly ConjuntoAntecessor[]): str
     }),
   );
 }
+
+export const TEXTO_DA_QUEBRA =
+  "entraram conjuntos elétricos novos neste ponto: a série de antes e a de depois não são da mesma rede";
+
+/** Anos em que algum conjunto da página começa a ter dados, depois do primeiro ano da série. */
+export function listarAnosDeQuebra(conjuntos: readonly ConjuntoComSerie[], primeiroAnoDaSerie: number): string[] {
+  const inicios = conjuntos
+    .filter((conjunto) => conjunto.indicadores_por_ano.length > 0)
+    .map((conjunto) => Math.min(...conjunto.indicadores_por_ano.map((linha) => linha.ano)));
+  return [...new Set(inicios.filter((ano) => ano > primeiroAnoDaSerie))].map(String);
+}

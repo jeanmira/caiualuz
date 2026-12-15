@@ -12,7 +12,8 @@ import test from "node:test";
 
 import { listarJavaScriptDaPagina, medirJavaScriptComprimido } from "./medidas_do_site.ts";
 
-import type { Mapa } from "../src/dados/tipos.ts";
+import { montarAvisoDosMesesSemDados } from "../src/dados/meses_sem_dados.ts";
+import type { DadosDasDistribuidoras, DadosDoMunicipio, Mapa, Metadados } from "../src/dados/tipos.ts";
 import { montarCoresDasFaixas } from "../src/mapa/cores.ts";
 import { QUANTIDADE_DE_FAIXAS } from "../src/mapa/dados_do_mapa.ts";
 import { encontrarFaixa } from "../src/mapa/faixas.ts";
@@ -243,15 +244,29 @@ test("toda forma da camada de conjuntos tem dados para pintar", () => {
   for (const forma of formas) assert.ok(chavesComDados.has(forma.chave), forma.chave);
 });
 
-test("os meses que faltam nos arquivos aparecem ao lado dos totais da página inicial e do município", () => {
-  const distribuidoras = JSON.parse(
-    readFileSync(path.resolve("..", "data", "processed", "distribuidoras.json"), "utf-8"),
-  ) as { meses_sem_interrupcoes_no_arquivo: { ano: number }[] };
-  const paginaDeToledo = readFileSync(path.join(PASTA_DO_SITE, "municipio", "toledo", "index.html"), "utf-8");
+/** Aviso esperado a partir dos dados de hoje: se a ANEEL publicar um mês que faltava, ele muda sozinho. */
+function montarAvisoEsperado(siglas?: string[], ano?: number): string | null {
+  const dados = JSON.parse(readFileSync(path.join(PASTA_DOS_DADOS, "distribuidoras.json"), "utf-8")) as DadosDasDistribuidoras;
+  return montarAvisoDosMesesSemDados(
+    dados.meses_sem_interrupcoes_no_arquivo,
+    dados.distribuidoras,
+    siglas && new Set(siglas),
+    ano,
+  );
+}
 
-  assert.ok(distribuidoras.meses_sem_interrupcoes_no_arquivo.length > 0);
-  assert.match(paginaInicial, /não trazem interrupções[^<]*junho de 2025/);
-  assert.match(paginaDeToledo, /não trazem interrupções da Copel Distribuição em junho de 2025/);
+/** Com o aviso nos dados, a página o traz inteiro; sem ele, nenhum aviso de mês que falta. */
+function conferirAviso(html: string, esperado: string | null): void {
+  const texto = html.replace(/\s+/g, " ");
+  if (esperado) assert.ok(texto.includes(esperado), esperado);
+  else assert.doesNotMatch(texto, /Os arquivos da ANEEL não trazem/);
+}
+
+test("os meses que faltam nos arquivos aparecem na inicial, na metodologia e em cada município", () => {
+  conferirAviso(paginaInicial, montarAvisoEsperado());
+  conferirAviso(lerPagina("metodologia", "index.html"), montarAvisoEsperado());
+  conferirAviso(lerPagina("municipio", "toledo", "index.html"), montarAvisoEsperado(["COPEL-DIS"]));
+  conferirAviso(lerPagina("municipio", "campo-largo", "index.html"), montarAvisoEsperado(["COCEL"]));
 });
 
 test("as páginas de clima dizem que 2026 fica fora da comparação", () => {
@@ -286,7 +301,6 @@ test("a metodologia declara o recorte de distribuidoras e os limites conhecidos 
   for (const trecho of [
     "CELESC, CERAL-DIS e CASTRO-DIS",
     "municípios homônimos de Santa Catarina",
-    "não tem junho da\\s+Copel",
     "sem clima severo registrado",
     "não varia o mínimo\\s+de horas medidas",
   ]) {
@@ -306,4 +320,107 @@ test("a política de segurança da meta e a do _headers são a mesma, sem script
   for (const cabecalho of ["X-Content-Type-Options: nosniff", "Permissions-Policy:", "Cross-Origin-Opener-Policy: same-origin"]) {
     assert.ok(cabecalhos.includes(cabecalho), cabecalho);
   }
+});
+
+function lerPagina(...partes: string[]): string {
+  return readFileSync(path.join(PASTA_DO_SITE, ...partes), "utf-8");
+}
+
+/** Trecho da página entre um título e o título seguinte, sem marcação. */
+function lerTextoDaSecao(html: string, titulo: RegExp): string {
+  const inicio = html.search(titulo);
+  assert.ok(inicio >= 0, `título não encontrado: ${titulo}`);
+  const trecho = html.slice(inicio);
+  const fim = trecho.slice(1).search(/<h[23]\b/);
+  return (fim < 0 ? trecho : trecho.slice(0, fim + 1)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+}
+
+test("os gráficos de duração e de causa avisam o mês que falta no ano deles", () => {
+  const paginaDeToledo = lerPagina("municipio", "toledo", "index.html");
+
+  const aviso = montarAvisoEsperado(["COPEL-DIS"], 2025);
+  for (const titulo of [/<h3[^>]*>Duração das interrupções em 2025/, /<h3[^>]*>Causa registrada das interrupções em 2025/]) {
+    conferirAviso(lerTextoDaSecao(paginaDeToledo, titulo), aviso);
+  }
+});
+
+test("a tabela de clima por ano marca 2026 como fora da análise de clima", () => {
+  const secao = lerTextoDaSecao(
+    lerPagina("municipio", "toledo", "index.html"),
+    /<h3[^>]*>Total de interrupções não programadas no período/,
+  );
+
+  assert.match(secao, /2026 \([^)]*fora da análise de clima\)/);
+  assert.doesNotMatch(secao, /2025 \([^)]*fora da análise/);
+});
+
+test("as fontes da história da página inicial incluem o INMET", () => {
+  const fontes = /<p[^>]*id="fontes-da-historia"[\s\S]*?<\/p>/.exec(paginaInicial)?.[0] ?? "";
+
+  assert.match(fontes, /INMET/);
+});
+
+test("a parcela de cada conjunto diz desde quando é contada, na página e na história do município", () => {
+  const historia = JSON.parse(lerPagina("municipio", "toledo", "historia.json")) as { conjuntos: { parcela: string }[] };
+
+  assert.match(lerPagina("municipio", "toledo", "index.html").replace(/\s+/g, " "), /registradas em Toledo desde 2026/);
+  assert.ok(historia.conjuntos.length > 0);
+  for (const conjunto of historia.conjuntos) {
+    assert.match(conjunto.parcela, /% das interrupções registradas no município desde 2026$/);
+  }
+});
+
+test("a quantidade de conjuntos de cada distribuidora diz o período dos dados", () => {
+  assert.match(
+    paginaInicial.replace(/\s+/g, " "),
+    /Copel Distribuição: 178 conjuntos com dados entre 2020 e 2026/,
+  );
+});
+
+test("o aviso dos tipos de compensação fica junto do gráfico e da tabela de compensações", () => {
+  const aviso = /os totais de anos diferentes não são diretamente comparáveis/;
+
+  assert.match(lerTextoDaSecao(paginaInicial, /<h2[^>]*>Compensações pagas aos consumidores, por ano/), aviso);
+  assert.match(
+    lerTextoDaSecao(lerPagina("municipio", "toledo", "index.html"), /<h3[^>]*>Compensações pagas aos consumidores do conjunto/),
+    aviso,
+  );
+});
+
+test("nenhum município abaixo da cobertura mínima mostra número no mapa nem na própria página", () => {
+  const { limiares_de_clima: limiares } = JSON.parse(
+    readFileSync(path.join(PASTA_DOS_DADOS, "metadados.json"), "utf-8"),
+  ) as Metadados;
+  const valorNoMapa = new Map(dadosDoMapa.camadas.municipios.itens.map((item) => [item.chave, item.valores[2]]));
+  let conferidos = 0;
+
+  for (const { endereco_da_pagina: endereco, codigo_ibge: codigo } of mapa.municipios) {
+    const dados = JSON.parse(
+      readFileSync(path.join(PASTA_DOS_DADOS, "municipios", `${endereco}.json`), "utf-8"),
+    ) as DadosDoMunicipio;
+    const fora = dados.clima.cobertura_por_ano.filter((linha) => linha.cobertura < limiares.cobertura_minima_por_ano);
+    if (fora.length === 0) continue;
+    const pagina = lerPagina("municipio", endereco, "index.html").replace(/\s+/g, " ");
+    assert.match(pagina, /data-anos-sem-cobertura/, endereco);
+    for (const { ano } of fora) {
+      conferidos += 1;
+      assert.equal(valorNoMapa.get(codigo)?.[dadosDoMapa.anos.indexOf(ano)], null, `${endereco} ${ano}`);
+      // Na tabela por ano, a linha só diz a cobertura; as células de números ficam vazias.
+      assert.match(pagina, new RegExp(`<td>${ano}(?: \\([^<]*\\))?</td><td>sem dado: \\d+% dos dias medidos</td>(?:<td></td>){5}`), `${endereco} ${ano}`);
+    }
+  }
+  assert.ok(conferidos > 0);
+});
+
+test("a metodologia traz a tabela das coberturas e diz que a conclusão do estado se mantém", () => {
+  const metodologia = lerPagina("metodologia", "index.html").replace(/\s+/g, " ");
+
+  assert.match(metodologia, /data-tabela-da-cobertura/);
+  for (const corte of ["sem exigência", "50% (em uso)", "70%", "80%"]) assert.ok(metodologia.includes(corte), corte);
+  assert.match(metodologia, /A conclusão do estado é a mesma em todas/);
+});
+
+test("a série anual de um município com conjuntos novos marca a quebra; a dos outros, não", () => {
+  assert.match(lerPagina("municipio", "ribeirao-claro", "index.html"), /class="quebra-da-serie"/);
+  assert.doesNotMatch(lerPagina("municipio", "toledo", "index.html"), /class="quebra-da-serie"/);
 });

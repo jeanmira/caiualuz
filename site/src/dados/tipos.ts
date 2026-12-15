@@ -18,6 +18,8 @@ export interface Metadados {
     rajada_em_quilometros_por_hora: number;
     chuva_em_milimetros_por_dia: number;
     minimo_de_horas_medidas_por_dia: number;
+    /** Fração mínima dos dias de um ano com medição (0 a 1). */
+    cobertura_minima_por_ano: number;
   };
   fontes: Record<
     "indicadores" | "interrupcoes" | "clima" | "municipios_dos_conjuntos" | "autos_de_infracao",
@@ -90,6 +92,15 @@ export interface ResumoDeUmTipoDeDiaNoAno extends ResumoDeUmTipoDeDia {
   ano: number;
 }
 
+/** Quanto do ano as estações mediram; abaixo do mínimo, o ano sai das métricas do tempo. */
+export interface CoberturaDeUmAno {
+  ano: number;
+  dias_considerados: number;
+  dias_com_medicao: number;
+  cobertura: number;
+  entra_na_comparacao: boolean;
+}
+
 export interface DiaEmDestaque {
   data: string;
   tipo_de_dia: TipoDeDia;
@@ -113,6 +124,8 @@ export interface LinhaDeSensibilidade {
   interrupcoes_por_dia_em_clima_severo: number | null;
   interrupcoes_por_dia_em_tempo_bom: number | null;
   razao_entre_clima_severo_e_tempo_bom: number | null;
+  /** Cada conjunto comparado com ele mesmo. */
+  razao_ajustada: number | null;
   percentual_em_tempo_bom: number | null;
 }
 
@@ -154,6 +167,7 @@ export interface DadosDoMunicipio {
   };
   clima: {
     periodo: { inicio: string; fim: string };
+    cobertura_por_ano: CoberturaDeUmAno[];
     resumo: ResumoDeUmTipoDeDia[];
     resumo_por_ano: ResumoDeUmTipoDeDiaNoAno[];
     dias_com_mais_interrupcoes: DiaEmDestaque[];
@@ -257,7 +271,29 @@ export interface EstacaoDoEstado {
   dias_com_medicao: number;
 }
 
+export type UnidadeDaRazao = "registro" | "instante";
+export type ComparacaoDaRazao = "agregada" | "conjunto" | "conjunto_e_mes";
+
+/** Razão do estado com os limiares em uso, conforme o que se conta e com quem se compara. */
+export interface RazaoPorMetodo {
+  unidade: UnidadeDaRazao;
+  comparacao: ComparacaoDaRazao;
+  razao: number | null;
+}
+
+/** Resultado do estado com uma cobertura mínima por ano. */
+export interface LinhaDaCobertura {
+  cobertura_minima: number;
+  pares_de_municipio_e_ano: number;
+  pares_de_conjunto_e_ano: number;
+  razao_entre_clima_severo_e_tempo_bom: number | null;
+  razao_ajustada: number | null;
+  percentual_em_tempo_bom: number | null;
+}
+
 export interface ClimaDoEstado {
+  sensibilidade_da_cobertura: LinhaDaCobertura[];
+  razao_por_metodo: RazaoPorMetodo[];
   periodo: { inicio: string; fim: string };
   /** Conjuntos elétricos somados na análise do estado. */
   quantidade_de_conjuntos: number;

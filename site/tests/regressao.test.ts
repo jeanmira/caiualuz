@@ -151,7 +151,8 @@ test("a página de Toledo traz o nome, os gráficos com fonte e os avisos dos da
     for (const figura of await figuras.all()) {
       assert.match(await figura.innerText(), /Fontes?:/);
     }
-    assert.ok(await pagina.getByText(/não trazem interrupções da Copel Distribuição em junho de 2025/).isVisible());
+    // Os avisos vêm dos dados: hoje há um em cada gráfico afetado por um mês que falta.
+    for (const aviso of await pagina.getByText(/Os arquivos da ANEEL não trazem/).all()) assert.ok(await aviso.isVisible());
   });
 });
 

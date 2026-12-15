@@ -10,6 +10,10 @@ export interface IndicadorDoMapa {
   titulo: string;
   complemento: string;
   tipo: TipoDeValor;
+  /** Aviso próprio do indicador nos anos do formato novo do arquivo de interrupções; ausente quando não há. */
+  notaDoFormatoNovo?: string;
+  /** Por que um município pode aparecer "sem dado" neste indicador; ausente quando não há motivo próprio. */
+  motivoDoSemDado?: string;
   /** Valores que separam as faixas de cor; valem para todos os anos. */
   limites: number[];
   /** Texto de cada faixa na legenda, da mais baixa para a mais alta. */

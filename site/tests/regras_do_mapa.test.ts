@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { encontrarPorNome, normalizarNome } from "../src/mapa/busca.ts";
+import { descreverBuscaSemEscolha, listarPorNome, normalizarNome } from "../src/mapa/busca.ts";
 import { calcularContraste } from "../src/cores/acessibilidade_das_cores.ts";
 import { COR_DO_FUNDO_DO_MAPA, montarCoresDasFaixas } from "../src/mapa/cores.ts";
 import { calcularLimitesDasFaixas, encontrarFaixa } from "../src/mapa/faixas.ts";
@@ -77,8 +77,28 @@ test("a busca prefere o nome exato e aceita o começo do nome", () => {
     { chave: "3", nome: "São José da Boa Vista" },
   ];
 
-  assert.equal(encontrarPorNome("toledo", itens)?.chave, "1");
-  assert.equal(encontrarPorNome("sao jose dos", itens)?.chave, "2");
-  assert.equal(encontrarPorNome("curitiba", itens), null);
-  assert.equal(encontrarPorNome("", itens), null);
+  const buscar = (texto: string) => listarPorNome(texto, itens).map((item) => item.chave);
+
+  assert.deepEqual(buscar("toledo"), ["1"]);
+  assert.deepEqual(buscar("sao jose dos"), ["2"]);
+  assert.deepEqual(buscar("curitiba"), []);
+  assert.deepEqual(buscar(""), []);
+});
+
+test("com mais de um nome possível a busca mostra quais são, em vez de escolher um", () => {
+  const itens = ["São José dos Pinhais", "São José da Boa Vista", "São José das Palmeiras"].map((nome) => ({ chave: nome, nome }));
+
+  const encontrados = listarPorNome("sao jose", itens);
+
+  assert.equal(encontrados.length, 3);
+  assert.match(descreverBuscaSemEscolha(encontrados), /^Há 3 nomes .*São José dos Pinhais.*Escreva o nome completo\.$/);
+  assert.equal(descreverBuscaSemEscolha([]), "Nenhum nome encontrado.");
+});
+
+test("o apóstrofo de Diamante D'Oeste pode ser escrito por extenso", () => {
+  const itens = [{ chave: "1", nome: "Diamante D'Oeste" }];
+
+  for (const texto of ["diamante do oeste", "Diamante d’Oeste", "diamante d'oeste"]) {
+    assert.equal(listarPorNome(texto, itens).length, 1, texto);
+  }
 });

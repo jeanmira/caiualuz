@@ -8,6 +8,8 @@
  * tempo, o zoom, a busca e o painel.
  */
 import RolagemHorizontal from "./RolagemHorizontal.astro";
+import { carregarMetadados } from "../dados/carregar";
+import { descreverMotivoDaFaltaDeCobertura } from "../dados/cobertura";
 import { FONTES } from "../dados/fontes";
 import { montarEndereco } from "../enderecos";
 import { formatarData } from "../formatacao";
@@ -34,6 +36,7 @@ const { dados, malhaDosMunicipios, formasDosConjuntos, dataBaseDosConjuntos } = 
 const camada = dados.camadas.municipios;
 const indicador = camada.indicadores[POSICAO_DO_INDICADOR_INICIAL];
 const posicaoDoAno = dados.posicaoDoAnoInicial;
+const ano = dados.anos[posicaoDoAno];
 const rotuloDoAno = montarRotuloDoAno(dados, posicaoDoAno);
 const itemPorChave = new Map(camada.itens.map((item) => [item.chave, item]));
 const encontrarFaixa = criarEscalaDeFaixas(indicador.limites);
@@ -159,8 +162,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
                         item,
                         indicador,
                         POSICAO_DO_INDICADOR_INICIAL,
-                        posicaoDoAno,
-                        rotuloDoAno,
+                        { posicao: posicaoDoAno, ano, rotulo: rotuloDoAno },
                       )}
                     >
                       <path d={forma.desenho} />
@@ -201,7 +203,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
 
   <div class="legenda" data-legenda>
     <p class="titulo-da-legenda" data-titulo-da-legenda>
-      {montarNomeDoIndicador(indicador)}, em {rotuloDoAno}
+      {montarNomeDoIndicador(indicador, ano)}, em {rotuloDoAno}
     </p>
     <ul>
       {
@@ -236,19 +238,26 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
     <output for="ano-do-mapa" data-ano-mostrado>{rotuloDoAno}</output>
   </div>
 
+  <p class="observacao" role="status" data-aviso-sem-interacao hidden>
+    Não foi possível carregar os dados do mapa: a busca, os indicadores e a linha do tempo não estão
+    funcionando. O mapa acima mostra os valores de {ano}, e cada município leva à sua página. Recarregue a
+    página para tentar de novo.
+  </p>
   <p class="observacao" id="depois-do-mapa">
     Cada município é pintado com os números dos conjuntos elétricos que concentram a maior parte
     das interrupções registradas nele; municípios que dividem os mesmos conjuntos aparecem com
-    valores iguais. As faixas de cor são as mesmas em todos os anos.
+    valores iguais. As faixas de cor são as mesmas em todos os anos.{" "}
     {
       temCamadaDeConjuntos && dataBaseDosConjuntos && (
         <>
           O contorno dos conjuntos elétricos é o de {formatarData(dataBaseDosConjuntos)}, publicado
-          pela ANEEL na base geográfica das distribuidoras.
+          pela ANEEL na base geográfica das distribuidoras.{" "}
         </>
       )
     }
-    Veja a <a href={montarEndereco("/metodologia/")}>metodologia</a>.
+    Em "Quedas em tempo bom", "sem dado" quer dizer que{" "}
+    {descreverMotivoDaFaltaDeCobertura(carregarMetadados().limiares_de_clima.cobertura_minima_por_ano)}. Veja a{" "}
+    <a href={montarEndereco("/metodologia/")}>metodologia</a>.
   </p>
 
   <details>
@@ -259,7 +268,7 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
         <thead>
           <tr>
             <th scope="col">Município</th>
-            {camada.indicadores.map((opcao) => <th scope="col">{montarNomeDoIndicador(opcao)}</th>)}
+            {camada.indicadores.map((opcao) => <th scope="col">{montarNomeDoIndicador(opcao, ano)}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -603,7 +612,8 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
       font-size: 1rem;
       white-space: nowrap;
     }
-    .mapa-interativo .painel dt small {
+    /* Falta espaço para a unidade, mas o aviso do ano continua à vista. */
+    .mapa-interativo .painel dt small:not([data-nota-do-ano]) {
       display: none;
     }
     .mapa-interativo .painel dl div {

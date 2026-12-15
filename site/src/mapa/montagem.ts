@@ -7,6 +7,7 @@ import {
   carregarMalhaDosConjuntos,
   carregarMalhaDosMunicipios,
   carregarMapa,
+  carregarMetadados,
   carregarRanking,
 } from "../dados/carregar.ts";
 import { enderecoDoMunicipio, montarEndereco } from "../enderecos.ts";
@@ -47,7 +48,7 @@ function montarMapa(): MapaMontado {
     doMunicipio: enderecoDoMunicipio,
     doConjunto: (codigo) =>
       conjuntosNoRanking.has(codigo) ? montarEndereco(`/ranking/#conjunto-${codigo}`) : null,
-  });
+  }, carregarMetadados().limiares_de_clima.cobertura_minima_por_ano);
   const malhaDosMunicipios = desenharMalhaDosMunicipios(
     carregarMalhaDosMunicipios(),
     PROPRIEDADE_DO_CODIGO_DO_MUNICIPIO,

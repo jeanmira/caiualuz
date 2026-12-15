@@ -8,6 +8,7 @@ import test from "node:test";
 import {
   AVISO_DO_FORMATO_NOVO,
   ehAnoDoFormatoNovo,
+  escreverAnoDaAnaliseDeClima,
   montarAvisoDoAnoDasInterrupcoes,
   separarSerieDoFormatoNovo,
 } from "../src/dados/anos_parciais.ts";
@@ -40,4 +41,9 @@ test("ano do formato novo sem valor não vira ponto separado", () => {
   const { separados } = separarSerieDoFormatoNovo([2025, 2026], [5, null]);
 
   assert.deepEqual(separados, []);
+});
+
+test("a tabela de clima por ano diz que o ano do formato novo fica fora da análise", () => {
+  assert.equal(escreverAnoDaAnaliseDeClima(2025), "2025");
+  assert.equal(escreverAnoDaAnaliseDeClima(2026), `2026 (${AVISO_DO_FORMATO_NOVO}; fora da análise de clima)`);
 });

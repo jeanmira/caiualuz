@@ -21,6 +21,7 @@ import {
   formatarNumero,
   formatarPercentual,
   formatarPercentualDeZeroACem,
+  formatarRazao,
 } from "../src/formatacao.ts";
 
 const PASTA_DO_SITE = path.resolve("dist");
@@ -100,6 +101,11 @@ test("a página do clima do estado mostra os números calculados", construido, (
       ["severo por dia", formatarInterrupcoesPorDia(emUso.interrupcoes_por_dia_em_clima_severo)],
       ["tempo bom por dia", formatarInterrupcoesPorDia(emUso.interrupcoes_por_dia_em_tempo_bom)],
       ["percentual em tempo bom", formatarPercentualDeZeroACem(emUso.percentual_em_tempo_bom)],
+      ["razão em destaque", `${formatarRazao(emUso.razao_ajustada ?? null)} vezes`],
+      ...clima.razao_por_metodo.map((linha): [string, string] => [
+        `razão ${linha.unidade}/${linha.comparacao}`,
+        `<td>${formatarRazao(linha.razao)} vezes</td>`,
+      ]),
       ["conjuntos", `${formatarInteiro(clima.quantidade_de_conjuntos)} conjuntos`],
     ],
     "clima",

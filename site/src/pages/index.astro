@@ -27,6 +27,7 @@ import {
   carregarMetadados,
   carregarRanking,
 } from "../dados/carregar";
+import { AVISO_DOS_TIPOS_DE_COMPENSACAO } from "../dados/compensacoes";
 import { FONTES } from "../dados/fontes";
 import { montarEndereco } from "../enderecos";
 import {
@@ -121,8 +122,8 @@ import { AVISO_DO_ANO_PARCIAL, ehAnoDoFormatoNovo } from "../dados/anos_parciais
       distribuidorasComConjuntos.map((distribuidora) => (
         <li>
           {distribuidora.nome}: {formatarInteiro(distribuidora.quantidade_de_conjuntos)}{" "}
-          {distribuidora.quantidade_de_conjuntos === 1 ? "conjunto" : "conjuntos"} desde{" "}
-          {metadados.primeiro_ano}.
+          {distribuidora.quantidade_de_conjuntos === 1 ? "conjunto" : "conjuntos"} com dados entre{" "}
+          {metadados.primeiro_ano} e {mapa.anos.at(-1)}.
         </li>
       ))
     }
@@ -195,6 +196,7 @@ import { AVISO_DO_ANO_PARCIAL, ehAnoDoFormatoNovo } from "../dados/anos_parciais
       nomeDaSerie="valor pago em compensações (R$)"
       textoDoPeriodoIncompleto="ano parcial"
     />
+    <p class="nota-do-grafico">{AVISO_DOS_TIPOS_DE_COMPENSACAO}</p>
     <TabelaDeDados
       rotulo="Compensações pagas aos consumidores em cada ano"
       cabecalhos={["Ano", "Meses com dado", "Valor pago", "Quantidade de compensações"]}

@@ -1,0 +1,44 @@
+---
+/** A razão e o percentual do estado refeitos com outras exigências de cobertura das estações. */
+import RolagemHorizontal from "./RolagemHorizontal.astro";
+import type { LinhaDaCobertura } from "../dados/tipos";
+import { formatarInteiro, formatarPercentual, formatarPercentualDeZeroACem, formatarRazao } from "../formatacao";
+
+interface Props {
+  linhas: LinhaDaCobertura[];
+  coberturaEmUso: number;
+}
+
+const { linhas, coberturaEmUso } = Astro.props;
+---
+
+<RolagemHorizontal rotulo="Resultado do estado com cada cobertura mínima">
+  <table data-tabela-da-cobertura>
+    <caption>Resultado do estado conforme a cobertura mínima exigida de cada ano</caption>
+    <thead>
+      <tr>
+        <th scope="col">Cobertura mínima</th>
+        <th scope="col">Pares de município e ano que entram</th>
+        <th scope="col">Pares de conjunto e ano que entram</th>
+        <th scope="col">Clima severo ÷ tempo bom, cada conjunto com ele mesmo</th>
+        <th scope="col">Começaram em tempo bom</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        linhas.map((linha) => (
+          <tr>
+            <th scope="row">
+              {linha.cobertura_minima === 0 ? "sem exigência" : formatarPercentual(linha.cobertura_minima)}
+              {linha.cobertura_minima === coberturaEmUso && " (em uso)"}
+            </th>
+            <td>{formatarInteiro(linha.pares_de_municipio_e_ano)}</td>
+            <td>{formatarInteiro(linha.pares_de_conjunto_e_ano)}</td>
+            <td>{formatarRazao(linha.razao_ajustada)} vezes</td>
+            <td>{formatarPercentualDeZeroACem(linha.percentual_em_tempo_bom)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</RolagemHorizontal>

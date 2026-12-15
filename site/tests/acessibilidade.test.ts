@@ -84,6 +84,16 @@ test("sem violação de acessibilidade com o painel do explorador aberto", async
   assert.deepEqual(violacoes, []);
 });
 
+test("sem violação de acessibilidade na página inicial com um município escolhido", async () => {
+  const violacoes = await conferirPagina("?municipio=toledo", {
+    preparar: async (pagina) => {
+      await pagina.waitForSelector('[data-passo="municipio-clima"]:not([hidden])');
+    },
+  });
+
+  assert.deepEqual(violacoes, []);
+});
+
 test("sem violação de acessibilidade com as tabelas recolhidas abertas na página do município", async () => {
   const violacoes = await conferirPagina("municipio/toledo/", {
     preparar: async (pagina) => {

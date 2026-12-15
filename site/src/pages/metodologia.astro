@@ -1,10 +1,14 @@
 ---
 /** Metodologia, fontes com endereços oficiais e limitações conhecidas. */
+import { AVISO_DOS_TIPOS_DE_COMPENSACAO } from "../dados/compensacoes";
 import FonteDosDados from "../components/FonteDosDados.astro";
 import RolagemHorizontal from "../components/RolagemHorizontal.astro";
 import { AVISO_DO_PERIODO_DO_CLIMA } from "../dados/anos_parciais";
+import TabelaDaCobertura from "../components/TabelaDaCobertura.astro";
+import TabelaDaRazaoPorMetodo from "../components/TabelaDaRazaoPorMetodo.astro";
 import TabelaDeSensibilidade from "../components/TabelaDeSensibilidade.astro";
-import { carregarClimaDoEstado, carregarMapa, carregarMetadados } from "../dados/carregar";
+import { carregarClimaDoEstado, carregarDadosDasDistribuidoras, carregarMapa, carregarMetadados } from "../dados/carregar";
+import { montarAvisoDosMesesSemDados } from "../dados/meses_sem_dados";
 import { FONTES, type Fonte } from "../dados/fontes";
 import { buscarLinhaEmUso, resumirSensibilidade } from "../dados/sensibilidade";
 import {
@@ -31,6 +35,19 @@ const {
 const clima = carregarClimaDoEstado();
 const emUso = buscarLinhaEmUso(clima.sensibilidade);
 const resumo = resumirSensibilidade(clima.sensibilidade);
+const distribuidoras = carregarDadosDasDistribuidoras();
+const avisoDosMesesSemDados = montarAvisoDosMesesSemDados(
+  distribuidoras.meses_sem_interrupcoes_no_arquivo,
+  distribuidoras.distribuidoras,
+);
+const resumoDaCobertura = resumirSensibilidade(clima.sensibilidade_da_cobertura);
+// O texto só diz que a conclusão se mantém se ela de fato se mantém em todos os cortes.
+const conclusaoDaCobertura =
+  resumoDaCobertura.climaSeveroSempreTemMaisInterrupcoesPorDia && resumoDaCobertura.maioriaSempreComecaEmTempoBom
+    ? `A conclusão do estado é a mesma em todas: um dia de clima severo teve de ${formatarRazao(resumoDaCobertura.menorRazao)} ` +
+      `a ${formatarRazao(resumoDaCobertura.maiorRazao)} vezes as interrupções de um dia de tempo bom no mesmo conjunto, e a ` +
+      "maior parte das interrupções começou em dias de tempo bom."
+    : "O resultado do estado depende da cobertura exigida: os números desta análise devem ser lidos junto com a tabela.";
 const maiorDistanciaDaMaisProxima = clima.maior_distancia_da_estacao_mais_proxima_em_quilometros;
 const mapa = carregarMapa();
 const { formasDosConjuntos, dataBaseDosConjuntos } = obterMapaMontado();
@@ -295,22 +312,31 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
       programada. O site mostra a mediana, que é o tempo em que metade das interrupções já tinha
       terminado.
     </li>
-    <li>Registros repetidos nos arquivos são contados uma única vez.</li>
+    <li>
+      A unidade contada é o registro do arquivo, e não o evento. Linhas idênticas contam uma vez; já
+      registros do mesmo conjunto que começam no mesmo instante, com códigos ou equipamentos
+      diferentes, contam cada um. Um mesmo temporal pode, assim, somar várias interrupções.
+    </li>
     <li>
       Alguns registros têm duração de semanas ou meses, e no arquivo de 2026 há fins registrados
       anos depois do início. Eles são mantidos como estão nos arquivos e entram na faixa de mais de
       24 horas; é por causa deles que o site usa a mediana, e não a média.
     </li>
     <li>
-      Os arquivos não trazem todos os meses de todas as distribuidoras: o de 2025 não tem junho da
-      Copel Distribuição, e o de 2022 não tem agosto da COCEL. Os totais desses anos não incluem esses meses e
-      não são completados com estimativa; a página inicial e as páginas dos municípios atendidos
-      avisam ao lado dos totais. O DEC e o FEC vêm do arquivo de indicadores, que tem esses meses.
+      Os arquivos nem sempre trazem todos os meses de todas as distribuidoras. {avisoDosMesesSemDados}{" "}
+      Os totais não são completados com estimativa; a página inicial e as páginas dos municípios
+      atendidos avisam ao lado deles. Um mês com menos de 20% do normal da distribuidora também conta
+      como faltante. O DEC e o FEC vêm do arquivo de indicadores, que é outro.
     </li>
     <li>
-      A partir de 2026 o arquivo mudou de formato e registra um mesmo evento uma vez por município
-      atingido. Por isso 2026 aparece separado nas séries e fica fora das comparações entre anos e
-      da análise de clima.
+      A partir de 2026 o arquivo mudou de formato e de forma de registrar: um mesmo evento pode aparecer
+      em mais de um registro, um para cada município ou trecho atingido. Na área de concessão da Copel
+      Distribuição, de janeiro a setembro, sem junho (que falta no arquivo de 2025), o arquivo de 2026 traz
+      458.581 registros de 3 minutos ou mais, e o de 2025, 334.683: 37% a mais. Contando uma vez só os
+      registros com o mesmo código de interrupção, são 415.540: 24% a mais (ANEEL, Interrupções de energia
+      elétrica nas redes de distribuição, arquivos gerados em 12/11/2026). Os arquivos não permitem dizer a
+      que se deve a diferença que resta. Por isso 2026 aparece separado nas séries e fica fora das
+      comparações entre anos e da análise de clima.
     </li>
   </ul>
 
@@ -393,6 +419,41 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
     quantos dias há em cada um.
   </p>
 
+  <p>
+    Os dias dos meses que faltam no arquivo de interrupções ficam fora da comparação: contá-los seria
+    tratar a falta do arquivo como dias sem nenhuma interrupção. Numa página com conjuntos de mais de
+    uma distribuidora, sai o mês em que falta qualquer uma delas.
+  </p>
+
+  <h3>Quanto do ano a estação precisa ter medido</h3>
+  <p>
+    Um dia com poucas horas medidas só entra na conta quando já registrou chuva ou vento acima do limiar.
+    Num ano em que a estação quase não mediu, sobrariam quase só dias severos. Por isso um ano só entra
+    nas métricas que dependem do tempo quando as estações do lugar mediram ao menos{" "}
+    {formatarPercentual(limiares.cobertura_minima_por_ano)} dos dias dele. Abaixo disso, o município aparece
+    "sem dado" naquele ano no indicador "Quedas em tempo bom", e o ano sai também das médias por dia, da
+    razão e das tabelas do clima. As contagens de interrupções não mudam.
+  </p>
+  <p>
+    Um dia em que a maior rajada registrada foi zero é tratado como sem medição de vento: é sinal de sensor
+    parado, e não de calmaria. A tabela refaz o resultado do estado com outras exigências.
+  </p>
+  <TabelaDaCobertura linhas={clima.sensibilidade_da_cobertura} coberturaEmUso={limiares.cobertura_minima_por_ano} />
+  <FonteDosDados fontes={[FONTES.interrupcoes, FONTES.clima]} />
+  <p>{conclusaoDaCobertura}</p>
+
+  <h3>Como se calcula quantas vezes mais</h3>
+  <p>
+    Somar todos os conjuntos e dividir as interrupções por dia dos dois grupos mistura lugares
+    diferentes: se os conjuntos com mais interrupções também têm mais dias severos, a razão sobe sem que
+    o tempo tenha relação com isso. Por isso o site destaca a comparação de cada conjunto com ele mesmo:
+    as interrupções dos dias severos, divididas pelas que haveria se, em cada conjunto, esses dias
+    tivessem a média dos dias de tempo bom dele. A tabela mostra também a conta por mês do ano, que
+    desconta a época em que chove mais, e a contagem por instante de início, que aproxima o evento.
+  </p>
+  <TabelaDaRazaoPorMetodo razoes={clima.razao_por_metodo} />
+  <FonteDosDados fontes={[FONTES.interrupcoes, FONTES.clima]} />
+
   <h3>Análise de sensibilidade</h3>
   <p>
     Os limiares são escolhas deste projeto, e não uma definição oficial. Para saber quanto o
@@ -408,7 +469,7 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
       resumo.climaSeveroSempreTemMaisInterrupcoesPorDia && resumo.maioriaSempreComecaEmTempoBom ? (
         <>
           <strong>As duas constatações se mantêm nas {resumo.quantidadeDeCombinacoes} combinações.</strong>{" "}
-          Um dia de clima severo teve de {formatarRazao(resumo.menorRazao)} a{" "}
+          Comparando cada conjunto com ele mesmo, um dia de clima severo teve de {formatarRazao(resumo.menorRazao)} a{" "}
           {formatarRazao(resumo.maiorRazao)} vezes as interrupções de um dia de tempo bom, e de{" "}
           {formatarPercentualDeZeroACem(resumo.menorPercentualEmTempoBom)} a{" "}
           {formatarPercentualDeZeroACem(resumo.maiorPercentualEmTempoBom)} das interrupções começaram em dias
@@ -442,11 +503,7 @@ import { AVISO_DA_LICENCA_DA_ANEEL } from "../configuracao_do_site";
   <p>
     O total de cada ano soma todos os tipos de compensação publicados: por violação do limite do
     mês, do trimestre, do ano, de dia crítico (DICRI) e de situação de emergência (DISE), conforme a{" "}
-    <a href={ENDERECO_DA_LISTA_DE_SIGLAS} rel="noopener">lista de siglas da ANEEL</a>. Nem todos os
-    tipos existem em todos os anos: no arquivo de compensações da ANEEL de 2020 a 2026, as
-    compensações a unidades consumidoras por trimestre e por ano só têm valores até 2021, e as de
-    situação de emergência só aparecem em 2026. Por isso os
-    totais de anos diferentes não são diretamente comparáveis. A quantidade conta compensações, e
+    <a href={ENDERECO_DA_LISTA_DE_SIGLAS} rel="noopener">lista de siglas da ANEEL</a>. {AVISO_DOS_TIPOS_DE_COMPENSACAO} A quantidade conta compensações, e
     não consumidores: a mesma unidade pode ser compensada mais de uma vez no ano.
   </p>
 

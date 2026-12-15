@@ -3,6 +3,7 @@ import type { LinhaDeSensibilidade } from "./tipos.ts";
 
 export interface ResumoDaSensibilidade {
   quantidadeDeCombinacoes: number;
+  /** Razões ajustadas: cada conjunto comparado com ele mesmo. */
   menorRazao: number;
   maiorRazao: number;
   menorPercentualEmTempoBom: number;
@@ -15,8 +16,10 @@ export interface ResumoDaSensibilidade {
 
 const METADE_EM_PERCENTUAL = 50;
 
-export function resumirSensibilidade(linhas: LinhaDeSensibilidade[]): ResumoDaSensibilidade {
-  const razoes = linhas.flatMap((linha) => linha.razao_entre_clima_severo_e_tempo_bom ?? []);
+type LinhaComResultado = Pick<LinhaDeSensibilidade, "razao_ajustada" | "percentual_em_tempo_bom">;
+
+export function resumirSensibilidade(linhas: LinhaComResultado[]): ResumoDaSensibilidade {
+  const razoes = linhas.flatMap((linha) => linha.razao_ajustada ?? []);
   const percentuais = linhas.flatMap((linha) => linha.percentual_em_tempo_bom ?? []);
   return {
     quantidadeDeCombinacoes: linhas.length,

@@ -1,0 +1,53 @@
+---
+/**
+ * A razão entre dias de clima severo e de tempo bom no estado, calculada com
+ * duas unidades de contagem e três formas de comparar. Mostra quanto o número
+ * depende do método, ao lado do que o site destaca.
+ */
+import RolagemHorizontal from "./RolagemHorizontal.astro";
+import type { ComparacaoDaRazao, RazaoPorMetodo, UnidadeDaRazao } from "../dados/tipos";
+import { formatarRazao } from "../formatacao";
+
+interface Props {
+  razoes: RazaoPorMetodo[];
+}
+
+const { razoes } = Astro.props;
+const COMPARACOES: { chave: ComparacaoDaRazao; titulo: string }[] = [
+  { chave: "agregada", titulo: "Todos os conjuntos somados" },
+  { chave: "conjunto", titulo: "Cada conjunto com ele mesmo (em uso)" },
+  { chave: "conjunto_e_mes", titulo: "Cada conjunto com ele mesmo, no mesmo mês do ano" },
+];
+const UNIDADES: { chave: UnidadeDaRazao; titulo: string }[] = [
+  { chave: "registro", titulo: "Cada registro do arquivo (em uso)" },
+  { chave: "instante", titulo: "Registros do mesmo conjunto que começaram no mesmo segundo contam uma vez" },
+];
+
+function buscarRazao(unidade: UnidadeDaRazao, comparacao: ComparacaoDaRazao): string {
+  const encontrada = razoes.find((linha) => linha.unidade === unidade && linha.comparacao === comparacao);
+  if (!encontrada) throw new Error(`Sem razão para ${unidade} e ${comparacao}.`);
+  return `${formatarRazao(encontrada.razao)} vezes`;
+}
+---
+
+<RolagemHorizontal rotulo="Razão entre clima severo e tempo bom por método">
+  <table data-razao-por-metodo>
+    <caption>Interrupções num dia de clima severo em relação a um dia de tempo bom, no estado</caption>
+    <thead>
+      <tr>
+        <th scope="col">O que se conta</th>
+        {COMPARACOES.map(({ titulo }) => <th scope="col">{titulo}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        UNIDADES.map((unidade) => (
+          <tr>
+            <th scope="row">{unidade.titulo}</th>
+            {COMPARACOES.map((comparacao) => <td>{buscarRazao(unidade.chave, comparacao.chave)}</td>)}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</RolagemHorizontal>

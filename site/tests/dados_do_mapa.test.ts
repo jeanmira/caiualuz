@@ -7,7 +7,7 @@ import type { Topology } from "topojson-specification";
 import { resumirSensibilidade } from "../src/dados/sensibilidade.ts";
 import type { LinhaDeSensibilidade, Mapa } from "../src/dados/tipos.ts";
 import { montarDadosDoMapa } from "../src/mapa/dados_do_mapa.ts";
-import { montarRotuloAcessivel, montarRotuloDoAno } from "../src/mapa/descricao.ts";
+import { montarMotivoDoSemDado, montarNomeDoIndicador, montarNotaDoIndicadorNoAno, montarRotuloAcessivel, montarRotuloDoAno } from "../src/mapa/descricao.ts";
 import {
   desenharMalhaDosConjuntos,
   desenharMalhaDosMunicipios,
@@ -77,19 +77,20 @@ const MAPA: Mapa = {
   ],
 };
 
+const COBERTURA_MINIMA = 0.5;
 const ENDERECOS = {
   doMunicipio: (endereco: string) => `/municipio/${endereco}/`,
   doConjunto: (codigo: number) => (codigo === 15928 ? `/ranking/#conjunto-${codigo}` : null),
 };
 
 test("o mapa abre no último ano completo", () => {
-  const dados = montarDadosDoMapa(MAPA, ENDERECOS);
+  const dados = montarDadosDoMapa(MAPA, ENDERECOS, COBERTURA_MINIMA);
 
   assert.equal(dados.anos[dados.posicaoDoAnoInicial], 2025);
 });
 
 test("os valores são arredondados e ficam na ordem dos anos, com nulo onde não há dado", () => {
-  const dados = montarDadosDoMapa(MAPA, ENDERECOS);
+  const dados = montarDadosDoMapa(MAPA, ENDERECOS, COBERTURA_MINIMA);
 
   const toledo = dados.camadas.municipios.itens.find((item) => item.chave === "4127700");
 
@@ -101,7 +102,7 @@ test("os valores são arredondados e ficam na ordem dos anos, com nulo onde não
 });
 
 test("os itens ficam em ordem alfabética, ignorando acentos", () => {
-  const dados = montarDadosDoMapa(MAPA, ENDERECOS);
+  const dados = montarDadosDoMapa(MAPA, ENDERECOS, COBERTURA_MINIMA);
 
   assert.deepEqual(
     dados.camadas.municipios.itens.map((item) => item.nome),
@@ -110,7 +111,7 @@ test("os itens ficam em ordem alfabética, ignorando acentos", () => {
 });
 
 test("na camada de conjuntos a razão vira percentual do limite, com faixas fixas", () => {
-  const dados = montarDadosDoMapa(MAPA, ENDERECOS);
+  const dados = montarDadosDoMapa(MAPA, ENDERECOS, COBERTURA_MINIMA);
 
   const camada = dados.camadas.conjuntos;
   const toledo = camada.itens.find((item) => item.chave === "15928");
@@ -121,7 +122,7 @@ test("na camada de conjuntos a razão vira percentual do limite, com faixas fixa
 });
 
 test("conjunto fora do ranking fica sem endereço de página", () => {
-  const dados = montarDadosDoMapa(MAPA, ENDERECOS);
+  const dados = montarDadosDoMapa(MAPA, ENDERECOS, COBERTURA_MINIMA);
 
   const enderecos = Object.fromEntries(
     dados.camadas.conjuntos.itens.map((item) => [item.chave, item.endereco]),
@@ -131,7 +132,7 @@ test("conjunto fora do ranking fica sem endereço de página", () => {
 });
 
 test("o rótulo do ano incompleto diz até quando vão os dados", () => {
-  const dados = montarDadosDoMapa(MAPA, ENDERECOS);
+  const dados = montarDadosDoMapa(MAPA, ENDERECOS, COBERTURA_MINIMA);
 
   assert.equal(montarRotuloDoAno(dados, 1), "2025");
   assert.equal(
@@ -142,16 +143,44 @@ test("o rótulo do ano incompleto diz até quando vão os dados", () => {
 });
 
 test("o rótulo para leitor de tela traz nome, valor, indicador e ano", () => {
-  const dados = montarDadosDoMapa(MAPA, ENDERECOS);
+  const dados = montarDadosDoMapa(MAPA, ENDERECOS, COBERTURA_MINIMA);
   const camada = dados.camadas.municipios;
   const toledo = camada.itens[1];
 
-  const rotulo = montarRotuloAcessivel(toledo, camada.indicadores[1], 1, 1, "2025");
+  const rotulo = montarRotuloAcessivel(toledo, camada.indicadores[1], 1, { posicao: 1, ano: 2025, rotulo: "2025" });
 
   assert.equal(
     rotulo,
     "Toledo: 2 h 40 min. Tempo para a luz voltar, mediana das interrupções não programadas, em 2025.",
   );
+});
+
+test("município sem cobertura da estação aparece sem dado, com o motivo, e só no indicador do tempo", () => {
+  const { municipios } = montarDadosDoMapa(MAPA, ENDERECOS, COBERTURA_MINIMA).camadas;
+  const [interrupcoes, , tempoBom] = municipios.indicadores;
+  const abatia = municipios.itens[0];
+  const em2025 = { posicao: 1, ano: 2025, rotulo: "2025" };
+  const motivo = "a estação do INMET mediu menos de 50% dos dias do ano";
+
+  assert.equal(montarMotivoDoSemDado(tempoBom, null), ` (${motivo})`);
+  assert.equal(montarMotivoDoSemDado(tempoBom, 80), "");
+  assert.equal(montarMotivoDoSemDado(interrupcoes, null), "");
+  assert.ok(montarRotuloAcessivel(abatia, tempoBom, 2, em2025).startsWith(`Abatiá: sem dado (${motivo}).`));
+});
+
+test("só o indicador de tempo bom diz que 2026 fica fora da análise de clima", () => {
+  const { municipios, conjuntos } = montarDadosDoMapa(MAPA, ENDERECOS, COBERTURA_MINIMA).camadas;
+  const [interrupcoes, restabelecimento, tempoBom] = municipios.indicadores;
+
+  assert.equal(montarNotaDoIndicadorNoAno(tempoBom, 2026), "fora da análise de clima");
+  assert.equal(
+    montarNomeDoIndicador(tempoBom, 2026),
+    "Quedas em tempo bom, % das interrupções não programadas (fora da análise de clima)",
+  );
+  assert.equal(montarNotaDoIndicadorNoAno(tempoBom, 2025), null);
+  for (const indicador of [interrupcoes, restabelecimento, ...conjuntos.indicadores]) {
+    assert.equal(montarNotaDoIndicadorNoAno(indicador, 2026), null, indicador.titulo);
+  }
 });
 
 /** Dois municípios quadrados, lado a lado, no formato TopoJSON. */
@@ -228,7 +257,7 @@ test("sem contornos de conjuntos não há formas a desenhar", () => {
 
 function montarLinhaDeSensibilidade(razao: number | null, percentual: number | null) {
   return {
-    razao_entre_clima_severo_e_tempo_bom: razao,
+    razao_ajustada: razao,
     percentual_em_tempo_bom: percentual,
   } as LinhaDeSensibilidade;
 }

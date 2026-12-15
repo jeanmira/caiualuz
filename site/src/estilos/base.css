@@ -331,3 +331,47 @@ summary {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Impressão: tema claro sobre papel branco em todas as páginas, inclusive a
+ * inicial, e as cores das barras, legendas e mapas preservadas, porque sem elas
+ * os gráficos somem.
+ */
+@media print {
+  :root,
+  :root[data-tema],
+  :root[data-aparencia="noite"] {
+    color-scheme: light;
+    --superficie: #fff;
+    --superficie-secundaria: #fff;
+  }
+  :root[data-aparencia="noite"] body {
+    --cor-da-luz: var(--destaque);
+  }
+  :root[data-aparencia="noite"] :is(.desenho-da-historia, .mapa-interativo) {
+    --cor-da-luz: #f8cd37;
+  }
+  * {
+    print-color-adjust: exact;
+  }
+  .cabecalho nav,
+  .trocar-tema,
+  .formulario-da-escolha,
+  .lista-de-municipios,
+  .abertura .convite-para-rolar {
+    display: none;
+  }
+  .abertura {
+    min-height: 0 !important;
+  }
+  figure,
+  tr,
+  h2,
+  h3 {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

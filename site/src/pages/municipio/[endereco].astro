@@ -13,8 +13,9 @@ import {
   carregarMunicipios,
   carregarRanking,
 } from "../../dados/carregar";
-import { montarAvisoDosConjuntosNovos } from "../../dados/conjuntos_novos";
-import { montarAvisoDosMesesSemDados } from "../../dados/meses_sem_dados";
+import { AVISO_DOS_TIPOS_DE_COMPENSACAO } from "../../dados/compensacoes";
+import { listarAnosDeQuebra, montarAvisoDosConjuntosNovos, TEXTO_DA_QUEBRA } from "../../dados/conjuntos_novos";
+import { avisarMesesSemDadosDoMunicipio } from "../../dados/meses_sem_dados";
 import { FONTES } from "../../dados/fontes";
 import type { DadosDoMunicipio, IndicadoresDeUmAno } from "../../dados/tipos";
 import { montarEndereco } from "../../enderecos";
@@ -52,13 +53,11 @@ const avisoDosConjuntosNovos = montarAvisoDosConjuntosNovos(
   carregarMetadados().primeiro_ano,
   conjuntos_antecessores,
 );
-// Só os meses que faltam das distribuidoras que atendem este município.
-const avisoDosMesesSemDados = montarAvisoDosMesesSemDados(
-  dadosDasDistribuidoras.meses_sem_interrupcoes_no_arquivo,
-  dadosDasDistribuidoras.distribuidoras,
-  new Set(conjuntos.map((conjunto) => conjunto.sigla_da_distribuidora)),
-);
 const ranking = carregarRanking();
+const anoDeReferencia = ranking.ano_de_referencia;
+const anosDeQuebra = listarAnosDeQuebra(conjuntos, carregarMetadados().primeiro_ano);
+const avisoDosMesesSemDados = avisarMesesSemDadosDoMunicipio(dadosDasDistribuidoras, conjuntos);
+const avisoDoAnoDeReferencia = avisarMesesSemDadosDoMunicipio(dadosDasDistribuidoras, conjuntos, anoDeReferencia);
 const nomePorSigla = new Map(
   carregarMetadados().distribuidoras.map((distribuidora) => [distribuidora.sigla, distribuidora.nome]),
 );
@@ -66,7 +65,6 @@ const nomePorSigla = new Map(
 function nomeDaDistribuidora(sigla: string): string {
   return nomePorSigla.get(sigla) ?? sigla;
 }
-const anoDeReferencia = ranking.ano_de_referencia;
 const nomeComEstado = `${municipio.nome} (${municipio.sigla_da_unidade_federativa})`;
 
 // O último ano das interrupções só é completo se os dados chegam a 31 de dezembro.
@@ -309,6 +307,7 @@ import {
               </tbody>
             </table>
           </RolagemHorizontal>
+          <p class="nota-do-grafico">{AVISO_DOS_TIPOS_DE_COMPENSACAO}</p>
           <FonteDosDados fontes={[FONTES.indicadores]} />
         </section>
       );
@@ -331,6 +330,8 @@ import {
         colunas={colunasDeInterrupcoes}
         nomeDaSerie="interrupções de 3 minutos ou mais"
         textoDoPeriodoIncompleto={textoDoAnoIncompleto}
+        quebrasAntesDe={anosDeQuebra}
+        textoDaQuebra={TEXTO_DA_QUEBRA}
       />
       {avisoDosMesesSemDados && <p class="nota-do-grafico">{avisoDosMesesSemDados}</p>}
       {avisoDosConjuntosNovos && <p class="nota-do-grafico">{avisoDosConjuntosNovos}</p>}
@@ -368,6 +369,8 @@ import {
         colunas={colunasDeRestabelecimento}
         nomeDaSerie="mediana do tempo de restabelecimento (horas)"
         textoDoPeriodoIncompleto={textoDoAnoIncompleto}
+        quebrasAntesDe={anosDeQuebra}
+        textoDaQuebra={TEXTO_DA_QUEBRA}
       />
       <FonteDosDados fontes={[FONTES.interrupcoes]} />
     </figure>
@@ -378,6 +381,7 @@ import {
         descricao={`Interrupções de ${anoDeReferencia} por faixa de duração`}
         barras={barrasPorFaixaDeDuracao}
       />
+      {avisoDoAnoDeReferencia && <p class="nota-do-grafico">{avisoDoAnoDeReferencia}</p>}
       <FonteDosDados fontes={[FONTES.interrupcoes]} />
     </figure>
 
@@ -391,6 +395,7 @@ import {
         descricao={`Interrupções de ${anoDeReferencia} por causa registrada`}
         barras={barrasPorCausa}
       />
+      {avisoDoAnoDeReferencia && <p class="nota-do-grafico">{avisoDoAnoDeReferencia}</p>}
       <FonteDosDados fontes={[FONTES.interrupcoes]} />
     </figure>
   </section>

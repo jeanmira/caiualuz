@@ -3,7 +3,7 @@
 import RolagemHorizontal from "./RolagemHorizontal.astro";
 import { carregarMetadados } from "../dados/carregar";
 import { FONTES } from "../dados/fontes";
-import type { DadosDoMunicipio, ResumoDeUmTipoDeDia, TipoDeDia } from "../dados/tipos";
+import type { DadosDoMunicipio, ResumoDeUmTipoDeDia, ResumoDeUmTipoDeDiaNoAno, TipoDeDia } from "../dados/tipos";
 import { montarEndereco } from "../enderecos";
 import {
   converterMinutosEmHoras,
@@ -28,6 +28,8 @@ const { municipio, clima, estacoes_meteorologicas: estacoes } = dados;
 const { limiares_de_clima: limiares } = carregarMetadados();
 const fontes = [FONTES.interrupcoes, FONTES.clima];
 
+// Abaixo disso a página avisa que a média dos dias severos é instável.
+const MINIMO_DE_DIAS_SEVEROS = 30;
 const NOME_DO_TIPO_DE_DIA: Record<TipoDeDia, string> = {
   clima_severo: "Dias de clima severo",
   tempo_bom: "Dias de tempo bom",
@@ -51,6 +53,18 @@ function buscarResumo(tipoDeDia: TipoDeDia): ResumoDeUmTipoDeDia {
   return resumo;
 }
 
+function escreverResumoDoAno(resumo: ResumoDeUmTipoDeDiaNoAno): string[] {
+  return [
+    escreverAnoDaAnaliseDeClima(resumo.ano),
+    NOME_DO_TIPO_DE_DIA[resumo.tipo_de_dia],
+    formatarInteiro(resumo.dias),
+    formatarInteiro(resumo.interrupcoes),
+    resumo.dias > 0 ? formatarInterrupcoesPorDia(resumo.interrupcoes_por_dia) : "",
+    resumo.dias > 0 ? formatarInteiro(Math.round(resumo.unidades_consumidoras_atingidas_por_dia ?? 0)) : "",
+    resumo.interrupcoes > 0 ? formatarDuracao(resumo.mediana_de_restabelecimento_em_minutos) : "",
+  ];
+}
+
 function montarBarras(
   obterValor: (resumo: ResumoDeUmTipoDeDia) => number,
   formatarValor: (resumo: ResumoDeUmTipoDeDia) => string,
@@ -67,8 +81,15 @@ const severo = buscarResumo("clima_severo");
 const tempoBom = buscarResumo("tempo_bom");
 const semDado = buscarResumo("sem_dado_meteorologico");
 const parcelaEmTempoBom = calcularParcelaEmTempoBom(clima.resumo);
+const avisoDosAnosSemCobertura = descreverAnosSemCobertura(clima.cobertura_por_ano, limiares.cobertura_minima_por_ano);
+const linhasDoResumoPorAno = clima.cobertura_por_ano.flatMap((cobertura) =>
+  cobertura.entra_na_comparacao
+    ? clima.resumo_por_ano.filter((resumo) => resumo.ano === cobertura.ano).map(escreverResumoDoAno)
+    : [[escreverAnoDaAnaliseDeClima(cobertura.ano), `sem dado: ${formatarPercentual(cobertura.cobertura)} dos dias medidos`, "", "", "", "", ""]],
+);
 const estacoesUsadas = estacoes.filter((estacao) => estacao.dias_usados > 0);
-import { AVISO_DO_PERIODO_DO_CLIMA, escreverAnoDasInterrupcoes } from "../dados/anos_parciais";
+import { AVISO_DO_PERIODO_DO_CLIMA, escreverAnoDaAnaliseDeClima } from "../dados/anos_parciais";
+import { descreverAnosSemCobertura } from "../dados/cobertura";
 import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom";
 ---
 
@@ -76,13 +97,21 @@ import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom";
   <h2>Clima severo e tempo bom</h2>
   <p>
     As interrupções não programadas de {formatarData(clima.periodo.inicio)} a{" "}
-    {formatarData(clima.periodo.fim)} foram separadas pelo tempo registrado no dia em que começaram.
-    {AVISO_DO_PERIODO_DO_CLIMA}
-    É dia de <strong>clima severo</strong> quando a estação meteorológica registrou rajada de vento
+    {formatarData(clima.periodo.fim)} foram separadas pelo tempo registrado no dia em que começaram.{" "}
+    {AVISO_DO_PERIODO_DO_CLIMA} É dia de <strong>clima severo</strong> quando a estação meteorológica registrou rajada de vento
     de {formatarNumero(limiares.rajada_em_quilometros_por_hora, 0)} km/h ou mais, ou chuva de{" "}
     {formatarNumero(limiares.chuva_em_milimetros_por_dia, 0)} mm ou mais. A comparação é descritiva:
     não permite concluir o que causou cada interrupção.
   </p>
+  {avisoDosAnosSemCobertura && <p class="nota-do-grafico" data-anos-sem-cobertura>{avisoDosAnosSemCobertura}</p>}
+  {
+    severo.dias < MINIMO_DE_DIAS_SEVEROS && (
+      <p class="nota-do-grafico" data-poucos-dias-severos>
+        São só {formatarInteiro(severo.dias)} dias de clima severo: com tão poucos, um único temporal muda
+        bastante a média por dia. Leia a diferença entre os grupos com cautela.
+      </p>
+    )
+  }
   <ul class="indicadores-em-destaque">
     <li>
       <span class="rotulo">Em dias de clima severo</span>
@@ -180,17 +209,7 @@ import { calcularParcelaEmTempoBom } from "../dados/percentual_em_tempo_bom";
         "Unidades consumidoras atingidas por dia",
         "Mediana de restabelecimento",
       ]}
-      linhas={clima.resumo_por_ano.map((resumo) => [
-        escreverAnoDasInterrupcoes(resumo.ano),
-        NOME_DO_TIPO_DE_DIA[resumo.tipo_de_dia],
-        formatarInteiro(resumo.dias),
-        formatarInteiro(resumo.interrupcoes),
-        resumo.dias > 0 ? formatarInterrupcoesPorDia(resumo.interrupcoes_por_dia) : "",
-        resumo.dias > 0
-          ? formatarInteiro(Math.round(resumo.unidades_consumidoras_atingidas_por_dia ?? 0))
-          : "",
-        resumo.interrupcoes > 0 ? formatarDuracao(resumo.mediana_de_restabelecimento_em_minutos) : "",
-      ])}
+      linhas={linhasDoResumoPorAno}
     />
     <FonteDosDados fontes={fontes} />
   </figure>

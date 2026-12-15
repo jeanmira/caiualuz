@@ -4,7 +4,7 @@
  * acusa o texto que ficou para trás (nunca o contrário: o texto segue os dados).
  */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
@@ -16,7 +16,7 @@ const lerJson = <Tipo>(arquivo: string) =>
 const lerTexto = (arquivo: string) => readFileSync(path.join(RAIZ, arquivo), "utf-8");
 
 interface LinhaDeSensibilidade {
-  razao_entre_clima_severo_e_tempo_bom: number;
+  razao_ajustada: number;
   percentual_em_tempo_bom: number;
 }
 
@@ -48,7 +48,7 @@ test("os dias sem medição de Toledo citados no README e no registro de decisã
 });
 
 test("a faixa da análise de sensibilidade citada no registro de decisão bate com os dados", () => {
-  const razoes = climaDoEstado.sensibilidade.map((linha) => linha.razao_entre_clima_severo_e_tempo_bom);
+  const razoes = climaDoEstado.sensibilidade.map((linha) => linha.razao_ajustada);
   const percentuais = climaDoEstado.sensibilidade.map((linha) => linha.percentual_em_tempo_bom);
 
   assert.ok(
@@ -64,4 +64,19 @@ test("o JavaScript da página inicial citado no README é o medido no site const
 
   assert.ok(readme.includes(`a inicial carrega ${quilobytes} kB comprimidos`), `README: ${quilobytes} kB`);
   assert.ok(readme.includes(`| JavaScript da página inicial (comprimido) | ${quilobytes} kB`), `tabela: ${quilobytes} kB`);
+});
+
+test("a quantidade de páginas citada no README é a do site construído", { skip: !existsSync(path.resolve("dist")) }, () => {
+  const paginas = readdirSync(path.resolve("dist"), { recursive: true }).filter((arquivo) => String(arquivo).endsWith(".html")).length;
+  const citadas = [...readme.matchAll(/(\d+) páginas (?:a cada push|em site\/dist)/g)].map(([, quantidade]) => Number(quantidade));
+
+  assert.deepEqual(citadas, [paginas, paginas]);
+});
+
+test("a quantidade de páginas conferidas pelo axe citada no README é a do teste", () => {
+  const teste = readFileSync(path.resolve("tests", "acessibilidade.test.ts"), "utf-8");
+  const lista = /for \(const endereco of \[([^\]]+)\]/.exec(teste)?.[1].split(",") ?? [];
+
+  assert.ok(lista.length > 0);
+  assert.ok(readme.includes(`WCAG 2.2 A e AA em ${lista.length} páginas`), `o teste confere ${lista.length} páginas`);
 });

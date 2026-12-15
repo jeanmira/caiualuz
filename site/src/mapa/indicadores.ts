@@ -1,4 +1,5 @@
 /** Indicadores que o mapa sabe colorir, em cada uma das duas divisões (camadas). */
+import { AVISO_DE_FORA_DA_ANALISE_DE_CLIMA } from "../dados/anos_parciais.ts";
 import { formatarDuracao, formatarInteiro, TEXTO_PARA_VALOR_AUSENTE } from "../formatacao.ts";
 
 export type TipoDeValor = "inteiro" | "duracao" | "percentual";
@@ -14,6 +15,8 @@ export interface DefinicaoDoIndicador {
   tipo: TipoDeValor;
   /** Multiplicador aplicado ao valor do arquivo (as razões viram percentuais). */
   fator: number;
+  /** Aviso próprio do indicador nos anos do formato novo do arquivo de interrupções. */
+  notaDoFormatoNovo?: string;
   /** Múltiplo para o qual os limites das faixas são arredondados. */
   passoDasFaixas: number;
   /** Limites fixos; quando ausentes, são calculados pela distribuição dos valores. */
@@ -46,6 +49,7 @@ export const INDICADORES_DE_CADA_CAMADA: Record<ChaveDaCamada, DefinicaoDoIndica
       campo: "percentual_em_tempo_bom",
       titulo: "Quedas em tempo bom",
       complemento: "% das interrupções não programadas",
+      notaDoFormatoNovo: AVISO_DE_FORA_DA_ANALISE_DE_CLIMA,
       tipo: "percentual",
       fator: 1,
       passoDasFaixas: 1,

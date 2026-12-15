@@ -8,7 +8,11 @@ import type { DadosDoMapa } from "./tipos.ts";
 let dadosPedidos: Promise<DadosDoMapa> | undefined;
 
 export function obterDadosDoMapa(): Promise<DadosDoMapa> {
-  dadosPedidos ??= baixar();
+  // Uma falha não fica guardada: a próxima tentativa baixa de novo.
+  dadosPedidos ??= baixar().catch((erro: unknown) => {
+    dadosPedidos = undefined;
+    throw erro;
+  });
   return dadosPedidos;
 }
 

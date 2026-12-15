@@ -4,6 +4,7 @@ import RolagemHorizontal from "../components/RolagemHorizontal.astro";
 import { AVISO_DO_PERIODO_DO_CLIMA } from "../dados/anos_parciais";
 import FonteDosDados from "../components/FonteDosDados.astro";
 import GraficoDeBarras from "../components/GraficoDeBarras.astro";
+import TabelaDaRazaoPorMetodo from "../components/TabelaDaRazaoPorMetodo.astro";
 import TabelaDeSensibilidade from "../components/TabelaDeSensibilidade.astro";
 import { carregarClimaDoEstado, carregarMetadados } from "../dados/carregar";
 import { FONTES } from "../dados/fontes";
@@ -84,7 +85,7 @@ const barrasDoTotal = [
     Período de {formatarData(clima.periodo.inicio)} a {formatarData(clima.periodo.fim)}. A conta
     soma os {formatarInteiro(clima.quantidade_de_conjuntos)} conjuntos elétricos que atendem o
     Paraná; cada conjunto usa o clima do município em que teve mais interrupções. A unidade é o
-    "dia de um conjunto": um mesmo dia do calendário conta uma vez para cada conjunto.
+    "dia de um conjunto": um mesmo dia do calendário conta uma vez para cada conjunto.{" "}
     {AVISO_DO_PERIODO_DO_CLIMA}
   </p>
   <ul class="indicadores-em-destaque">
@@ -136,10 +137,26 @@ const barrasDoTotal = [
     são muitos e, somados, reúnem a maior parte das interrupções.
   </p>
 
+  <h2>Quantas vezes mais?</h2>
+  <p>
+    Comparando cada conjunto elétrico com ele mesmo, um dia de clima severo teve{" "}
+    <strong>{formatarRazao(emUso.razao_ajustada ?? null)} vezes</strong> as interrupções não programadas de um dia
+    de tempo bom. Dividir os dois números do começo desta página dá{" "}
+    {formatarRazao(emUso.razao_entre_clima_severo_e_tempo_bom)}, mas essa conta mistura conjuntos: os que têm mais
+    interrupções pesam mais, e os dias severos não se distribuem por igual entre eles.
+  </p>
+  <p>
+    O resultado também depende do que se conta. Um mesmo temporal pode gerar vários registros no
+    mesmo conjunto, um para cada equipamento. A tabela mostra o número com cada escolha; em todas, o
+    dia de clima severo tem mais interrupções.
+  </p>
+  <TabelaDaRazaoPorMetodo razoes={clima.razao_por_metodo} />
+  <FonteDosDados fontes={fontes} />
+
   <h2>E com outros limiares?</h2>
   <p>
     A separação foi refeita com chuva de 30, 40 e 50 mm e rajada de 50, 60 e 70 km/h. Nas{" "}
-    {resumo.quantidadeDeCombinacoes} combinações, um dia de clima severo teve de{" "}
+    {resumo.quantidadeDeCombinacoes} combinações, e comparando cada conjunto com ele mesmo, um dia de clima severo teve de{" "}
     {formatarRazao(resumo.menorRazao)} a {formatarRazao(resumo.maiorRazao)} vezes as
     interrupções de um dia de tempo bom, e de {formatarPercentualDeZeroACem(resumo.menorPercentualEmTempoBom)}
     a {formatarPercentualDeZeroACem(resumo.maiorPercentualEmTempoBom)} das interrupções começaram em dias de

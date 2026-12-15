@@ -29,6 +29,9 @@ interface Props {
   nomeDaSerie: string;
   nomeDaReferencia?: string;
   textoDoPeriodoIncompleto?: string;
+  /** Rótulos das colunas em que a série muda de base: uma linha contínua marca a quebra antes delas. */
+  quebrasAntesDe?: string[];
+  textoDaQuebra?: string;
 }
 
 const {
@@ -37,6 +40,8 @@ const {
   nomeDaSerie,
   nomeDaReferencia,
   textoDoPeriodoIncompleto = "ano parcial",
+  quebrasAntesDe = [],
+  textoDaQuebra = "mudança na base da série",
 } = Astro.props;
 
 const LARGURA = 360;
@@ -86,6 +91,9 @@ const identificadorDaHachura = criarIdentificador("hachura-do-periodo-parcial");
 // A divisória fica entre a última coluna comparável e a primeira parcial.
 const primeiraColunaParcial = colunasPosicionadas.find((coluna) => coluna.periodoIncompleto);
 const posicaoDaDivisoria = primeiraColunaParcial ? primeiraColunaParcial.centro - larguraDaFaixa / 2 : null;
+const posicoesDasQuebras = colunasPosicionadas
+  .filter((coluna) => quebrasAntesDe.includes(coluna.rotulo))
+  .map((coluna) => coluna.centro - larguraDaFaixa / 2);
 const haReferencia = colunas.some((coluna) => coluna.referencia != null);
 ---
 
@@ -109,6 +117,11 @@ const haReferencia = colunas.some((coluna) => coluna.referencia != null);
         class="divisoria-do-periodo-parcial"
       />
     )
+  }
+  {
+    posicoesDasQuebras.map((posicao) => (
+      <line x1={posicao} x2={posicao} y1={MARGEM.superior - 6} y2={linhaDeBase} class="quebra-da-serie" />
+    ))
   }
   {
     marcasDoEixo.map((marca) => (
@@ -157,7 +170,7 @@ const haReferencia = colunas.some((coluna) => coluna.referencia != null);
   }
 </svg>
 {
-  (haReferencia || haPeriodoIncompleto) && (
+  (haReferencia || haPeriodoIncompleto || posicoesDasQuebras.length > 0) && (
     <ul class="legenda">
       <li>
         <span class="amostra amostra-de-coluna" />
@@ -173,6 +186,12 @@ const haReferencia = colunas.some((coluna) => coluna.referencia != null);
         <li>
           <span class="amostra amostra-de-coluna amostra-separada" />
           {textoDoPeriodoIncompleto}
+        </li>
+      )}
+      {posicoesDasQuebras.length > 0 && (
+        <li>
+          <span class="amostra amostra-de-quebra" />
+          {textoDaQuebra}
         </li>
       )}
     </ul>
@@ -200,6 +219,10 @@ const haReferencia = colunas.some((coluna) => coluna.referencia != null);
     stroke: var(--texto-secundario);
     stroke-width: 1;
     stroke-dasharray: 2 3;
+  }
+  .quebra-da-serie {
+    stroke: var(--texto-principal);
+    stroke-width: 1.2;
   }
   .referencia {
     stroke: var(--texto-principal);
@@ -257,6 +280,11 @@ const haReferencia = colunas.some((coluna) => coluna.referencia != null);
       var(--serie-1) 0 1.5px,
       transparent 1.5px 4px
     );
+  }
+  .amostra-de-quebra {
+    width: 2px;
+    height: 0.9rem;
+    background: var(--texto-principal);
   }
   .amostra-de-referencia {
     height: 2px;

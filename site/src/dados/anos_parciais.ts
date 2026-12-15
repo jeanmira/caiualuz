@@ -23,11 +23,14 @@ export const AVISO_DO_ANO_PARCIAL = "ano parcial";
  */
 export const AVISO_DO_PERIODO_DO_CLIMA =
   `As interrupções de ${PRIMEIRO_ANO_DO_FORMATO_NOVO} em diante ficam fora desta comparação: o arquivo mudou ` +
-  "de formato e registra um mesmo evento uma vez por município atingido.";
+  "de formato e de forma de registrar, e a quantidade não é comparável à dos anos anteriores.";
 
 export function ehAnoDoFormatoNovo(ano: number): boolean {
   return ano >= PRIMEIRO_ANO_DO_FORMATO_NOVO;
 }
+
+/** Acompanha os números de clima dos anos que ficam fora da comparação entre tempo bom e clima severo. */
+export const AVISO_DE_FORA_DA_ANALISE_DE_CLIMA = "fora da análise de clima";
 
 /** Aviso que acompanha um ano das séries de interrupções; nulo para os anos comparáveis. */
 export function montarAvisoDoAnoDasInterrupcoes(ano: number, ultimoDiaComDados: string): string | null {
@@ -38,6 +41,13 @@ export function montarAvisoDoAnoDasInterrupcoes(ano: number, ultimoDiaComDados: 
 /** Ano escrito numa tabela de interrupções, com o aviso quando ele é do formato novo. */
 export function escreverAnoDasInterrupcoes(ano: number): string {
   return ehAnoDoFormatoNovo(ano) ? `${ano} (${AVISO_DO_FORMATO_NOVO})` : String(ano);
+}
+
+/** Ano escrito numa tabela de clima: o do formato novo aparece, mas não entra na análise. */
+export function escreverAnoDaAnaliseDeClima(ano: number): string {
+  return ehAnoDoFormatoNovo(ano)
+    ? `${ano} (${AVISO_DO_FORMATO_NOVO}; ${AVISO_DE_FORA_DA_ANALISE_DE_CLIMA})`
+    : String(ano);
 }
 
 export interface PontoSeparado {
