@@ -127,7 +127,11 @@ site/tests/             testes do mapa (node --test e Playwright)
   (e o mesmo sem `--extra` para `requirements.lock`).
 - `.github/workflows/atualizar-dados.yml` roda toda segunda-feira: testa, baixa
   os arquivos novos das fontes, processa e registra `data/processed` no
-  repositório.
+  repositório. Se uma fonte estiver fora do ar, espera 10 minutos e tenta de
+  novo, até três vezes (`scripts/baixar_com_novas_tentativas.sh`); se ela não
+  voltar, a execução termina com um aviso e os dados publicados não mudam. O
+  mesmo vale quando os dados novos mudam um número citado à mão no README. Um
+  push que muda o download ou o workflow roda o mesmo caminho, sem registrar.
 
 ## Como mudar a abrangência
 

@@ -120,11 +120,33 @@ def test_atualizacao_semanal_refaz_e_registra_o_recalculo_junto_com_os_dados() -
     registrar = comandos_do_job(workflow, "registrar")
 
     # Sem isso, a primeira mudança de dados deixaria data/processed diferente do recálculo.
-    assert processar.index("caiualuz tudo") < processar.index("python -m verificacao")
+    assert processar.index("caiualuz processar") < processar.index("python -m verificacao")
     assert processar.index("python -m verificacao") < processar.index(
         "tests/test_verificacao_independente.py"
     )
     assert "git add --all data/processed docs/verificacao" in registrar
+
+
+def test_atualizacao_com_fonte_fora_do_ar_nao_processa_nem_registra() -> None:
+    workflow = ler_yaml(WORKFLOWS / "atualizar-dados.yml")
+    passos = workflow["jobs"]["processar"]["steps"]
+    posicao = next(i for i, passo in enumerate(passos) if passo.get("id") == "baixar")
+
+    assert "scripts/baixar_com_novas_tentativas.sh" in passos[posicao]["run"]
+    assert [
+        passo
+        for passo in passos[posicao + 1 :]
+        if passo.get("if")
+        not in (
+            "steps.baixar.outputs.situacao == 'baixado'",
+            # O passo dos textos só roda com as fontes baixadas.
+            "steps.textos.outputs.textos == 'em-dia'",
+        )
+    ] == []
+    condicao = workflow["jobs"]["registrar"]["if"]
+    assert "needs.processar.outputs.textos == 'em-dia'" in condicao
+    # O push só ensaia a atualização: quem registra dados é a execução semanal ou a manual.
+    assert "github.event_name != 'push'" in condicao
 
 
 def test_atualizacao_semanal_ignora_mudanca_so_na_data_de_geracao(tmp_path: Path) -> None:

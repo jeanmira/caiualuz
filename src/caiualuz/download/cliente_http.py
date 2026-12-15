@@ -28,7 +28,8 @@ registro = logging.getLogger(__name__)
 IDENTIFICACAO_DO_CLIENTE = "Mozilla/5.0 (compatible; pipeline-de-dados-abertos)"
 
 TEMPO_LIMITE_PARA_CONECTAR_EM_SEGUNDOS = 30
-TEMPO_LIMITE_SEM_RECEBER_DADOS_EM_SEGUNDOS = 300
+# O portal da ANEEL às vezes trava no meio de um arquivo: é melhor recomeçar logo.
+TEMPO_LIMITE_SEM_RECEBER_DADOS_EM_SEGUNDOS = 120
 TAMANHO_DO_BLOCO_DE_LEITURA_EM_BYTES = 1024 * 1024
 PRIMEIRO_CODIGO_DE_ERRO_DO_SERVIDOR = 500
 # 408 (tempo esgotado) e 429 (requisições demais) também se resolvem esperando.
@@ -37,6 +38,7 @@ CODIGOS_DE_FALHA_PASSAGEIRA_DO_CLIENTE = frozenset({408, 429})
 Pausa = Callable[[float], None]
 
 
+CODIGO_DE_ACESSO_RECUSADO = 403
 CODIGO_DE_ENDERECO_INEXISTENTE = 404
 PREFIXO_DE_ENDERECO_SEGURO = "https://"
 # Domínios das fontes de dados. Um endereço de outro domínio (vindo de um
@@ -65,6 +67,14 @@ class ArquivoNaoPublicado(ErroDeDownload):
 
     Tem classe própria porque, para o ano em curso, isso é esperado: o arquivo
     ainda não foi publicado. Qualquer outra falha continua sendo erro.
+    """
+
+
+class FonteIndisponivel(ErroDeDownload):
+    """A fonte está fora do ar ou recusou o acesso, mesmo depois das novas tentativas.
+
+    Tem classe própria porque não é um defeito do programa: a atualização
+    semanal espera e tenta de novo, e mantém os dados que já estão publicados.
     """
 
 
@@ -113,8 +123,8 @@ def baixar_arquivo(
     """Baixa ``endereco`` para ``destino`` e devolve o caminho gravado.
 
     Raises:
-        ErroDeDownload: se o servidor recusar o pedido ou se todas as
-            tentativas falharem.
+        FonteIndisponivel: se todas as tentativas falharem ou o acesso for recusado.
+        ErroDeDownload: se o pedido não puder ser atendido por outro motivo.
     """
     destino.parent.mkdir(parents=True, exist_ok=True)
     return _executar_com_novas_tentativas(
@@ -138,8 +148,8 @@ def buscar_json(
     """Faz uma consulta e devolve a resposta JSON já convertida.
 
     Raises:
-        ErroDeDownload: se o servidor recusar o pedido ou se todas as
-            tentativas falharem.
+        FonteIndisponivel: se todas as tentativas falharem ou o acesso for recusado.
+        ErroDeDownload: se o pedido não puder ser atendido por outro motivo.
     """
     return _executar_com_novas_tentativas(
         lambda: _buscar_json_uma_vez(sessao, endereco, parametros),
@@ -173,7 +183,7 @@ def _executar_com_novas_tentativas[Resultado](
             )
             if numero_da_tentativa < quantidade_de_tentativas:
                 esperar(espera_inicial_em_segundos * 2 ** (numero_da_tentativa - 1))
-    raise ErroDeDownload(
+    raise FonteIndisponivel(
         f"Não foi possível obter {endereco} após {quantidade_de_tentativas} tentativas."
     ) from ultima_falha
 
@@ -237,6 +247,8 @@ def _abrir_resposta(
     if not resposta.ok:
         resposta.close()
         # Erros 4xx (endereço errado, acesso negado) não mudam com nova tentativa.
+        if resposta.status_code == CODIGO_DE_ACESSO_RECUSADO:
+            raise FonteIndisponivel(f"O servidor recusou o acesso a {endereco}.")
         raise ErroDeDownload(f"O servidor respondeu {resposta.status_code} para {endereco}.")
     return resposta
 

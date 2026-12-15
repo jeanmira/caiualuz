@@ -10,6 +10,7 @@ from caiualuz.download import cliente_http
 from caiualuz.download.cliente_http import (
     ArquivoNaoPublicado,
     ErroDeDownload,
+    FonteIndisponivel,
     baixar_arquivo,
     buscar_json,
     criar_sessao,
@@ -121,6 +122,18 @@ def test_toda_requisicao_se_identifica_com_user_agent(tmp_path: Path) -> None:
     baixar_arquivo(criar_sessao(), ENDERECO, tmp_path / "arquivo")
 
     assert responses.calls[0].request.headers["User-Agent"].startswith("Mozilla/5.0")
+
+
+@pytest.mark.parametrize("situacao", [403, 429, 503])
+@responses.activate
+def test_fonte_fora_do_ar_ou_que_recusa_o_acesso_tem_erro_proprio(
+    tmp_path: Path, situacao: int
+) -> None:
+    """A atualização semanal trata esse erro como problema da fonte, e não do programa."""
+    responses.get(ENDERECO, status=situacao)
+
+    with pytest.raises(FonteIndisponivel):
+        baixar_arquivo(criar_sessao(), ENDERECO, tmp_path / "a.zip", esperar=nao_esperar)
 
 
 @responses.activate

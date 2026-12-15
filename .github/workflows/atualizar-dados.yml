@@ -10,6 +10,14 @@ on:
     # Segundas-feiras às 09:00 UTC (06:00 em Brasília).
     - cron: "0 9 * * 1"
   workflow_dispatch:
+  # Ensaio, sem registrar nada: uma mudança no download ou neste arquivo é
+  # conferida com as fontes de verdade no push, e não só na segunda-feira.
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/atualizar-dados.yml
+      - scripts/*.sh
+      - src/caiualuz/download/**
 
 # Padrão sem escrita. Só o job "registrar" recebe permissão de escrita, e ele
 # não instala nem executa nenhum pacote de terceiros.
@@ -23,7 +31,11 @@ concurrency:
 jobs:
   processar:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Cabem três tentativas de 30 minutos, as esperas e o processamento.
+    timeout-minutes: 180
+    outputs:
+      situacao: ${{ steps.baixar.outputs.situacao }}
+      textos: ${{ steps.textos.outputs.textos }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -52,40 +64,74 @@ jobs:
           key: dados-brutos-${{ github.run_id }}
           restore-keys: dados-brutos-
 
-      - name: Baixar as fontes e processar
-        run: python -m caiualuz tudo
+      # Com uma fonte fora do ar, a execução termina aqui com um aviso: os passos
+      # seguintes são pulados e os dados publicados continuam os mesmos.
+      - name: Baixar as fontes
+        id: baixar
+        run: scripts/baixar_com_novas_tentativas.sh python -m caiualuz baixar
+
+      - name: Processar
+        if: steps.baixar.outputs.situacao == 'baixado'
+        run: scripts/anotar_falha.sh python -m caiualuz processar
 
       # A segunda implementação refaz os números novos a partir dos mesmos brutos.
       # Os testes comparam data/processed com esse recálculo: os dois precisam ser
       # registrados juntos, ou a integração contínua fica vermelha.
       - name: Recalcular com a segunda implementação e conferir os dados novos
+        if: steps.baixar.outputs.situacao == 'baixado'
         run: |
-          python -m verificacao
-          pytest tests/test_dados_processados.py tests/test_verificacao_independente.py
+          scripts/anotar_falha.sh python -m verificacao
+          scripts/anotar_falha.sh pytest tests/test_dados_processados.py tests/test_verificacao_independente.py
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.baixar.outputs.situacao == 'baixado'
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: site/package-lock.json
 
       - name: Construir e verificar o site
+        if: steps.baixar.outputs.situacao == 'baixado'
         working-directory: site
         run: |
           npm ci
-          npm test
-          npm run build
-          npm run verificar
+          ../scripts/anotar_falha.sh npm test
+          ../scripts/anotar_falha.sh npm run build
+          ../scripts/anotar_falha.sh npm run verificar
+
+      # O README cita alguns números à mão. Se os dados novos mudarem um deles, o
+      # texto precisa de revisão: a execução avisa, guarda os dados para consulta e
+      # não registra nada, para o repositório nunca ter texto e dado diferentes.
+      - name: Conferir os números escritos à mão
+        id: textos
+        if: steps.baixar.outputs.situacao == 'baixado'
+        working-directory: site
+        run: |
+          if npm run test:textos; then
+            echo "textos=em-dia" >> "$GITHUB_OUTPUT"
+          else
+            aviso="Os dados novos mudaram números citados no README. Os dados publicados continuam os mesmos até o texto ser atualizado."
+            echo "::warning title=Textos a atualizar::$aviso"
+            echo "$aviso" >> "$GITHUB_STEP_SUMMARY"
+            echo "textos=a-atualizar" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Testar o site no navegador
+        if: steps.textos.outputs.textos == 'em-dia'
+        working-directory: site
+        run: |
           npx playwright install --with-deps chromium
-          npm run test:site
+          ../scripts/anotar_falha.sh npm run test:site
 
       # Os números mudam com os dados; as capturas de referência são gravadas
       # de novo com os dados desta execução e registradas junto com eles.
       - name: Gravar as capturas de referência com os dados novos
+        if: steps.textos.outputs.textos == 'em-dia'
         working-directory: site
         run: ATUALIZAR_CAPTURAS=1 npm run test:visual
 
       - name: Guardar as capturas de referência
+        if: steps.textos.outputs.textos == 'em-dia'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: capturas-de-referencia
@@ -93,6 +139,7 @@ jobs:
           retention-days: 14
 
       - name: Guardar o site construído
+        if: steps.baixar.outputs.situacao == 'baixado'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
@@ -100,6 +147,7 @@ jobs:
           retention-days: 14
 
       - name: Guardar os dados processados
+        if: steps.baixar.outputs.situacao == 'baixado'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dados-processados
@@ -107,6 +155,7 @@ jobs:
           retention-days: 14
 
       - name: Guardar o recálculo
+        if: steps.baixar.outputs.situacao == 'baixado'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verificacao
@@ -115,6 +164,7 @@ jobs:
 
   registrar:
     needs: processar
+    if: needs.processar.outputs.textos == 'em-dia' && github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -14,6 +14,7 @@
     "cores": "node scripts/relatorio_de_cores.ts",
     "demonstracao": "node scripts/gravar-demonstracao/index.mjs",
     "tipos": "astro check",
+    "test:textos": "node --test tests/numeros_publicados.test.ts",
     "test:visual": "node --test tests/regressao.test.ts",
     "ortografia": "node scripts/verificar_ortografia.mjs",
     "links": "node scripts/verificar_links.mjs",

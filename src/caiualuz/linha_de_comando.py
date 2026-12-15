@@ -17,7 +17,7 @@ from pathlib import Path
 
 from caiualuz.configuracao import Configuracao, carregar_configuracao
 from caiualuz.download import aneel
-from caiualuz.download.cliente_http import ErroDeDownload, criar_sessao
+from caiualuz.download.cliente_http import ErroDeDownload, FonteIndisponivel, criar_sessao
 from caiualuz.download.todas_as_fontes import baixar_todas_as_fontes
 from caiualuz.pipeline import processar
 
@@ -27,19 +27,25 @@ COMANDOS = ("baixar", "processar", "tudo", "conjuntos")
 ARQUIVO_DA_MALHA_DOS_CONJUNTOS = "malha_dos_conjuntos.geojson"
 CODIGO_DE_SUCESSO = 0
 CODIGO_DE_ERRO = 1
+# EX_TEMPFAIL do sysexits.h: falha temporária, vale tentar mais tarde.
+CODIGO_DE_FONTE_INDISPONIVEL = 75
 
 
 def executar(argumentos: Sequence[str] | None = None) -> int:
     """Interpreta os argumentos, executa o comando pedido e devolve o código de saída.
 
     Erros previsíveis (arquivo ausente, falha de download, dado inválido) viram
-    uma mensagem curta e o código 1, em vez de uma pilha de chamadas.
+    uma mensagem curta e o código 1, em vez de uma pilha de chamadas. Uma fonte
+    fora do ar tem código próprio: quem chamou pode esperar e tentar de novo.
     """
     opcoes = _interpretar_argumentos(argumentos)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     try:
         _executar_comando(opcoes)
-    except (FileNotFoundError, ErroDeDownload, ValueError) as erro:
+    except FonteIndisponivel as erro:
+        registro.error("%s", erro)
+        return CODIGO_DE_FONTE_INDISPONIVEL
+    except (FileNotFoundError, ErroDeDownload, aneel.RecursoNaoEncontrado, ValueError) as erro:
         registro.error("%s", erro)
         return CODIGO_DE_ERRO
     return CODIGO_DE_SUCESSO
