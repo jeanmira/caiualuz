@@ -1,0 +1,772 @@
+{
+ "dias_do_inmet": {
+  "amostra": [
+   {
+    "chuva_no_bruto": 0.0,
+    "chuva_publicada": 0.0,
+    "data_local": "2024-09-21",
+    "estacao": "A716",
+    "horas_com_chuva_e_rajada": 24,
+    "janela_utc": "2024-09-21 04h a 2024-09-22 03h",
+    "pagina": "Andirá",
+    "rajada_no_bruto": 31.32,
+    "rajada_publicada": 31.32,
+    "tipo_de_dia_publicado": "tempo_bom"
+   },
+   {
+    "chuva_no_bruto": 12.4,
+    "chuva_publicada": 12.4,
+    "data_local": "2024-12-31",
+    "estacao": "A746",
+    "horas_com_chuva_e_rajada": 24,
+    "janela_utc": "2024-12-31 04h a 2025-01-01 03h",
+    "pagina": "Pontal do Paraná",
+    "rajada_no_bruto": 17.64,
+    "rajada_publicada": 17.64,
+    "tipo_de_dia_publicado": "tempo_bom"
+   },
+   {
+    "chuva_no_bruto": 3.8,
+    "chuva_publicada": 3.8,
+    "data_local": "2021-10-24",
+    "estacao": "A752",
+    "horas_com_chuva_e_rajada": 15,
+    "janela_utc": "2021-10-24 04h a 2021-10-25 03h",
+    "pagina": "Xambrê",
+    "rajada_no_bruto": 33.48,
+    "rajada_publicada": 33.48,
+    "tipo_de_dia_publicado": "sem_dado_meteorologico"
+   },
+   {
+    "chuva_no_bruto": 14.0,
+    "chuva_publicada": 14.0,
+    "data_local": "2020-06-30",
+    "estacao": "A807",
+    "horas_com_chuva_e_rajada": 24,
+    "janela_utc": "2020-06-30 04h a 2020-07-01 03h",
+    "pagina": "Araucária",
+    "rajada_no_bruto": 96.12,
+    "rajada_publicada": 96.12,
+    "tipo_de_dia_publicado": "clima_severo"
+   },
+   {
+    "chuva_no_bruto": 31.8,
+    "chuva_publicada": 31.8,
+    "data_local": "2024-09-20",
+    "estacao": "A818",
+    "horas_com_chuva_e_rajada": 24,
+    "janela_utc": "2024-09-20 04h a 2024-09-21 03h",
+    "pagina": "Guamiranga",
+    "rajada_no_bruto": 77.04,
+    "rajada_publicada": 77.04,
+    "tipo_de_dia_publicado": "clima_severo"
+   },
+   {
+    "chuva_no_bruto": 8.8,
+    "chuva_publicada": 8.8,
+    "data_local": "2021-11-08",
+    "estacao": "A821",
+    "horas_com_chuva_e_rajada": 14,
+    "janela_utc": "2021-11-08 04h a 2021-11-09 03h",
+    "pagina": "Conselheiro Mairinck",
+    "rajada_no_bruto": 75.6,
+    "rajada_publicada": 75.6,
+    "tipo_de_dia_publicado": "clima_severo"
+   },
+   {
+    "chuva_no_bruto": 38.2,
+    "chuva_publicada": 38.2,
+    "data_local": "2022-10-31",
+    "estacao": "A825",
+    "horas_com_chuva_e_rajada": 24,
+    "janela_utc": "2022-10-31 04h a 2022-11-01 03h",
+    "pagina": "Nova Olímpia",
+    "rajada_no_bruto": 51.12,
+    "rajada_publicada": 51.12,
+    "tipo_de_dia_publicado": "tempo_bom"
+   },
+   {
+    "chuva_no_bruto": null,
+    "chuva_publicada": null,
+    "data_local": "2020-04-06",
+    "estacao": "A835",
+    "horas_com_chuva_e_rajada": 0,
+    "janela_utc": "2020-04-06 04h a 2020-04-07 03h",
+    "pagina": "Bom Sucesso",
+    "rajada_no_bruto": 60.84,
+    "rajada_publicada": 60.84,
+    "tipo_de_dia_publicado": "clima_severo"
+   },
+   {
+    "chuva_no_bruto": 0.0,
+    "chuva_publicada": 0.0,
+    "data_local": "2023-10-09",
+    "estacao": "A835",
+    "horas_com_chuva_e_rajada": 24,
+    "janela_utc": "2023-10-09 04h a 2023-10-10 03h",
+    "pagina": "Mandaguaçu",
+    "rajada_no_bruto": 24.48,
+    "rajada_publicada": 24.48,
+    "tipo_de_dia_publicado": "tempo_bom"
+   },
+   {
+    "chuva_no_bruto": 0.4,
+    "chuva_publicada": 0.4,
+    "data_local": "2024-09-13",
+    "estacao": "A876",
+    "horas_com_chuva_e_rajada": 24,
+    "janela_utc": "2024-09-13 04h a 2024-09-14 03h",
+    "pagina": "Clevelândia",
+    "rajada_no_bruto": 103.68,
+    "rajada_publicada": 103.68,
+    "tipo_de_dia_publicado": "clima_severo"
+   }
+  ],
+  "dias_com_valores_diferentes_entre_paginas": 0,
+  "dias_publicados_distintos": 804
+ },
+ "fusos": {
+  "aneel_inicio_por_hora_local": [
+   {
+    "hora_local": 0,
+    "nao_programadas": 29675,
+    "programadas": 41
+   },
+   {
+    "hora_local": 1,
+    "nao_programadas": 24064,
+    "programadas": 40
+   },
+   {
+    "hora_local": 2,
+    "nao_programadas": 20573,
+    "programadas": 22
+   },
+   {
+    "hora_local": 3,
+    "nao_programadas": 20773,
+    "programadas": 12
+   },
+   {
+    "hora_local": 4,
+    "nao_programadas": 22049,
+    "programadas": 10
+   },
+   {
+    "hora_local": 5,
+    "nao_programadas": 41815,
+    "programadas": 42
+   },
+   {
+    "hora_local": 6,
+    "nao_programadas": 87741,
+    "programadas": 219
+   },
+   {
+    "hora_local": 7,
+    "nao_programadas": 138488,
+    "programadas": 1772
+   },
+   {
+    "hora_local": 8,
+    "nao_programadas": 185590,
+    "programadas": 16019
+   },
+   {
+    "hora_local": 9,
+    "nao_programadas": 188147,
+    "programadas": 47728
+   },
+   {
+    "hora_local": 10,
+    "nao_programadas": 177933,
+    "programadas": 44639
+   },
+   {
+    "hora_local": 11,
+    "nao_programadas": 159749,
+    "programadas": 9252
+   },
+   {
+    "hora_local": 12,
+    "nao_programadas": 140932,
+    "programadas": 5297
+   },
+   {
+    "hora_local": 13,
+    "nao_programadas": 159067,
+    "programadas": 29006
+   },
+   {
+    "hora_local": 14,
+    "nao_programadas": 174681,
+    "programadas": 18662
+   },
+   {
+    "hora_local": 15,
+    "nao_programadas": 181500,
+    "programadas": 5400
+   },
+   {
+    "hora_local": 16,
+    "nao_programadas": 186519,
+    "programadas": 1917
+   },
+   {
+    "hora_local": 17,
+    "nao_programadas": 186020,
+    "programadas": 965
+   },
+   {
+    "hora_local": 18,
+    "nao_programadas": 187028,
+    "programadas": 519
+   },
+   {
+    "hora_local": 19,
+    "nao_programadas": 153825,
+    "programadas": 208
+   },
+   {
+    "hora_local": 20,
+    "nao_programadas": 106488,
+    "programadas": 87
+   },
+   {
+    "hora_local": 21,
+    "nao_programadas": 78696,
+    "programadas": 38
+   },
+   {
+    "hora_local": 22,
+    "nao_programadas": 57443,
+    "programadas": 48
+   },
+   {
+    "hora_local": 23,
+    "nao_programadas": 41150,
+    "programadas": 42
+   }
+  ],
+  "inmet_hora_utc_da_temperatura_maxima": [
+   {
+    "dias": 7113,
+    "hora_utc": 0
+   },
+   {
+    "dias": 1069,
+    "hora_utc": 1
+   },
+   {
+    "dias": 516,
+    "hora_utc": 2
+   },
+   {
+    "dias": 289,
+    "hora_utc": 3
+   },
+   {
+    "dias": 193,
+    "hora_utc": 4
+   },
+   {
+    "dias": 151,
+    "hora_utc": 5
+   },
+   {
+    "dias": 118,
+    "hora_utc": 6
+   },
+   {
+    "dias": 96,
+    "hora_utc": 7
+   },
+   {
+    "dias": 76,
+    "hora_utc": 8
+   },
+   {
+    "dias": 60,
+    "hora_utc": 9
+   },
+   {
+    "dias": 71,
+    "hora_utc": 10
+   },
+   {
+    "dias": 196,
+    "hora_utc": 11
+   },
+   {
+    "dias": 651,
+    "hora_utc": 12
+   },
+   {
+    "dias": 2064,
+    "hora_utc": 13
+   },
+   {
+    "dias": 5327,
+    "hora_utc": 14
+   },
+   {
+    "dias": 11863,
+    "hora_utc": 15
+   },
+   {
+    "dias": 23608,
+    "hora_utc": 16
+   },
+   {
+    "dias": 44747,
+    "hora_utc": 17
+   },
+   {
+    "dias": 61445,
+    "hora_utc": 18
+   },
+   {
+    "dias": 40674,
+    "hora_utc": 19
+   },
+   {
+    "dias": 8908,
+    "hora_utc": 20
+   },
+   {
+    "dias": 646,
+    "hora_utc": 21
+   },
+   {
+    "dias": 91,
+    "hora_utc": 22
+   },
+   {
+    "dias": 180,
+    "hora_utc": 23
+   }
+  ]
+ },
+ "interrupcoes": [
+  {
+   "arquivo": 2020,
+   "conjunto": 14637,
+   "duracao_em_minutos": 97.03,
+   "fim_local": "2020-10-04 21:42:00",
+   "identificador": "2042774238-14637",
+   "inicio_local": "2020-10-04 20:04:58",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 2,
+   "paginas_que_contam": ["Coronel Domingos Soares", "Palmas"],
+   "programada": false
+  },
+  {
+   "arquivo": 2020,
+   "conjunto": 14652,
+   "duracao_em_minutos": 537.0,
+   "fim_local": "2020-06-04 19:21:00",
+   "identificador": "2001822851-2001822871-14652",
+   "inicio_local": "2020-06-04 10:24:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 7,
+   "paginas_que_contam": ["Antônio Olinto", "Campo do Tenente", "Lapa", "Mandirituba", "Quitandinha", "Rio Negro"],
+   "programada": false
+  },
+  {
+   "arquivo": 2020,
+   "conjunto": 14658,
+   "duracao_em_minutos": 431.17,
+   "fim_local": "2020-05-24 11:45:00",
+   "identificador": "2042722549-14658",
+   "inicio_local": "2020-05-24 04:33:50",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 17,
+   "paginas_que_contam": ["Ampére", "Barracão", "Bom Jesus do Sul", "Bom Sucesso do Sul", "Enéas Marques", "Flor da Serra do Sul", "Francisco Beltrão", "Itapejara d'Oeste", "Manfrinópolis", "Marmeleiro", "Nova Esperança do Sudoeste", "Pinhal de São Bento", "Renascença", "Salgado Filho"],
+   "programada": false
+  },
+  {
+   "arquivo": 2020,
+   "conjunto": 15567,
+   "duracao_em_minutos": 123.35,
+   "fim_local": "2020-04-26 13:31:00",
+   "identificador": "2001812569-15567",
+   "inicio_local": "2020-04-26 11:27:39",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 1,
+   "paginas_que_contam": ["Campo Magro", "Curitiba"],
+   "programada": false
+  },
+  {
+   "arquivo": 2020,
+   "conjunto": 15574,
+   "duracao_em_minutos": 120.77,
+   "fim_local": "2020-05-23 10:10:00",
+   "identificador": "1011463139-15574",
+   "inicio_local": "2020-05-23 08:09:14",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 6,
+   "paginas_que_contam": ["Carambeí", "Ponta Grossa", "Tibagi"],
+   "programada": false
+  },
+  {
+   "arquivo": 2020,
+   "conjunto": 15920,
+   "duracao_em_minutos": 145.83,
+   "fim_local": "2020-02-27 08:37:00",
+   "identificador": "2001798375-15920",
+   "inicio_local": "2020-02-27 06:11:10",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 1,
+   "paginas_que_contam": [],
+   "programada": false
+  },
+  {
+   "arquivo": 2020,
+   "conjunto": 15934,
+   "duracao_em_minutos": 86.95,
+   "fim_local": "2020-05-13 11:25:00",
+   "identificador": "1021698577-15934",
+   "inicio_local": "2020-05-13 09:58:03",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 11,
+   "paginas_que_contam": ["Bom Sucesso", "Cambira", "Jandaia do Sul", "Mandaguari", "Marumbi", "São Pedro do Ivaí"],
+   "programada": false
+  },
+  {
+   "arquivo": 2020,
+   "conjunto": 15950,
+   "duracao_em_minutos": 13.0,
+   "fim_local": "2020-04-06 19:27:00",
+   "identificador": "2001808222-15950",
+   "inicio_local": "2020-04-06 19:14:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 6,
+   "paginas_que_contam": ["Adrianópolis", "Cerro Azul", "Tunas do Paraná", "Doutor Ulysses"],
+   "programada": false
+  },
+  {
+   "arquivo": 2021,
+   "conjunto": 12640,
+   "duracao_em_minutos": 150.0,
+   "fim_local": "2021-08-02 16:25:00",
+   "identificador": "1455652",
+   "inicio_local": "2021-08-02 13:55:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 1,
+   "paginas_que_contam": ["Campo Largo"],
+   "programada": false
+  },
+  {
+   "arquivo": 2021,
+   "conjunto": 14602,
+   "duracao_em_minutos": 64.8,
+   "fim_local": "2021-02-17 16:26:00",
+   "identificador": "2042842317-14602",
+   "inicio_local": "2021-02-17 15:21:12",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 15,
+   "paginas_que_contam": ["Altamira do Paraná", "Anahy", "Cafelândia", "Campina da Lagoa", "Corbélia", "Iguatu", "Iracema do Oeste", "Jesuítas", "Nova Aurora", "Nova Cantu", "Ubiratã"],
+   "programada": false
+  },
+  {
+   "arquivo": 2021,
+   "conjunto": 14623,
+   "duracao_em_minutos": 37.7,
+   "fim_local": "2021-03-05 12:28:00",
+   "identificador": "1021773946-14623",
+   "inicio_local": "2021-03-05 11:50:18",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 5,
+   "paginas_que_contam": ["Conselheiro Mairinck", "Guapirama", "Jundiaí do Sul", "Santo Antônio da Platina", "Tomazina"],
+   "programada": false
+  },
+  {
+   "arquivo": 2021,
+   "conjunto": 15565,
+   "duracao_em_minutos": 175.7,
+   "fim_local": "2021-01-25 12:12:00",
+   "identificador": "1011532421-15565",
+   "inicio_local": "2021-01-25 09:16:18",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 16,
+   "paginas_que_contam": ["Fernandes Pinheiro", "Inácio Martins", "Irati", "Rebouças", "Teixeira Soares"],
+   "programada": false
+  },
+  {
+   "arquivo": 2021,
+   "conjunto": 15572,
+   "duracao_em_minutos": 118.0,
+   "fim_local": "2021-03-25 15:15:00",
+   "identificador": "2031847525-15572",
+   "inicio_local": "2021-03-25 13:17:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 8,
+   "paginas_que_contam": ["Icaraíma", "Umuarama", "Alto Paraíso", "Xambrê"],
+   "programada": true
+  },
+  {
+   "arquivo": 2021,
+   "conjunto": 15931,
+   "duracao_em_minutos": 320.0,
+   "fim_local": "2021-03-03 15:35:00",
+   "identificador": "1021773340-15931",
+   "inicio_local": "2021-03-03 10:15:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 16,
+   "paginas_que_contam": ["Carlópolis", "Joaquim Távora", "Quatiguá", "Ribeirão Claro", "Salto do Itararé", "Santana do Itararé", "São José da Boa Vista", "Siqueira Campos", "Wenceslau Braz"],
+   "programada": true
+  },
+  {
+   "arquivo": 2022,
+   "conjunto": 14651,
+   "duracao_em_minutos": 345.0,
+   "fim_local": "2022-09-13 13:59:00",
+   "identificador": "2031995566-14651",
+   "inicio_local": "2022-09-13 08:14:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 15,
+   "paginas_que_contam": ["Amaporã", "Diamante do Norte", "Itaúna do Sul", "Loanda", "Marilena", "Nova Londrina", "Planaltina do Paraná", "Porto Rico", "Querência do Norte", "Santa Cruz de Monte Castelo", "Santa Isabel do Ivaí", "Santa Mônica", "São Pedro do Paraná"],
+   "programada": false
+  },
+  {
+   "arquivo": 2022,
+   "conjunto": 15959,
+   "duracao_em_minutos": 1216.0,
+   "fim_local": "2022-03-16 16:08:00",
+   "identificador": "1011637319-15959",
+   "inicio_local": "2022-03-15 19:52:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 9,
+   "paginas_que_contam": ["Bituruna", "Cruz Machado", "General Carneiro", "Inácio Martins", "Paula Freitas", "Porto Vitória", "União da Vitória"],
+   "programada": false
+  },
+  {
+   "arquivo": 2022,
+   "conjunto": 15970,
+   "duracao_em_minutos": 129.0,
+   "fim_local": "2022-10-17 17:00:00",
+   "identificador": "2002114947-15970",
+   "inicio_local": "2022-10-17 14:51:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 8,
+   "paginas_que_contam": ["Almirante Tamandaré", "Cerro Azul", "Itaperuçu", "Rio Branco do Sul"],
+   "programada": false
+  },
+  {
+   "arquivo": 2023,
+   "conjunto": 14632,
+   "duracao_em_minutos": 1195.0,
+   "fim_local": "2023-03-23 14:30:00",
+   "identificador": "1011742331-1011742353-14632",
+   "inicio_local": "2023-03-22 18:35:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 15,
+   "paginas_que_contam": ["Boa Ventura de São Roque", "Campina do Simão", "Cândido de Abreu", "Pitanga", "Reserva", "Rio Branco do Ivaí", "Santa Maria do Oeste", "Turvo"],
+   "programada": false
+  },
+  {
+   "arquivo": 2023,
+   "conjunto": 15928,
+   "duracao_em_minutos": 108.0,
+   "fim_local": "2023-09-10 09:06:00",
+   "identificador": "2043268284-15928",
+   "inicio_local": "2023-09-10 07:18:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 13,
+   "paginas_que_contam": ["Ouro Verde do Oeste", "São José das Palmeiras", "São Pedro do Iguaçu", "Toledo"],
+   "programada": false
+  },
+  {
+   "arquivo": 2024,
+   "conjunto": 15571,
+   "duracao_em_minutos": 141.0,
+   "fim_local": "2024-09-06 08:58:00",
+   "identificador": "2032227055-15571",
+   "inicio_local": "2024-09-06 06:37:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 19,
+   "paginas_que_contam": ["Alto Piquiri", "Cafezal do Sul", "Cruzeiro do Oeste", "Douradina", "Iporã", "Ivaté", "Maria Helena", "Perobal", "Tapejara", "Tapira", "Tuneiras do Oeste", "Umuarama"],
+   "programada": false
+  },
+  {
+   "arquivo": 2024,
+   "conjunto": 15958,
+   "duracao_em_minutos": 267.0,
+   "fim_local": "2024-12-30 13:56:00",
+   "identificador": "1011929878-15958",
+   "inicio_local": "2024-12-30 09:29:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 14,
+   "paginas_que_contam": ["Imbaú", "Ortigueira", "Reserva", "Telêmaco Borba", "Tibagi"],
+   "programada": false
+  },
+  {
+   "arquivo": 2024,
+   "conjunto": 15970,
+   "duracao_em_minutos": 1025.0,
+   "fim_local": "2024-12-11 02:45:00",
+   "identificador": "2002432245-2002432469-15970",
+   "inicio_local": "2024-12-10 09:40:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 8,
+   "paginas_que_contam": ["Almirante Tamandaré", "Cerro Azul", "Itaperuçu", "Rio Branco do Sul"],
+   "programada": false
+  },
+  {
+   "arquivo": 2024,
+   "conjunto": 16780,
+   "duracao_em_minutos": 87.0,
+   "fim_local": "2024-06-28 20:33:00",
+   "identificador": "1022098620-16780",
+   "inicio_local": "2024-06-28 19:06:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 18,
+   "paginas_que_contam": ["Arapoti", "Carlópolis", "Joaquim Távora", "Quatiguá", "Salto do Itararé", "Santana do Itararé", "São José da Boa Vista", "Sengés", "Siqueira Campos", "Tomazina", "Wenceslau Braz"],
+   "programada": false
+  },
+  {
+   "arquivo": 2025,
+   "conjunto": 14662,
+   "duracao_em_minutos": 163.0,
+   "fim_local": "2025-02-14 20:50:00",
+   "identificador": "1022166010-14662",
+   "inicio_local": "2025-02-14 18:07:00",
+   "linhas_iguais_no_bruto": 2,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 13,
+   "paginas_que_contam": ["Borrazópolis", "Califórnia", "Cruzmaltina", "Faxinal", "Londrina", "Marilândia do Sul", "Mauá da Serra", "Novo Itacolomi", "Rio Bom", "Tamarana"],
+   "programada": false
+  },
+  {
+   "arquivo": 2025,
+   "conjunto": 14665,
+   "duracao_em_minutos": 653.0,
+   "fim_local": "2025-12-13 03:07:00",
+   "identificador": "2503599660360020-755145849-14665",
+   "inicio_local": "2025-12-12 16:14:00",
+   "linhas_iguais_no_bruto": 2,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 12,
+   "paginas_que_contam": ["Congonhinhas", "Cornélio Procópio", "Leópolis", "Nova Fátima", "Rancho Alegre", "Ribeirão do Pinhal", "Santa Mariana", "Sertaneja", "Uraí"],
+   "programada": false
+  },
+  {
+   "arquivo": 2025,
+   "conjunto": 15924,
+   "duracao_em_minutos": 78.0,
+   "fim_local": "2025-07-31 10:41:00",
+   "identificador": "2002533814-740506078-15924",
+   "inicio_local": "2025-07-31 09:23:00",
+   "linhas_iguais_no_bruto": 2,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 9,
+   "paginas_que_contam": ["Araucária", "Contenda"],
+   "programada": false
+  },
+  {
+   "arquivo": 2025,
+   "conjunto": 16760,
+   "duracao_em_minutos": 48.0,
+   "fim_local": "2025-09-20 18:17:00",
+   "identificador": "2043645764-751635597-16760",
+   "inicio_local": "2025-09-20 17:29:00",
+   "linhas_iguais_no_bruto": 2,
+   "municipio": null,
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 16,
+   "paginas_que_contam": ["Braganey", "Cafelândia", "Corbélia", "Iguatu", "Nova Aurora"],
+   "programada": false
+  },
+  {
+   "arquivo": 2026,
+   "conjunto": 14642,
+   "duracao_em_minutos": 302.0,
+   "fim_local": "2026-03-20 17:25:00",
+   "identificador": "2043757710-4122156-727701076-14642",
+   "inicio_local": "2026-03-20 12:23:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": "4122156",
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 12,
+   "paginas_que_contam": ["Candói", "Cantagalo", "Goioxim", "Laranjal", "Laranjeiras do Sul", "Marquinho", "Nova Laranjeiras", "Palmital", "Porto Barreiro", "Rio Bonito do Iguaçu", "Saudade do Iguaçu", "Virmond"],
+   "programada": false
+  },
+  {
+   "arquivo": 2026,
+   "conjunto": 15928,
+   "duracao_em_minutos": 91.0,
+   "fim_local": "2026-09-19 23:06:00",
+   "identificador": "261231741412317421",
+   "inicio_local": "2026-09-19 21:35:00",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": "4117453",
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 13,
+   "paginas_que_contam": ["Ouro Verde do Oeste", "São José das Palmeiras", "São Pedro do Iguaçu", "Toledo"],
+   "programada": false
+  },
+  {
+   "arquivo": 2026,
+   "conjunto": 16768,
+   "duracao_em_minutos": 56.87,
+   "fim_local": "2026-09-20 11:04:54",
+   "identificador": "261232036912321027_2",
+   "inicio_local": "2026-09-20 10:08:02",
+   "linhas_iguais_no_bruto": 1,
+   "municipio": "4109757",
+   "municipio_confere": true,
+   "municipios_do_conjunto_no_pr": 14,
+   "paginas_que_contam": ["Braganey", "Campo Bonito", "Cascavel", "Catanduvas", "Diamante do Sul", "Guaraniaçu", "Ibema"],
+   "programada": false
+  }
+ ]
+}

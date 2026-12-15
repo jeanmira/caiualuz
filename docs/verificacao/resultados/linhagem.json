@@ -1,0 +1,292 @@
+{
+ "clima": {
+  "dias_por_estacao": 247326,
+  "por_ano": [
+   {
+    "ano": 2020,
+    "estacoes": 138,
+    "horas_com_chuva_e_rajada": 782846,
+    "horas_sem_nenhuma_das_duas": 302585,
+    "linhas": 1212192
+   },
+   {
+    "ano": 2021,
+    "estacoes": 137,
+    "horas_com_chuva_e_rajada": 510489,
+    "horas_sem_nenhuma_das_duas": 566863,
+    "linhas": 1200120
+   },
+   {
+    "ano": 2022,
+    "estacoes": 114,
+    "horas_com_chuva_e_rajada": 605887,
+    "horas_sem_nenhuma_das_duas": 314414,
+    "linhas": 998640
+   },
+   {
+    "ano": 2023,
+    "estacoes": 117,
+    "horas_com_chuva_e_rajada": 819936,
+    "horas_sem_nenhuma_das_duas": 90035,
+    "linhas": 1024920
+   },
+   {
+    "ano": 2024,
+    "estacoes": 117,
+    "horas_com_chuva_e_rajada": 787510,
+    "horas_sem_nenhuma_das_duas": 115743,
+    "linhas": 1027728
+   },
+   {
+    "ano": 2025,
+    "estacoes": 117,
+    "horas_com_chuva_e_rajada": 633339,
+    "horas_sem_nenhuma_das_duas": 227144,
+    "linhas": 1024920
+   },
+   {
+    "ano": 2026,
+    "estacoes": 117,
+    "horas_com_chuva_e_rajada": 495508,
+    "horas_sem_nenhuma_das_duas": 232743,
+    "linhas": 936720
+   }
+  ],
+  "repeticoes": {
+   "instantes_com_valores_diferentes": 0,
+   "instantes_repetidos": 0
+  }
+ },
+ "distribuidoras_do_recorte_fora_do_estado": [
+  {
+   "ano": 2020,
+   "linhas": 36675,
+   "sigla": "CPFL JAGUARI"
+  },
+  {
+   "ano": 2020,
+   "linhas": 77932,
+   "sigla": "ESS"
+  },
+  {
+   "ano": 2021,
+   "linhas": 35391,
+   "sigla": "CPFL JAGUARI"
+  },
+  {
+   "ano": 2021,
+   "linhas": 82843,
+   "sigla": "ESS"
+  },
+  {
+   "ano": 2022,
+   "linhas": 36226,
+   "sigla": "CPFL JAGUARI"
+  },
+  {
+   "ano": 2022,
+   "linhas": 89460,
+   "sigla": "ESS"
+  },
+  {
+   "ano": 2023,
+   "linhas": 44619,
+   "sigla": "CPFL JAGUARI"
+  },
+  {
+   "ano": 2023,
+   "linhas": 108352,
+   "sigla": "ESS"
+  },
+  {
+   "ano": 2024,
+   "linhas": 41100,
+   "sigla": "CPFL JAGUARI"
+  },
+  {
+   "ano": 2024,
+   "linhas": 97729,
+   "sigla": "ESS"
+  },
+  {
+   "ano": 2025,
+   "linhas": 80470,
+   "sigla": "CPFL JAGUARI"
+  },
+  {
+   "ano": 2025,
+   "linhas": 216316,
+   "sigla": "ESS"
+  },
+  {
+   "ano": 2026,
+   "linhas": 49,
+   "sigla": "COPEL-DIS"
+  },
+  {
+   "ano": 2026,
+   "linhas": 65016,
+   "sigla": "CPFL JAGUARI"
+  },
+  {
+   "ano": 2026,
+   "linhas": 75536,
+   "sigla": "ESS"
+  }
+ ],
+ "indicadores": {
+  "conjuntos_e_anos": 1165,
+  "linhas_das_distribuidoras_no_periodo": 693686,
+  "linhas_distintas_do_recorte": 272131,
+  "linhas_no_arquivo": 8797337,
+  "meses_com_valores_divergentes": 0
+ },
+ "interrupcoes_por_ano": {
+  "2020": {
+   "com_expurgo_no_dec": 78616,
+   "conjuntos": 165,
+   "duracao_entre_1_segundo_e_3_minutos": 78038,
+   "duracao_zero": 68039,
+   "entram_na_contagem": 440544,
+   "fim_antes_do_inicio": 0,
+   "linhas_com_data_ausente_no_pais": 0,
+   "linhas_com_data_ilegivel": 0,
+   "linhas_das_distribuidoras": 701251,
+   "linhas_de_outras_distribuidoras_em_conjuntos_do_estado": 5373,
+   "linhas_de_outro_ano": 0,
+   "linhas_distintas": 586621,
+   "linhas_dos_conjuntos_do_estado": 586644,
+   "linhas_no_arquivo": 7877615,
+   "mais_de_30_dias": 3,
+   "nao_programadas": 412016,
+   "programadas": 28528,
+   "removidas_por_duplicata_exata": 23
+  },
+  "2021": {
+   "com_expurgo_no_dec": 78167,
+   "conjuntos": 165,
+   "duracao_entre_1_segundo_e_3_minutos": 89099,
+   "duracao_zero": 60929,
+   "entram_na_contagem": 436987,
+   "fim_antes_do_inicio": 0,
+   "linhas_com_data_ausente_no_pais": 0,
+   "linhas_com_data_ilegivel": 0,
+   "linhas_das_distribuidoras": 705318,
+   "linhas_de_outras_distribuidoras_em_conjuntos_do_estado": 5110,
+   "linhas_de_outro_ano": 0,
+   "linhas_distintas": 587015,
+   "linhas_dos_conjuntos_do_estado": 587084,
+   "linhas_no_arquivo": 7810670,
+   "mais_de_30_dias": 1,
+   "nao_programadas": 407795,
+   "programadas": 29192,
+   "removidas_por_duplicata_exata": 69
+  },
+  "2022": {
+   "com_expurgo_no_dec": 95348,
+   "conjuntos": 167,
+   "duracao_entre_1_segundo_e_3_minutos": 87269,
+   "duracao_zero": 49265,
+   "entram_na_contagem": 479397,
+   "fim_antes_do_inicio": 0,
+   "linhas_com_data_ausente_no_pais": 0,
+   "linhas_com_data_ilegivel": 0,
+   "linhas_das_distribuidoras": 741659,
+   "linhas_de_outras_distribuidoras_em_conjuntos_do_estado": 7168,
+   "linhas_de_outro_ano": 0,
+   "linhas_distintas": 615931,
+   "linhas_dos_conjuntos_do_estado": 615973,
+   "linhas_no_arquivo": 8495616,
+   "mais_de_30_dias": 0,
+   "nao_programadas": 449607,
+   "programadas": 29790,
+   "removidas_por_duplicata_exata": 42
+  },
+  "2023": {
+   "com_expurgo_no_dec": 156461,
+   "conjuntos": 167,
+   "duracao_entre_1_segundo_e_3_minutos": 109872,
+   "duracao_zero": 57535,
+   "entram_na_contagem": 548086,
+   "fim_antes_do_inicio": 0,
+   "linhas_com_data_ausente_no_pais": 0,
+   "linhas_com_data_ilegivel": 0,
+   "linhas_das_distribuidoras": 868487,
+   "linhas_de_outras_distribuidoras_em_conjuntos_do_estado": 8125,
+   "linhas_de_outro_ano": 0,
+   "linhas_distintas": 715493,
+   "linhas_dos_conjuntos_do_estado": 715516,
+   "linhas_no_arquivo": 9177911,
+   "mais_de_30_dias": 3,
+   "nao_programadas": 518765,
+   "programadas": 29321,
+   "removidas_por_duplicata_exata": 23
+  },
+  "2024": {
+   "com_expurgo_no_dec": 98306,
+   "conjuntos": 167,
+   "duracao_entre_1_segundo_e_3_minutos": 97213,
+   "duracao_zero": 63419,
+   "entram_na_contagem": 502754,
+   "fim_antes_do_inicio": 0,
+   "linhas_com_data_ausente_no_pais": 0,
+   "linhas_com_data_ilegivel": 0,
+   "linhas_das_distribuidoras": 802821,
+   "linhas_de_outras_distribuidoras_em_conjuntos_do_estado": 6996,
+   "linhas_de_outro_ano": 0,
+   "linhas_distintas": 663386,
+   "linhas_dos_conjuntos_do_estado": 663992,
+   "linhas_no_arquivo": 9211251,
+   "mais_de_30_dias": 0,
+   "nao_programadas": 469836,
+   "programadas": 32918,
+   "removidas_por_duplicata_exata": 606
+  },
+  "2025": {
+   "com_expurgo_no_dec": 146593,
+   "conjuntos": 167,
+   "duracao_entre_1_segundo_e_3_minutos": 96998,
+   "duracao_zero": 81435,
+   "entram_na_contagem": 524163,
+   "fim_antes_do_inicio": 0,
+   "linhas_com_data_ausente_no_pais": 0,
+   "linhas_com_data_ilegivel": 0,
+   "linhas_das_distribuidoras": 1702064,
+   "linhas_de_outras_distribuidoras_em_conjuntos_do_estado": 14484,
+   "linhas_de_outro_ano": 0,
+   "linhas_distintas": 702596,
+   "linhas_dos_conjuntos_do_estado": 1405278,
+   "linhas_no_arquivo": 19424656,
+   "mais_de_30_dias": 1,
+   "nao_programadas": 491927,
+   "programadas": 32236,
+   "removidas_por_duplicata_exata": 702682
+  },
+  "2026": {
+   "com_expurgo_no_dec": 161139,
+   "conjuntos": 171,
+   "duracao_entre_1_segundo_e_3_minutos": 47006,
+   "duracao_zero": 0,
+   "entram_na_contagem": 526098,
+   "fim_antes_do_inicio": 0,
+   "linhas_com_data_ausente_no_pais": 20299,
+   "linhas_com_data_ilegivel": 0,
+   "linhas_das_distribuidoras": 713705,
+   "linhas_de_outras_distribuidoras_em_conjuntos_do_estado": 5834,
+   "linhas_de_outro_ano": 0,
+   "linhas_distintas": 573104,
+   "linhas_dos_conjuntos_do_estado": 573104,
+   "linhas_no_arquivo": 7797480,
+   "mais_de_30_dias": 218,
+   "nao_programadas": 498826,
+   "programadas": 27272,
+   "removidas_por_duplicata_exata": 0
+  }
+ },
+ "limites": {
+  "limites_divergentes": 0,
+  "linhas_das_distribuidoras": 29390,
+  "linhas_distintas": 15074,
+  "linhas_no_arquivo": 428210
+ }
+}

@@ -43,6 +43,9 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers"
+# A raiz entra no caminho de importação para os testes acharem o pacote
+# "verificacao", que fica fora de src por não fazer parte do pipeline.
+pythonpath = ["."]
 markers = [
     "unit: testa uma função isolada, sem rede nem arquivos externos",
     "integration: testa várias etapas do pipeline juntas, com dados sintéticos",
@@ -58,7 +61,7 @@ show_missing = true
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests"]
+src = ["src", "tests", "."]
 
 [tool.ruff.lint]
 # E/F: erros básicos; I: ordem dos imports; N: nomes; B: armadilhas comuns;
