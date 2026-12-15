@@ -59,15 +59,43 @@ dados do Poder Executivo federal (Decreto nº 8.777/2016, arts. 3º, IV, e 4º):
 - contorno dos conjuntos elétricos: ANEEL, Base de Dados Geográfica da
   Distribuidora (BDGD), <https://dadosabertos-aneel.opendata.arcgis.com/>;
 - clima: INMET, dados históricos das estações automáticas,
-  <https://portal.inmet.gov.br/dadoshistoricos>. O INMET informa que "o uso e
-  aplicação desses dados é de responsabilidade do usuário";
+  <https://portal.inmet.gov.br/dadoshistoricos> (detalhe abaixo);
 - malha municipal e população: IBGE, <https://www.ibge.gov.br/>.
 
 Esses arquivos seguem disponibilizados junto do banco de dados sob ODbL, sem
 restrição adicional do projeto, mantidos os créditos acima.
 
+### Clima: INMET
+
+> Dados meteorológicos: Instituto Nacional de Meteorologia (INMET), dados
+> históricos das estações automáticas
+> (<https://portal.inmet.gov.br/dadoshistoricos>). Processamento: projeto Caiu a
+> Luz.
+
+Consulta feita em 15/12/2026 às páginas oficiais do INMET:
+
+- **Licença:** nenhuma das páginas consultadas declara uma licença ou um termo de
+  uso para os dados: [dados históricos](https://portal.inmet.gov.br/dadoshistoricos),
+  [BDMEP](https://bdmep.inmet.gov.br/) (tela inicial) e
+  [Sobre o INMET](https://portal.inmet.gov.br/sobre).
+- **Acesso e responsabilidade:** a página
+  [Saiba como acessar os dados meteorológicos disponíveis no site do Inmet](https://portal.inmet.gov.br/noticias/saiba-como-acessar-os-dados-meteorol%C3%B3gicos-dispon%C3%ADveis-no-site-do-inmet),
+  de 26/06/2024, informa que os dados "são públicos e podem ser acessados
+  gratuitamente" e que "o uso e aplicação desses dados é de responsabilidade do
+  usuário".
+- **Qualidade:** a mesma página informa que "os dados das estações automáticas são
+  brutos e não passam por um processo de consistência (validação)".
+- **Regra geral:** o [Decreto nº 8.777/2016](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2016/decreto/d8777.htm)
+  trata da livre utilização dos dados do Poder Executivo federal (art. 4º) e
+  define dados abertos como os que podem ser usados com crédito à autoria ou à
+  fonte (art. 2º, III). Ele não cita o INMET pelo nome.
+
+O projeto não redistribui os arquivos do INMET: publica só contagens, médias e
+classificações de dias calculadas a partir deles, sempre com o crédito acima. Se
+o INMET publicar uma licença, vale o que ela disser.
+
 ## Obras produzidas
 
-Páginas, mapas, gráficos e relatórios em PDF feitos com estes dados são obras
+Páginas, mapas e gráficos feitos com estes dados são obras
 produzidas ("Produced Works", seção 4.5 da ODbL) e trazem o aviso: "Contém
 dados da ANEEL, disponibilizados sob a licença ODbL 1.0."
