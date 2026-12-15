@@ -25,7 +25,10 @@ const metadados = lerJson<{ quantidade_de_municipios: number; distribuidoras: un
 const toledo = lerJson<{
   clima: { dias_sem_dado_so_com_a_estacao_mais_proxima: number; resumo: { tipo_de_dia: string; dias: number }[] };
 }>("municipios/toledo.json");
-const climaDoEstado = lerJson<{ sensibilidade: LinhaDeSensibilidade[] }>("clima_do_estado.json");
+const climaDoEstado = lerJson<{
+  sensibilidade: LinhaDeSensibilidade[];
+  sensibilidade_da_cobertura: { pares_de_municipio_e_ano: number; razao_ajustada: number }[];
+}>("clima_do_estado.json");
 const readme = lerTexto("README.md");
 const decisaoDoClima = lerTexto("docs/adr/0007-clima-com-estacoes-de-reserva.md");
 
@@ -56,6 +59,21 @@ test("a faixa da análise de sensibilidade citada no registro de decisão bate c
   );
   assert.ok(
     decisaoDoClima.includes(`de ${Math.round(Math.min(...percentuais))}% a ${Math.round(Math.max(...percentuais))}%`),
+  );
+});
+
+test("a verificação dos dados no README cita os números do relatório e os cortes de cobertura dos dados", () => {
+  const comparados = /## O que foi comparado \(([\d.]+) valores\)/.exec(lerTexto("docs/verificacao/comparacao.md"))?.[1];
+  const razoes = climaDoEstado.sensibilidade.map((linha) => linha.razao_ajustada);
+
+  assert.ok(comparados && readme.includes(`**${comparados}, com 0 divergências**`));
+  assert.deepEqual(lerJson("../../docs/verificacao/resultados/divergencias.json"), []);
+  for (const linha of climaDoEstado.sensibilidade_da_cobertura) {
+    const pares = linha.pares_de_municipio_e_ano.toLocaleString("pt-BR");
+    assert.ok(readme.includes(`| ${pares} | ${linha.razao_ajustada.toFixed(2).replace(".", ",")} |`), pares);
+  }
+  assert.ok(
+    readme.includes(`a razão vai de ${formatarUmaCasa(Math.min(...razoes))} a ${formatarUmaCasa(Math.max(...razoes))}`),
   );
 });
 

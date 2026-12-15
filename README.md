@@ -7,33 +7,55 @@
 [![Integração contínua](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml/badge.svg?branch=main)](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml)
 [![Segurança](https://github.com/jeanmira/caiualuz/actions/workflows/seguranca.yml/badge.svg?branch=main)](https://github.com/jeanmira/caiualuz/actions/workflows/seguranca.yml)
 ![Cobertura mínima](https://img.shields.io/badge/cobertura_m%C3%ADnima-90%25-informational)
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Node](https://img.shields.io/badge/Node-22-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![Astro](https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white)](https://astro.build/)
-[![D3](https://img.shields.io/badge/D3-mapas%20e%20gr%C3%A1ficos-F9A03C?logo=d3dotjs&logoColor=white)](https://d3js.org/)
-[![GSAP](https://img.shields.io/badge/GSAP-coreografia-0AE448)](https://gsap.com/)
 [![Licença do código: PolyForm Noncommercial](https://img.shields.io/badge/c%C3%B3digo-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE.md)
 [![Licença dos dados: ODbL](https://img.shields.io/badge/dados-ODbL%201.0-2ea44f)](LICENSE-DATA.md)
 
-<a href="docs/capturas/demo-completa.mp4"><img src="docs/capturas/demo-readme.gif" width="960" alt="Demonstração do site: o mapa do Paraná, colorido pelo número de interrupções por mil unidades consumidoras, acompanha a rolagem; os 35 conjuntos elétricos acima do limite de DEC aparecem hachurados e a linha do tempo pinta o estado ano a ano. A pessoa digita Toledo na busca, o mapa aproxima até a cidade e mostra o DEC e o FEC dos conjuntos comparados aos limites. No explorador, o cursor passa sobre municípios de várias regiões, abre o painel de Maringá e troca o indicador."></a>
+</div>
 
-**[Ver demonstração completa (1 min 30 s)](docs/capturas/demo-completa.mp4)** · [versão de celular (38 s)](docs/capturas/demo-celular.mp4)
+- **O que é:** um site que mostra quantas vezes e por quanto tempo falta energia nos 399 municípios do Paraná, com dados oficiais da ANEEL, do INMET e do IBGE.
+- **O que foi feito:** um pipeline que trata 2.931.931 interrupções de 2020 a 2025, um mapa interativo e uma segunda implementação independente que confere [152.216 valores, sem divergência](#verificação-dos-dados).
+- **Stack:** Python (pandas, Pandera, DuckDB), TypeScript, Astro, D3, GSAP, pytest, Playwright e GitHub Actions.
 
-O site roda localmente ([como rodar](#como-rodar)).
+<div align="center">
+
+<a href="docs/capturas/demo-completa.mp4"><img src="docs/capturas/demo-readme.gif" width="800" alt="Demonstração do site: o mapa do Paraná, colorido pelo número de interrupções por mil unidades consumidoras, acompanha a rolagem; os 35 conjuntos elétricos acima do limite de DEC aparecem hachurados e a linha do tempo pinta o estado ano a ano. A pessoa digita Toledo na busca, o mapa aproxima até a cidade e mostra o DEC e o FEC dos conjuntos comparados aos limites. No explorador, o cursor passa sobre municípios de várias regiões, abre o painel de Maringá e troca o indicador."></a>
+
+**[Ver demonstração completa (1 min 30 s)](docs/capturas/demo-completa.mp4)** · [versão de celular (38 s)](docs/capturas/demo-celular.mp4) · [como rodar na sua máquina](#como-rodar)
 
 </div>
 
----
+> **Limitação:** a análise é descritiva. Os números são médias por conjunto elétrico, e não por rua ou bairro, e não indicam a causa das interrupções nem a responsabilidade de ninguém. Veja [todas as limitações](#limitações).
 
-## Em 30 segundos
+## Verificação dos dados
 
-Um site que mostra quantas vezes e por quanto tempo falta energia nos conjuntos elétricos que atendem cada um dos 399 municípios do Paraná, com dados oficiais da ANEEL, do INMET e do IBGE. A página inicial conta o Paraná em três passos que acompanham a rolagem; a pessoa escolhe o próprio município, na busca ou com um clique no mapa, e a rolagem passa a contar a história dele. A escolha fica no endereço da página, então o link compartilhado já abre no mesmo município. Depois, o mapa fica livre para explorar. Tudo é gerado a partir de arquivos públicos, sem servidor, e funciona sem JavaScript.
+Os números do site são calculados duas vezes, por dois programas que não compartilham código: o pipeline, em pandas ([`src/caiualuz`](src/caiualuz)), e uma segunda implementação, em SQL no DuckDB ([`verificacao`](verificacao)), que parte dos mesmos arquivos brutos.
+
+| O que foi conferido | Resultado |
+|---|---|
+| Valores comparados entre as duas implementações | **152.216, com 0 divergências** ([detalhe por bloco](docs/verificacao/comparacao.md)) |
+| DEC, FEC e limites contra os arquivos oficiais da ANEEL | sem nenhuma diferença |
+| Registros sorteados e conferidos no arquivo bruto | 30 de 30 interrupções e 10 de 10 dias de clima |
+
+A cada push, um teste roda as duas implementações lado a lado sobre uma amostra e falha em qualquer diferença.
+
+**A conclusão depende das escolhas?** No estado, um dia de clima severo tem 3,1 vezes as interrupções não programadas de um dia de tempo bom, comparando cada conjunto elétrico com ele mesmo. As estações do INMET têm falhas, então a conta foi refeita com cortes diferentes de cobertura, a parcela mínima de dias medidos para um ano entrar:
+
+| Cobertura mínima | Pares de município e ano que entram | Clima severo ÷ tempo bom |
+|---|---:|---:|
+| sem exigência | 2.394 | 3,09 |
+| 50% (em uso) | 2.149 | 3,12 |
+| 70% | 2.027 | 3,11 |
+| 80% | 1.978 | 3,11 |
+
+Com nove combinações de limiares de chuva e de vento, a razão vai de 2,4 a 3,3. A segunda implementação acha erro de programação, e não erro de método: as duas usam as mesmas definições. O [relatório da verificação](docs/verificacao/relatorio-verificacao.md) traz os erros encontrados e corrigidos.
 
 ## O problema
 
 Os dados sobre falta de energia existem, mas estão em arquivos com milhões de linhas, em formatos diferentes, que mudam de estrutura de um ano para outro. A ANEEL mede a continuidade por **conjunto elétrico**, e não por município, e o clima está em outra fonte, com estações que passam dias sem medir. Para uma pessoa comum, é impossível responder "como está a minha cidade?".
 
 ## A solução
+
+A página inicial conta o Paraná em três passos que acompanham a rolagem. A pessoa escolhe o próprio município, na busca ou com um clique no mapa, e a rolagem passa a contar a história dele; o endereço guarda a escolha, então o link compartilhado já abre no mesmo município. Depois, o mapa fica livre para explorar. Tudo é gerado a partir de arquivos públicos, sem servidor, e as páginas funcionam sem JavaScript.
 
 | Camada | O que faz |
 |---|---|
@@ -78,7 +100,7 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 - **Cinco distribuidoras, dois formatos de arquivo, conjuntos de divisa.** Cada conjunto é identificado pelo CNPJ da distribuidora; conjuntos de divisa entram pelo município paranaense.
 - **Desempenho no 4G.** Mapa desenhado na construção, camada de conjuntos sob demanda, um orçamento de 90 kB de JavaScript verificado por teste.
 - **Acessibilidade.** Cada município alcançável pelo teclado, com rótulo para leitor de tela; tabela com os mesmos dados do mapa; contraste AA conferido por código; nenhuma informação só por cor ou só por animação.
-- **Auditoria dos dados.** Uma revisão independente refez as contas a partir dos arquivos brutos: chaves únicas, fusos, DEC e FEC refeitos a partir das interrupções em dois conjuntos (até 1,1% do oficial nos dois; de 2020 a 2024, em 6 a 12 conjuntos por ano a diferença passa de 2%, e por isso o site usa o valor oficial), 20 dias de clima conferidos um a um contra o arquivo bruto. Ela achou a causa lida errado em 81% das interrupções de 2020 e dois meses ausentes nos arquivos; o primeiro foi corrigido, o segundo é declarado no site ([relatório](docs/auditoria-dados.md)).
+- **Auditoria dos dados.** As contas foram refeitas a partir dos arquivos brutos: chaves únicas, fusos, DEC e FEC refeitos a partir das interrupções em dois conjuntos (até 1,1% do oficial nos dois; de 2020 a 2024, em 6 a 12 conjuntos por ano a diferença passa de 2%, e por isso o site usa o valor oficial), 20 dias de clima conferidos um a um contra o arquivo bruto. Ela achou a causa lida errado em 81% das interrupções de 2020 e dois meses ausentes nos arquivos; o primeiro foi corrigido, o segundo é declarado no site ([relatório](docs/auditoria-dados.md)).
 - **Linguagem.** Todo texto é descritivo: mostra o que os dados registram, com fonte e data, sem atribuir causa ou culpa.
 
 ## Números de qualidade
@@ -93,7 +115,7 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 | Lighthouse CI, a cada push (celular simulado, mediana de três rodadas) | mínimos que reprovam a integração contínua: desempenho 90 e acessibilidade 100 em quatro páginas (início, município, ranking e metodologia). Os relatórios de uma execução que falha ficam guardados na integração contínua |
 | JavaScript da página inicial (comprimido) | 85 kB, com orçamento de 90 kB verificado por teste |
 | Páginas de leitura | metodologia e fontes só com o botão de tema (1 kB); município e ranking com uma entrada curta de títulos, números e gráficos (GSAP), que termina sempre no valor do dado |
-| Links e texto | links internos e âncoras das 405 páginas a cada push; 426 links externos toda madrugada; ortografia em português com cspell; nenhuma palavra grudada em link |
+| Links e texto | links internos e âncoras das 405 páginas a cada push; links externos toda madrugada; ortografia em português com cspell; nenhuma palavra grudada em link |
 | Acessibilidade (axe-core) | nenhuma violação WCAG 2.2 A e AA em 7 páginas, nos temas claro e escuro, e com o painel do explorador aberto |
 | Contraste e daltonismo | [relatório](docs/acessibilidade-das-cores.md) gerado por código |
 
@@ -112,7 +134,16 @@ Todos os números vêm de arquivos públicos e oficiais. Cada gráfico do site m
 | Malha dos municípios | IBGE, API de malhas | <https://servicodados.ibge.gov.br/api/docs/malhas?versao=4> |
 | Contorno dos conjuntos elétricos | ANEEL, Base de Dados Geográfica da Distribuidora (BDGD) | <https://dadosabertos-aneel.opendata.arcgis.com/> |
 
-Os dados da ANEEL são publicados sob a licença Open Database License (ODbL). O
+Os dados da ANEEL são publicados sob a licença Open Database License (ODbL).
+
+**Clima: Instituto Nacional de Meteorologia (INMET).** As páginas oficiais do
+INMET consultadas em 15/12/2026 dizem que os dados são públicos e gratuitos e
+não declaram uma licença; o instituto informa que "o uso e aplicação desses
+dados é de responsabilidade do usuário" ([página oficial](https://portal.inmet.gov.br/noticias/saiba-como-acessar-os-dados-meteorol%C3%B3gicos-dispon%C3%ADveis-no-site-do-inmet)).
+O projeto credita a fonte em cada gráfico; o detalhe está em
+[LICENSE-DATA.md](LICENSE-DATA.md#clima-inmet).
+
+O
 projeto não usa mapas de falta de energia em tempo real nem faz coleta contínua:
 só baixa os arquivos consolidados, uma vez por semana.
 
@@ -196,8 +227,6 @@ Para rodar o pipeline e conferir os números na sua máquina, veja o [guia de de
   2020, 6,1% em 2021 e cerca de 2% de 2022 em diante (tabela na metodologia).
 - Alguns registros de interrupção têm duração de semanas ou meses e são
   mantidos como publicados.
-- O INMET não declara uma licença para os dados históricos e informa que o uso e
-  a aplicação dos dados são de responsabilidade de quem os usa.
 - Os números são calculados por um programa a partir dos arquivos publicados e podem conter erros. Em caso de divergência, vale a fonte original.
 
 ## Como rodar

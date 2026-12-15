@@ -226,7 +226,7 @@ completada com estimativa. Testes: `site/tests/conjuntos_novos.test.ts` e
 
 ## 8. Metodologia
 
-Pontos levantados na leitura como revisor de artigo, todos declarados agora na
+Pontos levantados na leitura crítica do método, todos declarados agora na
 metodologia do site e no README:
 - "Interrupções por mil unidades consumidoras" dá o mesmo peso a um evento que
   atinge 1 unidade e a outro que atinge 5 mil, e soma o conjunto inteiro,

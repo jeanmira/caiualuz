@@ -2,8 +2,8 @@
  * Grava a demonstração do site (a partir do build de produção, em dist) e gera
  * os três arquivos de docs/capturas:
  *
- * - demo-readme.gif: os melhores momentos, sem títulos; 960 px, de 10 a 15
- *   quadros por segundo, paleta otimizada, até 8 MB;
+ * - demo-readme.gif: os melhores momentos, sem títulos; 800 px, de 8 a 12
+ *   quadros por segundo, paleta otimizada, até 5 MB, para abrir logo no README;
  * - demo-completa.mp4: o site inteiro em capítulos; H.264, 1920 x 1080, 30
  *   quadros por segundo, sem áudio, até 25 MB, com 2 s de título no começo e 3 s de
  *   encerramento com o nome do projeto e o link do repositório;
@@ -32,7 +32,7 @@ const PASTA_DO_SITE = path.resolve("dist");
 const PASTA_DAS_CAPTURAS = path.resolve("..", "docs", "capturas");
 const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
 const ENDERECO_DO_REPOSITORIO = "github.com/jeanmira/caiualuz";
-const TAMANHO_MAXIMO_DO_GIF_EM_BYTES = 8 * 1000 * 1000;
+const TAMANHO_MAXIMO_DO_GIF_EM_BYTES = 5 * 1000 * 1000;
 // Arquivos grandes pesam em todo clone do repositório e travam o envio.
 const TAMANHO_MAXIMO_DO_VIDEO_EM_BYTES = 25 * 1000 * 1000;
 // Do mais nítido ao mais comprimido; vale o primeiro que couber no limite.
@@ -141,17 +141,17 @@ async function desenharCartoes(navegador, endereco, pastaTemporaria) {
 
 function gerarGif(videoDoGif) {
   const destino = path.join(PASTA_DAS_CAPTURAS, "demo-readme.gif");
-  // Se passar de 8 MB, cai para menos quadros por segundo; a largura (e a
+  // Se passar do limite, cai para menos quadros por segundo; a largura (e a
   // legibilidade do texto) não muda.
-  for (const quadrosPorSegundo of [15, 12, 10]) {
+  for (const quadrosPorSegundo of [12, 10, 8]) {
     const filtro =
-      `fps=${quadrosPorSegundo},scale=960:-1:flags=lanczos,split[original][copia];` +
-      "[copia]palettegen=max_colors=96:stats_mode=diff[paleta];" +
+      `fps=${quadrosPorSegundo},scale=800:-1:flags=lanczos,split[original][copia];` +
+      "[copia]palettegen=max_colors=64:stats_mode=diff[paleta];" +
       "[original][paleta]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle";
     rodarFfmpeg(["-i", videoDoGif, "-filter_complex", filtro, "-loop", "0", destino]);
     if (statSync(destino).size <= TAMANHO_MAXIMO_DO_GIF_EM_BYTES) return { destino, quadrosPorSegundo };
   }
-  throw new Error("O GIF passou de 8 MB mesmo com 10 quadros por segundo: encurte o roteiro.");
+  throw new Error("O GIF passou de 5 MB mesmo com 8 quadros por segundo: encurte o roteiro.");
 }
 
 function gerarDemonstracaoCompleta(videoDoComputador, cartoes) {

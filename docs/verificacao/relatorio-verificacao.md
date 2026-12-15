@@ -1,15 +1,13 @@
 # Relatório da verificação dos dados
 
 Verificação feita em 14/12/2026, com padrão de prova: o objetivo foi achar o
-erro, e não confirmar o resultado. Três revisores trabalharam em separado, e
-nenhum deles escreveu o pipeline:
+erro, e não confirmar o resultado. O trabalho teve três frentes separadas:
 
-- um **perito** escreveu uma segunda implementação, independente, em SQL no
-  DuckDB, a partir do texto da metodologia, sem usar nenhuma função do
-  pipeline;
-- um **revisor** contestou o trabalho do perito, conferindo cada afirmação;
-- um terceiro revisor fez o **registro de afirmações** e a revisão de
-  linguagem, com o cuidado de um revisor jurídico.
+- uma **segunda implementação**, independente, em SQL no DuckDB, escrita a
+  partir do texto da metodologia, sem usar nenhuma função do pipeline;
+- uma **contraprova** da segunda implementação, conferindo cada afirmação dela;
+- o **registro de afirmações** do site e dos documentos, com a revisão da
+  linguagem.
 
 Período dos dados: interrupções de 01/01/2020 a 30/09/2026; comparação com o
 clima de 01/01/2020 a 31/12/2025.
@@ -73,10 +71,10 @@ registros de decisão 0007, 0008 e 0009.
 | # | Problema | Como foi achado | Correção | Efeito principal |
 |---|---|---|---|---|
 | 1 | A sensibilidade escolhia a estação de cada dia com os limiares em uso, e não com os do cenário | Divergência entre as implementações | Cada cenário recombina as estações com os próprios limiares (6af891f) | Linha em uso igual; as outras oito mudam |
-| 2 | 29 conjuntos criados em 2022 contavam 2020 e 2021 como dias sem interrupção | Perito | Cada conjunto conta a partir do primeiro mês com DEC publicado (36d8e83) | Razão do estado 3,4565 → 3,4339 |
-| 3 | A hora do INMET era atribuída ao início, e não ao fim | Perito e revisor | Hora anterior, declarada como suposição (44495ca) | Toledo 3,7287 → 3,7159 |
-| 4 | Só estações do Paraná, embora o método ordene pela distância | Perito | Entram SC, SP e MS (c580abc) | 121 municípios mudam a lista; 36 têm a mais próxima em outro estado |
-| 5 | Conjuntos extintos fora de qualquer página e da análise do estado | Perito e revisor | Atribuídos pela ligação oficial da ANEEL (39cb2c8) | Fora das páginas em 2020: 15,8% → 6,5% |
+| 2 | 29 conjuntos criados em 2022 contavam 2020 e 2021 como dias sem interrupção | Segunda implementação | Cada conjunto conta a partir do primeiro mês com DEC publicado (36d8e83) | Razão do estado 3,4565 → 3,4339 |
+| 3 | A hora do INMET era atribuída ao início, e não ao fim | Segunda implementação e contraprova | Hora anterior, declarada como suposição (44495ca) | Toledo 3,7287 → 3,7159 |
+| 4 | Só estações do Paraná, embora o método ordene pela distância | Segunda implementação | Entram SC, SP e MS (c580abc) | 121 municípios mudam a lista; 36 têm a mais próxima em outro estado |
+| 5 | Conjuntos extintos fora de qualquer página e da análise do estado | Segunda implementação e contraprova | Atribuídos pela ligação oficial da ANEEL (39cb2c8) | Fora das páginas em 2020: 15,8% → 6,5% |
 | 6 | O mesmo valor podia sair com arredondamentos diferentes; 3,74 escrito no lugar de 3,73 | Registro de afirmações | Regra única de arredondamento, com teste (edd28e1) | — |
 | 7 | A soma da chuva em ponto flutuante deixava 30,0 mm como 29,999999999999996 | Segunda implementação | Chuva do dia arredondada a 0,1 mm (b77fb55) | Cenário 30 mm/70 km/h de cinco páginas |
 | 8 | Um conjunto era dado como extinto quando o arquivo da distribuidora acabava | Segunda implementação, na amostra | Extinto só quem para antes da distribuidora (f27d922) | Nenhum número de hoje; protege as atualizações |
@@ -95,7 +93,7 @@ para a chuva e a rajada, se a linha das 12h UTC vale para a hora que começa
 ou para a que termina nesse horário. O site adota a hora anterior, que é a
 mesma convenção das máximas e mínimas de temperatura do INMET.
 
-O revisor conferiu essa escolha nos próprios arquivos das estações do Paraná,
+A contraprova conferiu essa escolha nos próprios arquivos das estações do Paraná,
 de 2020 a 2025, comparando a linha em que a chuva começa com a linha anterior
 e com a seguinte:
 
@@ -126,7 +124,7 @@ evento, o que é compatível com a medição da hora que termina nela.
 
 ## Decisões da revisão de linguagem
 
-- **"Tempo bom".** O revisor sugeriu trocar o nome por "dias sem clima severo
+- **"Tempo bom".** A contraprova sugeriu trocar o nome por "dias sem clima severo
   registrado". O nome foi mantido: ele é definido em cada seção em que aparece
   (dia com medição e sem chuva de 50 mm nem rajada de 60 km/h), e o nome longo
   prejudicaria a leitura dos gráficos.
