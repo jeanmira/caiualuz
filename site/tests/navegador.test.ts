@@ -308,6 +308,7 @@ test("com o mapa ampliado, o foco do teclado traz para a vista o município foca
 /** Rola até o meio de um passo da história e espera as transições. */
 // Prazo para uma animação presa à rolagem chegar ao estado esperado.
 const PRAZO_DAS_ANIMACOES_EM_MILISSEGUNDOS = 5000;
+const ATRASO_DO_NAVEGADOR_OCUPADO_EM_MILISSEGUNDOS = 1000;
 const MINIMO_DE_MUNICIPIOS_PINTADOS_PELA_ROLAGEM = 300;
 
 async function rolarAtePasso(pagina: Page, nome: string, fracaoDoPasso = 0.5): Promise<void> {
@@ -416,6 +417,44 @@ test("a linha do tempo avança e volta no tempo com a rolagem, interpolando a co
   const anoAdiante = await lerAno();
   await rolarAtePasso(pagina, "linha-do-tempo", 0.3);
   await esperarAno("menor", anoAdiante).catch(() => assert.fail(`o ano não voltou de ${anoAdiante}`));
+  await pagina.context().close();
+});
+
+/** Abre a página inicial num navegador ocupado, em que o momento ocioso demora a chegar. */
+async function abrirComNavegadorOcupado(): Promise<Page> {
+  const contexto = await navegador.newContext({ viewport: TELA_DE_COMPUTADOR });
+  const pagina = await contexto.newPage();
+  await pagina.addInitScript((atraso) => {
+    const pedirOcioso = window.requestIdleCallback.bind(window);
+    window.requestIdleCallback = (tarefa, opcoes) => window.setTimeout(() => pedirOcioso(tarefa, opcoes), atraso);
+  }, ATRASO_DO_NAVEGADOR_OCUPADO_EM_MILISSEGUNDOS);
+  await pagina.goto(enderecoDoSite);
+  return pagina;
+}
+
+test("quem chega à linha do tempo antes de a página terminar de montar vê o ano daquele ponto", async () => {
+  const pagina = await abrirComNavegadorOcupado();
+  const anoDeReferencia = await pagina.locator("[data-numero-do-ano]").innerText();
+
+  await rolarAtePasso(pagina, "linha-do-tempo", 0.3);
+
+  await pagina.waitForFunction(
+    (referencia) => Number(document.querySelector("[data-numero-do-ano]")?.textContent) < Number(referencia),
+    anoDeReferencia,
+    { timeout: PRAZO_DAS_ANIMACOES_EM_MILISSEGUNDOS },
+  );
+  await pagina.context().close();
+});
+
+test("Enter na busca antes de a página terminar de montar não se perde", async () => {
+  const pagina = await abrirComNavegadorOcupado();
+  const campo = pagina.locator("[data-campo-da-escolha]");
+
+  await campo.fill("toledo");
+  await campo.press("Enter");
+
+  await pagina.waitForURL(/\?municipio=toledo$/);
+  assert.equal(await pagina.locator("[data-nome-do-escolhido]").innerText(), "Toledo");
   await pagina.context().close();
 });
 
@@ -594,7 +633,8 @@ test("com movimento reduzido, há aviso, tudo aparece pronto e o botão liga as 
   const { pagina, erros } = await abrirPaginaInicial({ reducedMotion: "reduce" });
   const aviso = pagina.locator("[data-aviso-de-movimento]");
 
-  assert.ok(await aviso.isVisible());
+  // A página só monta o movimento quando o navegador fica ocioso: o aviso aparece logo depois de abrir.
+  await aviso.waitFor({ state: "visible" });
   assert.match(await aviso.innerText(), /animações estão desativadas pelas configurações de acessibilidade/);
   assert.match(await pagina.locator("#o-numero [data-contador]").innerText(), /^\d{1,3}(\.\d{3})+$/);
   await rolarAtePasso(pagina, "acima-do-limite");
@@ -625,7 +665,8 @@ test("com movimento reduzido, há aviso, tudo aparece pronto e o botão liga as 
   );
   await pagina.reload();
   await pagina.waitForSelector("[data-mapa][data-pronto]");
-  assert.ok(await aviso.isVisible(), "a escolha não deveria ser guardada");
+  // A escolha não é guardada: ao recarregar, o aviso volta.
+  await aviso.waitFor({ state: "visible" });
   assert.deepEqual(erros, []);
   await pagina.context().close();
 });

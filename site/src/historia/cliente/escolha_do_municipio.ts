@@ -40,6 +40,23 @@ export function comportamentoDaRolagem(): ScrollBehavior {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 }
 
+/**
+ * A busca só é ligada quando o navegador fica ocioso. Até lá, quem apertar
+ * Enter não perde o pedido: ele fica guardado e é refeito pela função devolvida.
+ */
+export function guardarEnvioAntecipado(formulario: HTMLFormElement | null): () => void {
+  let houveEnvio = false;
+  const guardar = (evento: Event) => {
+    evento.preventDefault();
+    houveEnvio = true;
+  };
+  formulario?.addEventListener("submit", guardar);
+  return () => {
+    formulario?.removeEventListener("submit", guardar);
+    if (houveEnvio) formulario?.requestSubmit();
+  };
+}
+
 /** Liga a busca, o mapa, o endereço e o histórico do navegador à escolha do município. */
 export function ligarEscolhaDoMunicipio(opcoes: OpcoesDaEscolha): void {
   const { raizDaHistoria, formulario, aoMudar } = opcoes;

@@ -16,7 +16,7 @@ import { animarGraficos } from "../../movimento/graficos";
 import { ligarComPreferenciaDeMovimento } from "../../movimento/preferencia_de_movimento";
 import { acenderAbertura } from "./abertura";
 import { revelarMapaLivre, revelarTitulos } from "./entradas";
-import { comportamentoDaRolagem, ligarEscolhaDoMunicipio } from "./escolha_do_municipio";
+import { comportamentoDaRolagem, guardarEnvioAntecipado, ligarEscolhaDoMunicipio } from "./escolha_do_municipio";
 import { desenharGraficoDoClima } from "./grafico_do_clima";
 import { ligarInteracaoDaHistoria } from "./interacao_da_historia";
 import { ligarMapaDaHistoria } from "./mapa_da_historia";
@@ -64,6 +64,9 @@ function quandoOcioso(tarefa: () => void): void {
   else setTimeout(tarefa, 1);
 }
 
+const formularioDaEscolha = encontrar<HTMLFormElement>("[data-formulario-da-escolha]");
+const refazerEnvioAntecipado = guardarEnvioAntecipado(formularioDaEscolha);
+
 // Duas tarefas separadas: nenhuma vira uma tarefa longa que trava a página.
 quandoOcioso(() => {
   const movimento = ligarComPreferenciaDeMovimento(montarCoreografia, encontrar<HTMLElement>("[data-aviso-de-movimento]"));
@@ -73,7 +76,7 @@ quandoOcioso(() => {
     guardarPosicaoAoRolar(() => chaveEscolhida !== null);
     ligarEscolhaDoMunicipio({
       raizDaHistoria: historia,
-      formulario: encontrar<HTMLFormElement>("[data-formulario-da-escolha]"),
+      formulario: formularioDaEscolha,
       aoMudar: (chave, rolarAteOMunicipio) => {
         chaveEscolhida = chave;
         movimento.remontar();
@@ -81,6 +84,7 @@ quandoOcioso(() => {
         else voltarAPosicaoGuardada();
       },
     });
+    refazerEnvioAntecipado();
   });
 });
 

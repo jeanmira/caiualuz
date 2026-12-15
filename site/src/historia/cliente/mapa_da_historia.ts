@@ -198,6 +198,11 @@ function animarLinhaDoTempo(passo: HTMLElement | null, cena: Cena): void {
       scrub: SUAVIZACAO_DA_ROLAGEM,
       onLeaveBack: () => cena.pintor.voltarAoAnoDeReferencia(),
       onLeave: () => cena.pintor.voltarAoAnoDeReferencia(),
+      // Quem já está neste passo quando a coreografia é montada não gera
+      // rolagem nova: sem isto, o mapa ficaria no ano de referência.
+      onRefresh: (gatilho) => {
+        if (gatilho.isActive) cena.pintor.pintarProgresso(gatilho.progress * ultimo);
+      },
     },
     onUpdate: () => {
       if (tween?.scrollTrigger?.isActive) cena.pintor.pintarProgresso(progresso.valor);
