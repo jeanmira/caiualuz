@@ -467,8 +467,11 @@ def test_fim_do_conjunto_extinto_e_o_ultimo_dia_do_ultimo_mes_com_dec_publicado(
 
 
 def test_conjunto_que_vai_ate_o_fim_do_arquivo_da_distribuidora_nao_e_extinto() -> None:
-    """Numa atualização feita antes de a ANEEL publicar os últimos meses, o arquivo
-    inteiro acaba antes: isso não pode encerrar todos os conjuntos."""
+    """O arquivo da distribuidora acabar não encerra os conjuntos.
+
+    Numa atualização feita antes de a ANEEL publicar os últimos meses, o arquivo
+    inteiro acaba antes: isso não pode encerrar todos os conjuntos.
+    """
     mensais = pd.DataFrame(
         {
             "cnpj_da_distribuidora": [1, 1, 2],
