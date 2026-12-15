@@ -43,12 +43,12 @@ cada página). A lista completa de diferenças está em `resultados/divergencias
   precisão com que os dois lados gravam). Na prática, todo real que bate é igual até a quarta
   casa.
 
-## O que foi comparado (143.212 valores)
+## O que foi comparado (152.216 valores)
 
 | Bloco | Valores | Resultado |
 |---|---:|---|
 | Interrupções por ano no estado (total e não programadas, 2020–2026) | 14 | iguais |
-| Meses sem interrupções no arquivo (Copel 06/2025, COCEL 08/2022) | 6 | iguais |
+| Meses sem interrupções no arquivo (Copel 06/2025, COCEL 08/2022) | 8 | iguais |
 | Conjuntos acima do limite por ano | 28 | iguais |
 | Interrupções fora das páginas por ano (`mapa.json`, `interrupcoes_fora_das_paginas_por_ano`) | 21 | iguais |
 | DEC, FEC, limites, meses e consumidores (194 conjuntos, 1.165 conjunto-anos) | 6.990 | iguais |
@@ -57,19 +57,24 @@ cada página). A lista completa de diferenças está em `resultados/divergencias
 | Páginas: quantidade, não programadas, mediana, por mil e % em tempo bom (2.793 município-anos) | 13.965 | iguais |
 | Clima das páginas: período | 798 | iguais |
 | Clima das páginas: resumo por tipo de dia (dias, interrupções, unidades, mediana, por dia) | 7.182 | iguais |
-| Clima das páginas: resumo por ano e tipo de dia | 50.274 | iguais |
-| Clima das páginas: sensibilidade, 9 cenários | 32.319 | **40 diferentes** |
+| Clima das páginas: cobertura de cada ano | 11.172 | iguais |
+| Clima das páginas: resumo por ano e tipo de dia | 44.478 | iguais |
+| Clima das páginas: sensibilidade, 9 cenários | 35.910 | iguais (na segunda rodada, 40 diferentes; ver abaixo) |
 | Clima das páginas: dias sem dado só com a estação mais próxima | 399 | iguais |
 | Clima das páginas: 10 dias com mais interrupções (data, tipo, contagem, chuva, rajada, estação) | 23.940 | iguais |
 | Clima das páginas: estações usadas (código, UF, distância em km, dias usados) | 4.492 | iguais |
-| Estado: período, 194 conjuntos, 117.776 dias sem dado só com a mais próxima, maior distância (83 km), 9 cenários, 44 estações (UF e dias com medição) | 174 | iguais |
+| Estado: período, 194 conjuntos, 92.385 dias sem dado só com a mais próxima, maior distância (83 km), 9 cenários, 44 estações (UF e dias com medição), razão ajustada, razão por método e sensibilidade da cobertura | 209 | iguais |
 | Último dia com interrupções | 1 | igual |
 
 Conferência com os números oficiais: o site usa a soma dos valores mensais do arquivo de
 indicadores da ANEEL. DEC, FEC e limites de todos os conjuntos e anos batem exatamente; **nenhuma
 diferença acima de 2%** (nem abaixo).
 
-Números de referência, iguais nos dois lados: Toledo de 01/01/2020 a 31/12/2025, razão
+Números de referência de hoje, iguais nos dois lados: Toledo, razão **3,6856**, 121 dias de clima
+severo, 1.767 de tempo bom e 274 sem dado; estado, razão **3,4206** com tudo somado e **3,1182**
+comparando cada conjunto com ele mesmo.
+
+Números da segunda rodada (14/12/2026), antes de retirar os meses ausentes: Toledo de 01/01/2020 a 31/12/2025, razão
 **3,7159**, **79,8544%** em tempo bom, 122 dias de clima severo, 1.797 de tempo bom e 273 sem
 dado. No estado (194 conjuntos), razão **3,3971** e **88,3659%** em tempo bom. Nos 9 cenários, a
 razão vai de 2,5659 a 3,7119 e o percentual de 76,82% a 92,44%, ou seja, "2,6 a 3,7 vezes" e

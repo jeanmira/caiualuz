@@ -9,18 +9,24 @@ Requisitos: Python 3.12 ou mais novo e Node.js 22 (a versão exata está em
 `.nvmrc`; com o nvm, `nvm install` dentro da pasta do projeto).
 
 ```bash
+git clone https://github.com/jeanmira/caiualuz.git
+cd caiualuz
+
 # 1. Pipeline de dados
 python -m venv .venv
 .venv/bin/pip install --require-hashes -r requirements-dev.lock
 .venv/bin/pip install --no-deps -e .
 .venv/bin/python -m caiualuz baixar      # baixa os arquivos para data/raw (alguns GB)
 .venv/bin/python -m caiualuz processar   # grava os JSON em data/processed (cerca de 3 minutos)
+.venv/bin/python -m verificacao          # refaz os números com a segunda implementação (docs/verificacao)
 .venv/bin/python -m caiualuz conjuntos   # opcional: contorno dos conjuntos (baixa 2 GB; muda uma vez por ano)
 
 # 2. Testes, estilo e segurança
+# Os testes comparam data/processed com o recálculo de docs/verificacao: depois de
+# processar dados novos, rode "python -m verificacao" antes deles.
 .venv/bin/pytest --cov=src     # falha abaixo de 90% de cobertura
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
-.venv/bin/bandit -q -r src scripts
+.venv/bin/bandit -q -r src
 .venv/bin/pip-audit --strict --require-hashes --disable-pip -r requirements.lock -r requirements-dev.lock
 
 # 3. Site

@@ -41,7 +41,7 @@ População: as interrupções do recorte que entram nas contagens publicadas (3
 
 ## 10 dias do INMET
 
-População: os dias com chuva e rajada publicados nas páginas (lista dos dias com mais interrupções), 804 pares estação e dia distintos. Pares com valores diferentes entre páginas: 0. Cada dia sorteado foi refeito com o módulo `csv` direto do ZIP anual do INMET. A linha das H UTC vale de H-1 a H UTC e o dia é o do início dessa hora no horário de Brasília (UTC-3 desde o fim do horário de verão, em 2019): o dia local D reúne as linhas das 04h UTC de D às 03h UTC de D+1. Critério: chuva igual a 0,05 mm e rajada a 0,01 km/h (a chuva publicada tem uma casa e a rajada vem de m/s vezes 3,6).
+População: os dias com chuva e rajada publicados nas páginas (lista dos dias com mais interrupções), 803 pares estação e dia distintos. Pares com valores diferentes entre páginas: 0. Cada dia sorteado foi refeito com o módulo `csv` direto do ZIP anual do INMET. A linha das H UTC vale de H-1 a H UTC e o dia é o do início dessa hora no horário de Brasília (UTC-3 desde o fim do horário de verão, em 2019): o dia local D reúne as linhas das 04h UTC de D às 03h UTC de D+1. Critério: chuva igual a 0,05 mm e rajada a 0,01 km/h (a chuva publicada tem uma casa e a rajada vem de m/s vezes 3,6).
 
 | # | Estação | Dia (local) | Janela lida (UTC) | Página | Chuva publicada (mm) | Chuva no ZIP (mm) | Rajada publicada (km/h) | Rajada no ZIP (km/h) | Horas com chuva e rajada | Tipo publicado | Confere |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -50,11 +50,11 @@ População: os dias com chuva e rajada publicados nas páginas (lista dos dias 
 | 3 | A752 | 2021-10-24 | 2021-10-24 04h a 2021-10-25 03h | Xambrê | 3.8 | 3.8 | 33.48 | 33.48 | 15 | `sem_dado_meteorologico` | sim |
 | 4 | A807 | 2020-06-30 | 2020-06-30 04h a 2020-07-01 03h | Araucária | 14.0 | 14.0 | 96.12 | 96.12 | 24 | `clima_severo` | sim |
 | 5 | A818 | 2024-09-20 | 2024-09-20 04h a 2024-09-21 03h | Guamiranga | 31.8 | 31.8 | 77.04 | 77.04 | 24 | `clima_severo` | sim |
-| 6 | A821 | 2021-11-08 | 2021-11-08 04h a 2021-11-09 03h | Conselheiro Mairinck | 8.8 | 8.8 | 75.6 | 75.6 | 14 | `clima_severo` | sim |
+| 6 | A821 | 2021-10-24 | 2021-10-24 04h a 2021-10-25 03h | Assaí | 12.8 | 12.8 | 41.4 | 41.4 | 20 | `tempo_bom` | sim |
 | 7 | A825 | 2022-10-31 | 2022-10-31 04h a 2022-11-01 03h | Nova Olímpia | 38.2 | 38.2 | 51.12 | 51.12 | 24 | `tempo_bom` | sim |
 | 8 | A835 | 2020-04-06 | 2020-04-06 04h a 2020-04-07 03h | Bom Sucesso |  |  | 60.84 | 60.84 | 0 | `clima_severo` | sim |
 | 9 | A835 | 2023-10-09 | 2023-10-09 04h a 2023-10-10 03h | Mandaguaçu | 0.0 | 0.0 | 24.48 | 24.48 | 24 | `tempo_bom` | sim |
-| 10 | A876 | 2024-09-13 | 2024-09-13 04h a 2024-09-14 03h | Clevelândia | 0.4 | 0.4 | 103.68 | 103.68 | 24 | `clima_severo` | sim |
+| 10 | A876 | 2024-09-14 | 2024-09-14 04h a 2024-09-15 03h | Clevelândia | 0.2 | 0.2 | 28.08 | 28.08 | 24 | `tempo_bom` | sim |
 
 ## Fusos horários
 

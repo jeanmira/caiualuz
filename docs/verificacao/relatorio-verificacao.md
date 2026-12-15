@@ -14,6 +14,11 @@ nenhum deles escreveu o pipeline:
 Período dos dados: interrupções de 01/01/2020 a 30/09/2026; comparação com o
 clima de 01/01/2020 a 31/12/2025.
 
+**O que esta verificação não prova.** A segunda implementação usa as mesmas
+definições do pipeline (unidade contada, limiares, escolha dos conjuntos e das
+estações). Ela acha erro de programação, e não erro de método: os problemas de
+método corrigidos em 15/12/2026 passaram por ela sem nenhuma divergência.
+
 ## O que foi checado e como
 
 | Frente | Método | Onde está |
@@ -23,14 +28,14 @@ clima de 01/01/2020 a 31/12/2025.
 | Números oficiais | DEC, FEC e limites de cada conjunto contra os indicadores publicados pela ANEEL | `comparacao.md` |
 | Amostras | 30 interrupções e 10 dias do INMET sorteados (semente 20261214), conferidos no arquivo bruto com outro leitor | `amostras.md` |
 | Esquemas | Pandera em 12 tabelas, do bruto ao agregado, em toda execução do pipeline | `esquemas.md` |
-| Afirmações | 218 frases do site, do README e dos documentos com número, comparação ou conclusão | `afirmacoes.md` |
+| Afirmações | 223 frases do site, do README e dos documentos com número, comparação ou conclusão | `afirmacoes.md` |
 
 **Critério de comparação:** inteiros iguais; números reais com diferença de
 no máximo 0,0001, que é a precisão gravada pelos dois lados.
 
 ## Resultados
 
-- **As duas implementações batem em 143.212 valores, com 0 divergências**, nos
+- **As duas implementações batem em 152.216 valores, com 0 divergências**, nos
   dados reais e na pasta de amostra. Na integração contínua, um teste roda o
   pipeline e a segunda implementação lado a lado sobre a amostra e falha em
   qualquer diferença.
@@ -42,13 +47,18 @@ no máximo 0,0001, que é a precisão gravada pelos dois lados.
   linhas removidas, todas cópias exatas); o corte de 3 minutos e os filtros de
   distribuidora fazem o que o texto diz. Nenhum dado válido foi removido.
 
-Números finais, com os limiares em uso (50 mm de chuva ou 60 km/h de rajada):
+Números atualizados em 15/12/2026, depois de retirar da comparação os dias dos
+meses que faltam no arquivo, de adotar a razão dentro de cada conjunto
+([ADR 0008](../adr/0008-razao-do-clima-dentro-de-cada-conjunto.md)) e de exigir que as
+estações tenham medido ao menos 50% dos dias de cada ano
+([ADR 0009](../adr/0009-cobertura-minima-das-estacoes.md)). Com os limiares em uso (50 mm de chuva ou 60 km/h de rajada):
 
 | | Razão: interrupções por dia em clima severo ÷ em tempo bom | % das interrupções não programadas que começaram em tempo bom |
 |---|---|---|
-| Toledo (122 dias de clima severo, 1.797 de tempo bom, 273 sem dado) | 3,72 | 79,9% |
-| Estado (194 conjuntos) | 3,40 | 88,4% |
-| Estado, nas 9 combinações de limiares | de 2,6 a 3,7 | de 77% a 92% |
+| Toledo (121 dias de clima severo, 1.767 de tempo bom, 274 sem dado) | 3,69 | 79,9% |
+| Estado (194 conjuntos), tudo somado | 3,42 | 88,4% |
+| Estado, cada conjunto comparado com ele mesmo (o número que o site destaca) | 3,12 | — |
+| Estado, cada conjunto com ele mesmo, nas 9 combinações de limiares | de 2,4 a 3,3 | de 77% a 92% |
 
 Em todas as combinações, um dia de clima severo tem mais interrupções do que
 um dia de tempo bom, e a maior parte das interrupções começa em dias de tempo
@@ -57,7 +67,8 @@ bom. A comparação é descritiva e não indica a causa das interrupções.
 ## Diferenças encontradas e correções
 
 Cada correção foi um commit, com teste, e com `data/processed` reprocessado.
-Valores antigo e novo de cada número estão em destaque em `.agentes/ESTADO.md`.
+Os valores antigo e novo dos números que mudaram estão nas colunas abaixo e nos
+registros de decisão 0007, 0008 e 0009.
 
 | # | Problema | Como foi achado | Correção | Efeito principal |
 |---|---|---|---|---|
@@ -113,19 +124,22 @@ evento, o que é compatível com a medição da hora que termina nela.
   a 12 conjuntos por ano de 2020 a 2024. Esse número não é publicado: o site
   usa o DEC oficial.
 
-## Decisões e pendências da revisão de linguagem
+## Decisões da revisão de linguagem
 
 - **"Tempo bom".** O revisor sugeriu trocar o nome por "dias sem clima severo
   registrado". O nome foi mantido: ele é definido em cada seção em que aparece
   (dia com medição e sem chuva de 50 mm nem rajada de 60 km/h), e o nome longo
-  prejudicaria a leitura dos gráficos. A decisão está registrada no
-  `ESTADO.md`.
-- **Ficaram para a próxima etapa:**
-  - repetir o aviso de junho de 2025 da Copel Distribuição junto aos gráficos
-    de duração e de causa da página do município;
-  - na tabela de clima por ano e no mapa, marcar 2026 como fora da análise de
-    clima;
-  - incluir o INMET nas fontes da história da página inicial;
-  - dizer "desde 2026" ao lado da parcela das interrupções de cada conjunto;
-  - explicar "178 conjuntos" como os que têm dados de 2020 a 2026;
-  - acrescentar o aviso sobre os tipos de compensação junto ao gráfico.
+  prejudicaria a leitura dos gráficos.
+- **Avisos acrescentados em 15/12/2026**, cada um com teste no site construído
+  ou no navegador; nenhum número mudou:
+  - o mês que falta no arquivo (junho de 2025, Copel Distribuição) é dito
+    também junto aos gráficos de duração e de causa da página do município;
+  - na tabela de clima por ano e no indicador "Quedas em tempo bom" do mapa,
+    2026 aparece como "fora da análise de clima";
+  - o INMET está nas fontes da história da página inicial;
+  - a parcela das interrupções de cada conjunto diz "desde 2026" também na
+    história do município;
+  - a quantidade de conjuntos de cada distribuidora vem com o período ("178
+    conjuntos com dados entre 2020 e 2026");
+  - o aviso de que os tipos de compensação mudam entre os anos está junto ao
+    gráfico da página inicial e às tabelas das páginas dos municípios.

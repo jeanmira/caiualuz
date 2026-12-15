@@ -27,7 +27,7 @@ O site roda localmente ([como rodar](#como-rodar)).
 
 ## Em 30 segundos
 
-Um site que mostra, para cada um dos 399 municípios do Paraná, quantas vezes e por quanto tempo falta energia, com dados oficiais da ANEEL, do INMET e do IBGE. A página inicial conta o Paraná em três passos que acompanham a rolagem; a pessoa escolhe o próprio município, na busca ou com um clique no mapa, e a rolagem passa a contar a história dele. A escolha fica no endereço da página, então o link compartilhado já abre no mesmo município. Depois, o mapa fica livre para explorar. Tudo é gerado a partir de arquivos públicos, sem servidor, e funciona sem JavaScript.
+Um site que mostra quantas vezes e por quanto tempo falta energia nos conjuntos elétricos que atendem cada um dos 399 municípios do Paraná, com dados oficiais da ANEEL, do INMET e do IBGE. A página inicial conta o Paraná em três passos que acompanham a rolagem; a pessoa escolhe o próprio município, na busca ou com um clique no mapa, e a rolagem passa a contar a história dele. A escolha fica no endereço da página, então o link compartilhado já abre no mesmo município. Depois, o mapa fica livre para explorar. Tudo é gerado a partir de arquivos públicos, sem servidor, e funciona sem JavaScript.
 
 ## O problema
 
@@ -62,7 +62,7 @@ flowchart LR
 
 Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 
-- **Astro sem JavaScript por padrão** ([ADR 0001](docs/adr/0001-site-estatico-sem-javascript-por-padrao.md)). O público abre no celular, no 4G. As páginas de leitura não carregam JavaScript; a inicial carrega 84 kB comprimidos.
+- **Astro sem JavaScript por padrão** ([ADR 0001](docs/adr/0001-site-estatico-sem-javascript-por-padrao.md)). O público abre no celular, no 4G. As páginas de texto só carregam o botão de tema (1 kB), as de município e o ranking carregam uma entrada animada que nada essencial exige, e a inicial carrega 85 kB comprimidos.
 - **D3 para os dados, na construção** ([ADR 0002](docs/adr/0002-d3-desenha-na-construcao.md)). O mapa chega pronto no HTML, cada município é um link. Nada de Leaflet, Mapbox ou chave de API.
 - **Dados abertos sem servidor** ([ADR 0003](docs/adr/0003-dados-abertos-sem-servidor.md)). Os JSON ficam no git: o histórico mostra quando cada número mudou.
 - **GSAP só para a coreografia, presa à rolagem** ([ADR 0004](docs/adr/0004-gsap-so-para-coreografia.md)). As cenas acompanham a posição da rolagem nos dois sentidos (ScrollTrigger com scrub), com snap suave só perto do centro de cada passo. O mapa nunca perde a cor: as cenas mudam o destaque, o zoom e a cor de cada ano, interpolada sem passar pelo cinza. O mapa fica preso com `position: sticky`, sem sequestrar a rolagem. Com movimento reduzido, cada passo aparece direto no estado final, e uma nota explica por que nada se move, com um botão que liga as animações só naquela visita.
@@ -71,13 +71,14 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 
 ## Desafios e como foram resolvidos
 
-- **Dias sem medição do INMET.** A estação mais próxima de Toledo ficou 276 dias sem medir chuva e rajada. Esses dias saem da comparação e, neles, vale a próxima estação com as duas medições (até 3, a até 100 km). Em Toledo a reserva quase não ajuda, porque a segunda estação raramente mede rajada: os dias sem dado passam de 276 para 273 ([ADR 0007](docs/adr/0007-clima-com-estacoes-de-reserva.md)).
+- **Dias sem medição do INMET.** A estação mais próxima de Toledo ficou 277 dias sem medir chuva e rajada. Esses dias saem da comparação e, neles, vale a próxima estação com as duas medições (até 3, a até 100 km). Em Toledo a reserva quase não ajuda, porque a segunda estação raramente mede rajada: os dias sem dado passam de 277 para 274 ([ADR 0007](docs/adr/0007-clima-com-estacoes-de-reserva.md)).
 - **O limiar de "clima severo" é uma escolha.** A comparação foi refeita com nove combinações de chuva e rajada; a conclusão se mantém em todas.
+- **Quantas vezes mais?** Somar todos os conjuntos inflava a razão entre dias de clima severo e de tempo bom. O site destaca cada conjunto comparado com ele mesmo e mostra, ao lado, quanto o número muda com outras escolhas ([ADR 0008](docs/adr/0008-razao-do-clima-dentro-de-cada-conjunto.md)).
 - **Município não é conjunto.** Cada página de município usa os conjuntos com mais interrupções registradas nele (os arquivos informam o município desde 2026) até somarem 80%.
 - **Cinco distribuidoras, dois formatos de arquivo, conjuntos de divisa.** Cada conjunto é identificado pelo CNPJ da distribuidora; conjuntos de divisa entram pelo município paranaense.
 - **Desempenho no 4G.** Mapa desenhado na construção, camada de conjuntos sob demanda, um orçamento de 90 kB de JavaScript verificado por teste.
 - **Acessibilidade.** Cada município alcançável pelo teclado, com rótulo para leitor de tela; tabela com os mesmos dados do mapa; contraste AA conferido por código; nenhuma informação só por cor ou só por animação.
-- **Auditoria dos dados.** Uma revisão independente refez as contas a partir dos arquivos brutos: chaves únicas, fusos, DEC e FEC recalculados (diferença de até 1,1% do oficial), 20 dias de clima conferidos um a um contra o arquivo bruto. Ela achou a causa lida errado em 81% das interrupções de 2020 e dois meses ausentes nos arquivos; o primeiro foi corrigido, o segundo é declarado no site ([relatório](docs/auditoria-dados.md)).
+- **Auditoria dos dados.** Uma revisão independente refez as contas a partir dos arquivos brutos: chaves únicas, fusos, DEC e FEC refeitos a partir das interrupções em dois conjuntos (até 1,1% do oficial nos dois; de 2020 a 2024, em 6 a 12 conjuntos por ano a diferença passa de 2%, e por isso o site usa o valor oficial), 20 dias de clima conferidos um a um contra o arquivo bruto. Ela achou a causa lida errado em 81% das interrupções de 2020 e dois meses ausentes nos arquivos; o primeiro foi corrigido, o segundo é declarado no site ([relatório](docs/auditoria-dados.md)).
 - **Linguagem.** Todo texto é descritivo: mostra o que os dados registram, com fonte e data, sem atribuir causa ou culpa.
 
 ## Números de qualidade
@@ -89,9 +90,9 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 | Testes do site | regras (node --test), site construído, navegador e regressão visual com 10 capturas de referência (celular e computador), com Playwright contra o build de produção |
 | Estrutura do código do site (ESLint e jscpd) | complexidade máxima 8, funções de até 40 linhas e no máximo 5 parâmetros, sem exceções; nenhum trecho duplicado |
 | Navegadores | Chromium (sem interface e com janela visível) e Firefox, com e sem movimento reduzido |
-| Lighthouse CI, a cada push (celular simulado, mediana de três rodadas) | mínimos que reprovam a integração contínua: desempenho 90 e acessibilidade 100 em quatro páginas (início, município, ranking e metodologia). os relatórios de uma execução que falha ficam guardados na integração contínua |
-| JavaScript da página inicial (comprimido) | 84 kB, com orçamento de 90 kB verificado por teste |
-| Páginas de leitura | metodologia e fontes só com o botão de tema (1 kB); município e ranking com o movimento ligado à rolagem (GSAP), que nada essencial exige |
+| Lighthouse CI, a cada push (celular simulado, mediana de três rodadas) | mínimos que reprovam a integração contínua: desempenho 90 e acessibilidade 100 em quatro páginas (início, município, ranking e metodologia). Os relatórios de uma execução que falha ficam guardados na integração contínua |
+| JavaScript da página inicial (comprimido) | 85 kB, com orçamento de 90 kB verificado por teste |
+| Páginas de leitura | metodologia e fontes só com o botão de tema (1 kB); município e ranking com uma entrada curta de títulos, números e gráficos (GSAP), que termina sempre no valor do dado |
 | Links e texto | links internos e âncoras das 405 páginas a cada push; 426 links externos toda madrugada; ortografia em português com cspell; nenhuma palavra grudada em link |
 | Acessibilidade (axe-core) | nenhuma violação WCAG 2.2 A e AA em 7 páginas, nos temas claro e escuro, e com o painel do explorador aberto |
 | Contraste e daltonismo | [relatório](docs/acessibilidade-das-cores.md) gerado por código |
@@ -179,8 +180,11 @@ Para rodar o pipeline e conferir os números na sua máquina, veja o [guia de de
 - O arquivo de interrupções de 2025 não traz junho da Copel Distribuição, e o de 2022 não
   traz agosto da COCEL. Os totais desses anos não incluem esses meses; o site
   avisa ao lado de cada total. O DEC e o FEC vêm de outro arquivo, completo.
-- O arquivo de 2026 mudou de formato: um mesmo evento pode aparecer uma vez por
-  município atingido. Por isso 2026 fica fora das comparações entre anos.
+- O arquivo de 2026 mudou de formato e de forma de registrar: um mesmo evento pode
+  aparecer uma vez por município atingido. A quantidade de registros não é
+  comparável à dos anos anteriores, e 2026 fica fora das comparações entre anos.
+- Um ano em que as estações mediram menos de 50% dos dias fica "sem dado" em tudo
+  que depende do tempo naquele município.
 - A página de cada município usa os conjuntos de hoje. Em 66 municípios há
   conjuntos que só aparecem nos dados a partir de 2022. Em 39
   deles, todos os conjuntos são novos; os anos anteriores vêm dos conjuntos
@@ -202,7 +206,8 @@ O site não é publicado: ele roda na sua máquina, a partir dos dados que já
 estão no repositório. Requisitos: Node.js 22 (versão em `.nvmrc`).
 
 ```bash
-cd site
+git clone https://github.com/jeanmira/caiualuz.git
+cd caiualuz/site
 npm ci
 npm run build      # gera as 405 páginas em site/dist
 npm run preview    # abre em http://localhost:4321
@@ -216,6 +221,10 @@ produção com um único comando, a partir de `site/`:
 ```bash
 npm run build && FFMPEG=/caminho/do/ffmpeg npm run demonstracao
 ```
+
+## Ideias para quem quiser continuar
+
+- **Relatório por município.** Gerar um relatório para imprimir de cada município fica como extensão possível para quem usar o código, sob responsabilidade de quem gerar.
 
 ## Licença
 

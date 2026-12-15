@@ -88,7 +88,7 @@ equipamento, com consumidores diferentes em cada linha: não são cópias. O tes
 inconclusivo (somar todas as linhas erra menos no total, 8,3 contra 14,2 de erro absoluto somado
 em 990 conjunto-meses, mas juntar erra menos em mais meses, 524 contra 417), então a contagem
 "uma linha, uma interrupção" do site é defensável. **Efeito nos números publicados, se cada grupo
-contasse uma vez** (regras da segunda rodada): Toledo, razão de 3,7159 para 3,7157 e tempo bom de
+contasse uma vez** (números da segunda rodada, de 14/12/2026, anteriores aos atuais): Toledo, razão de 3,7159 para 3,7157 e tempo bom de
 79,85% para 79,86%; Paraná, razão de 3,3971 para 3,3961 e tempo bom de 88,37% para 88,37%.
 Irrelevante para as conclusões.
 

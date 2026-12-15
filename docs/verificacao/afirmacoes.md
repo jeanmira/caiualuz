@@ -8,18 +8,18 @@ que a garante e o status. Conferência feita em `14/12/2026` contra
 a partir dos dados, há um registro por modelo de frase, e o exemplo usa
 Toledo ou o estado.
 
-## Situação depois das correções (`14/12/2026`, noite)
+## Situação depois das correções (`15/12/2026`)
 
 | Status | Quantidade |
 |---|---|
-| verificada | 59 |
-| corrigida | 27 |
+| verificada | 63 |
+| corrigida | 29 |
 | removida | 7 |
 | histórica (número de uma etapa anterior, não exibido no site) | 20 |
 | fora do escopo (estimativa de registro de decisão) | 1 |
-| sem teste (o número bate com o dado, mas nenhum teste o fixa um a um) | 104 |
+| sem teste (o número bate com o dado, mas nenhum teste o fixa um a um) | 103 |
 
-Nenhuma afirmação ficou "divergente" ou "sem fonte". As 104 "sem teste" são
+Nenhuma afirmação ficou "divergente" ou "sem fonte". As 103 "sem teste" são
 quase todas frases montadas a partir dos dados (um modelo por frase, com o
 exemplo de Toledo ou do estado). Elas passaram a ter garantia em três testes:
 
@@ -29,13 +29,13 @@ exemplo de Toledo ou do estado). Elas passaram a ter garantia em três testes:
 - `site/tests/arredondamento.test.ts` impede que um mesmo valor apareça com
   arredondamentos diferentes;
 - `tests/test_verificacao_independente.py` compara `data/processed` com o
-  recálculo independente (143.212 valores) e roda, na integração contínua, o
+  recálculo independente (152.216 valores) e roda, na integração contínua, o
   pipeline e a segunda implementação lado a lado sobre a amostra.
 
 O status de cada linha abaixo foi mantido como estava quando a frase é
 garantida por um desses testes de forma geral, e não um a um; as linhas
-corrigidas citam o commit ou o teste. Pendências de linguagem que ficaram
-para a próxima etapa estão em `relatorio-verificacao.md`.
+corrigidas citam o commit ou o teste. As decisões da revisão de linguagem
+estão em `relatorio-verificacao.md`.
 
 ## Como ler
 
@@ -72,8 +72,8 @@ para a próxima etapa estão em `relatorio-verificacao.md`.
 Observações gerais:
 
 - `site/tests/numeros_publicados.test.ts` cobre só quatro afirmações escritas à
-  mão: 399 municípios e 35 conjuntos no README, 276 dias em Toledo no README,
-  "passam de 276 para 273" e as faixas 2,6–3,7 vezes e 77%–92% no ADR 0007.
+  mão: 399 municípios e 35 conjuntos no README, 277 dias em Toledo no README,
+  "passam de 277 para 274" e as faixas 2,4–3,3 vezes e 77%–92% no ADR 0007.
   A auditoria (linha 166) diz que ele "compara os números escritos no README e
   nos registros de decisão", o que exagera a cobertura (A111).
 - Em `14/12/2026`, `pytest` coleta 308 testes; 4 falham, todos em
@@ -92,9 +92,9 @@ Observações gerais:
 | A004 | `README.md`:30 | "A página inicial conta o Paraná em três passos" | `site/src/components/historia/MapaDaHistoria.astro` (3 passos do estado) | — | nenhum | sem teste |
 | A005 | `README.md`:34 | "arquivos com milhões de linhas" | só em `docs/auditoria-dados.md`:30 (1.405.278 linhas brutas em 2025); nada em `data/processed` | 2025 | nenhum | verificada (`docs/verificacao/linhagem.md`: milhões de linhas por arquivo anual) |
 | A006 | `README.md`:65 | "a inicial carrega 77 kB comprimidos" | gzip do JavaScript da página inicial (método de SC) = 84.070 bytes | build de `14/12/2026` | SC "o JavaScript da página inicial fica dentro do limite, comprimido" (só garante ≤ 90 kB) | corrigida (84 kB; teste NP "o JavaScript da página inicial citado no README") |
-| A007 | `README.md`:74 | "A estação mais próxima de Toledo ficou 276 dias sem medir chuva e rajada." | `D/municipios/toledo.json` `clima.dias_sem_dado_so_com_a_estacao_mais_proxima` = 276 | `01/01/2020` a `31/12/2025` (não citado) | NP "os dias sem medição de Toledo citados no README e no registro de decisão batem com os dados" | verificada (falta o período; são dias com menos de 18 h de chuva e rajada medidas, não dias "sem medir") |
+| A007 | `README.md`:74 | "A estação mais próxima de Toledo ficou 277 dias sem medir chuva e rajada." | `D/municipios/toledo.json` `clima.dias_sem_dado_so_com_a_estacao_mais_proxima` = 277 | `01/01/2020` a `31/12/2025` (não citado) | NP "os dias sem medição de Toledo citados no README e no registro de decisão batem com os dados" | verificada (falta o período; são dias com menos de 18 h de chuva e rajada medidas, não dias "sem medir") |
 | A008 | `README.md`:74 | "(até 3, a até 100 km)" | `D/metadados.json` `escolha_de_estacoes` (3; 100,0) | — | nenhum | sem teste |
-| A009 | `README.md`:74 | "os dias sem dado passam de 276 para 273" | `toledo.json` `clima.resumo[sem_dado_meteorologico].dias` = 273 | 2020–2025 | nenhum (NP confere essa frase só no ADR 0007) | sem teste |
+| A009 | `README.md`:74 | "os dias sem dado passam de 277 para 274" | `toledo.json` `clima.resumo[sem_dado_meteorologico].dias` = 274 | 2020–2025 | nenhum (NP confere essa frase só no ADR 0007) | sem teste |
 | A010 | `README.md`:75 | "A comparação foi refeita com nove combinações de chuva e rajada; a conclusão se mantém em todas." | `D/clima_do_estado.json` `sensibilidade` (9 linhas; razão > 1 e percentual em tempo bom > 50% em todas) | 2020–2025 | `site/tests/dados_do_mapa.test.ts` "a conclusão se mantém quando todas as combinações apontam para o mesmo lado" (testa a função, não os dados) | sem teste |
 | A011 | `README.md`:76 | "até somarem 80%" (e `README.md`:128-130) | `D/metadados.json` `escolha_de_conjuntos.parcela_minima_das_interrupcoes` = 0,8 | interrupções de 2026 | nenhum | sem teste |
 | A012 | `README.md`:76 | "os arquivos informam o município desde 2026" | regra da fonte; nenhum campo | — | nenhum | sem teste |
@@ -154,15 +154,15 @@ Observações gerais:
 | A061 | 0005:43 | "Todo texto passa de 4,5:1 nos três fundos." | `docs/acessibilidade-das-cores.md` (menor contraste de texto: 7,09) | — | `site/tests/acessibilidade.test.ts` (axe confere contraste) | verificada |
 | A062 | 0005:43-44 | "A faixa mais clara do mapa fica a 1,6:1 do fundo escuro" | contraste WCAG sobre #02020c: #520e6d (faixa mais escura) = 1,62; #f5f992 (mais clara) = 18,5 | — | `site/tests/acessibilidade_das_cores.test.ts` (não fixa o valor) | corrigida ("mais escura") |
 | A063 | 0006:10-11 | "Corpo de 17 a 18 px e coluna de cerca de 41 rem (de 60 a 75 caracteres por linha)" | CSS do site (não conferido) | — | nenhum | sem teste |
-| A064 | 0007:3-4 | "A estação do INMET mais próxima de Toledo (A820) ficou sem medir chuva e rajada em 277 dias de 2020 a 2025." | `toledo.json` `clima.dias_sem_dado_so_com_a_estacao_mais_proxima` = 276 | 2020–2025 | nenhum (NP não lê esta linha) | corrigida (276) |
+| A064 | 0007:3-4 | "A estação do INMET mais próxima de Toledo (A820) ficou sem medir chuva e rajada em 277 dias de 2020 a 2025." | `toledo.json` `clima.dias_sem_dado_so_com_a_estacao_mais_proxima` = 277 | 2020–2025 | nenhum (NP não lê esta linha) | corrigida (277) |
 | A065 | 0007:9 | "Dia sem medição suficiente (menos de 18 horas)" | `D/metadados.json` `minimo_de_horas_medidas_por_dia` = 18 | — | nenhum | sem teste |
 | A066 | 0007:11 | "regra revista em `14/12/2026`, depois da auditoria dos dados" | `docs/auditoria-dados.md`:7 | — | nenhum | sem teste |
 | A067 | 0007:14 | "até 3 estações a até 100 km (configurável)" | `D/metadados.json` `escolha_de_estacoes` | — | nenhum | sem teste |
 | A068 | 0007:18-19 | "nove combinações de limiares (chuva de 30, 40 e 50 mm; rajada de 50, 60 e 70 `km/h`)" | `D/clima_do_estado.json` `sensibilidade` | 2020–2025 | NP "a faixa da análise de sensibilidade citada no registro de decisão bate com os dados" (indireto) | verificada |
-| A069 | 0007:21 | "Em Toledo os dias sem dado passam de 276 para 273" | `toledo.json` (276; 273) | 2020–2025 | NP (mesmo teste de A007) | verificada |
+| A069 | 0007:21 | "Em Toledo os dias sem dado passam de 277 para 274" | `toledo.json` (277; 274) | 2020–2025 | NP (mesmo teste de A007) | verificada |
 | A070 | 0007:21-22 | "a segunda estação (A825) raramente mede rajada, e por isso quase nunca serve de reserva" | `toledo.json` `estacoes_meteorologicas[A825].dias_usados` = 3 (o motivo, "raramente mede rajada", não está nos dados processados) | `01/01/2020` a `30/09/2026` | nenhum | sem teste (o motivo é sem fonte) |
 | A071 | 0007:23-24 | "os dias sem dado caíam de 213 para 30" | `docs/auditoria-dados.md`:115-116 (regra e período anteriores) | até `30/09/2026` | nenhum | histórica (número da auditoria de `14/12/2026`, manhã; não exibido no site; nota no topo da auditoria) |
-| A072 | 0007:25-26 | "um dia de clima severo tem de 2,6 a 3,7 vezes as interrupções de um dia de tempo bom" | `D/clima_do_estado.json` `sensibilidade[].razao_entre_clima_severo_e_tempo_bom` (2,5659 a 3,7119) | 2020–2025 | NP (mesmo teste de A068) | verificada (o texto não diz que é o estado; vem logo depois de Toledo, cuja faixa é 2,7 a 4,3) |
+| A072 | 0007:25-26 | "um dia de clima severo tem de 2,4 a 3,3 vezes as interrupções de um dia de tempo bom" | `D/clima_do_estado.json` `sensibilidade[].razao_ajustada` (2,4444 a 3,3279) | 2020–2025 | NP (mesmo teste de A068) | verificada (o texto não diz que é o estado; vem logo depois de Toledo, cuja faixa é 2,7 a 4,3) |
 | A073 | 0007:26-27 | "e de 77% a 92% das interrupções começam em dias de tempo bom" | `percentual_em_tempo_bom` (76,8 a 92,4) | 2020–2025 | NP (idem) | verificada (idem; e é % das interrupções em dias com medição) |
 | A074 | 0007:27-28 | "Os números cobrem 2020 a 2025; 2026 fica fora" | `D/clima_do_estado.json` `periodo` | 2020–2025 | SC "as páginas de clima dizem que 2026 fica fora da comparação" | verificada |
 
@@ -194,15 +194,15 @@ Observações gerais:
 | A091 | :61-62 | "maio tem 50.987 interrupções e julho 50.695" | `data/processed` não tem contagem mensal | 2025 | nenhum | histórica (número da auditoria de `14/12/2026`, manhã; não exibido no site; nota no topo da auditoria) |
 | A092 | :74-76 | "faltam cerca de 37 a 39 mil interrupções da Copel em 2025. Com elas, 2025 seria o ano com mais interrupções de 2020–2025." | estimativa; `D/distribuidoras.json`: 2025 = 524.163, 2023 = 548.086 (a conta é coerente) | 2025 | nenhum | histórica (número da auditoria de `14/12/2026`, manhã; não exibido no site; nota no topo da auditoria) |
 | A093 | :76-77 | "O DEC, o FEC, o ranking e os 35 conjuntos acima do limite não são afetados" | `D/ranking_de_conjuntos.json` (35) | 2025 | NP (35) | verificada |
-| A094 | :90-97 | "sobe 37%"; "caem 13% (de 19,4 para 16,9 milhões)"; "erro de 0% a 4%"; "9% a 27%"; "cerca de 10%"; "mediana ... cai para 1"; "dobram" | dados brutos | jan–set 2025 e 2026 | nenhum | histórica (número da auditoria de `14/12/2026`, manhã; não exibido no site; nota no topo da auditoria) |
-| A095 | :102-104 | "Em Toledo, a razão ... foi de 3,53 para 3,61; a faixa da sensibilidade, de 2,6–3,6 para 2,6–3,7 vezes" | hoje: Toledo 3,7159 (3,7) e faixa de Toledo 2,7–4,3; 2,6–3,7 é a faixa do estado | 2020–2025 | nenhum | corrigida (a faixa é a do estado; nota no topo da auditoria) |
+| A094 | :90-97 | "37% maior"; "12% menos (17,3 e 15,2 milhões)"; "erro de 0% a 4%"; "9% a 27%"; "cerca de 10%"; "mediana ... cai para 1"; "dobram" | dados brutos | jan–set 2025 e 2026 | nenhum | histórica (número da auditoria de `14/12/2026`, manhã; não exibido no site; nota no topo da auditoria) |
+| A095 | :102-104 | "Em Toledo, a razão ... foi de 3,53 para 3,61; a faixa da sensibilidade, de 2,6–3,6 para 2,6–3,7 vezes" | hoje: Toledo 3,6856 (3,7) e faixa de Toledo 2,7–4,3; a faixa do estado é 2,4–3,3, com cada conjunto comparado a ele mesmo | 2020–2025 | nenhum | corrigida (a faixa é a do estado; nota no topo da auditoria) |
 | A096 | :113-114 | "20 de 20 iguais ... No período inteiro (2.465 dias), nenhuma discordância." | `01/01/2020` a `30/09/2026` = 2.465 dias (bate); conferência não versionada | até `30/09/2026` | nenhum | histórica (número da auditoria de `14/12/2026`, manhã; não exibido no site; nota no topo da auditoria) |
-| A097 | :115-116 | "141 dias de clima severo, 2.294 de tempo bom e 30 sem dado; só com a A820, 213 dias sem dado (172 em 2024)" | hoje (2020–2025, regra nova): 122, 1.797, 273 e 276 | até `30/09/2026`, regra antiga | nenhum | histórica (número da auditoria de `14/12/2026`, manhã; não exibido no site; nota no topo da auditoria) |
+| A097 | :115-116 | "141 dias de clima severo, 2.294 de tempo bom e 30 sem dado; só com a A820, 213 dias sem dado (172 em 2024)" | hoje (2020–2025, regra nova): 121, 1.767, 274 e 277 | até `30/09/2026`, regra antiga | nenhum | histórica (número da auditoria de `14/12/2026`, manhã; não exibido no site; nota no topo da auditoria) |
 | A098 | :117 | "A820 a 30,8 km e A825 a 93,9 km do centro do município" | `toledo.json` `estacoes_meteorologicas[].distancia_em_quilometros` = 31 e 94 | — | TP `test_pagina_do_municipio_lista_as_estacoes_usadas_com_distancia` (fixture) | sem teste |
 | A099 | :118-120 | "razão de 3,59 contra 3,53, e 81% contra 82%" | histórico | até `30/09/2026` | nenhum | histórica (número da auditoria de `14/12/2026`, manhã; não exibido no site; nota no topo da auditoria) |
 | A100 | :121-122 | "180 de 183 eram 'tempo bom' sem nenhuma medição de rajada" | histórico | — | nenhum | histórica (número da auditoria de `14/12/2026`, manhã; não exibido no site; nota no topo da auditoria) |
-| A101 | :125-129 | "os dias sem dado foram de 30 para 274 ... clima severo ficaram em 123 ... de 3,61 para 3,73 (3,7287) ... de 82,1% para 79,6%" | hoje: 273; 122; 3,7159; 79,85% | 2020–2025 | nenhum | histórica (valores da manhã de `14/12`; nota no topo da auditoria aponta os atuais; 3,74 corrigido para 3,73) |
-| A102 | :131-132 | "No estado, a razão foi de 3,41 para 3,46 e o percentual em tempo bom da sensibilidade passou de 78%–93% para 77%–92%" | `D/clima_do_estado.json`: razão em uso 3,3971; faixa 76,8–92,4 | 2020–2025 | NP (faixa) | histórica (idem A101) |
+| A101 | :125-129 | "os dias sem dado foram de 30 para 274 ... clima severo ficaram em 123 ... de 3,61 para 3,73 (3,7287) ... de 82,1% para 79,6%" | hoje: 274; 121; 3,6856; 79,85% | 2020–2025 | nenhum | histórica (valores da manhã de `14/12`; nota no topo da auditoria aponta os atuais; 3,74 corrigido para 3,73) |
+| A102 | :131-132 | "No estado, a razão foi de 3,41 para 3,46 e o percentual em tempo bom da sensibilidade passou de 78%–93% para 77%–92%" | `D/clima_do_estado.json`: razão em uso 3,4206 com tudo somado e 3,1182 com cada conjunto comparado a ele mesmo; faixa 77,1–92,5 | 2020–2025 | NP (faixa) | histórica (idem A101) |
 | A103 | :132-133 | "Municípios com mais de 500 dias sem dado: de 48 para 80" | `D/municipios/`*.json: 80 com mais de 500 dias sem dado | 2020–2025 | nenhum | sem teste (80 bate; 48 é histórico) |
 | A104 | :136-137 | "Toledo aparecia com 81,2% num lugar e 82,2% no outro; Primeiro de Maio, com 16% e 88%" | histórico | — | nenhum | histórica (número da auditoria de `14/12/2026`, manhã; não exibido no site; nota no topo da auditoria) |
 | A105 | :152-155 | DEC e FEC oficiais de 2024: 15928 = 5,97 e 3,76; 15968 = 6,56 e 4,18 | `toledo.json` `conjuntos[].indicadores_por_ano[2024]` | 2024 | nenhum | sem teste |
@@ -233,8 +233,8 @@ Observações gerais:
 | A125 | `MapaDaHistoria.astro`:156-163 | "`{acima}` [35] dos `{total}` [167] conjuntos acima do limite ... Em `{ano}` [2025], o DEC apurado ficou acima do limite em `{acima}` dos `{total}` conjuntos" | `D/ranking_de_conjuntos.json`: `razao_de_dec` > 1; `conjuntos`; `ano_de_referencia` | 2025 | SC (mesmo teste de A123; o 167 está fixo no teste) | verificada |
 | A126 | `MapaDaHistoria.astro`:126-129 | legenda "menos de 90", "90 a 115", ..., "200 ou mais" | limites de `site/dist/mapa/dados.json`, derivados de `D/mapa.json` | 2020–2026 | SC (mesmo teste de A040) | verificada |
 | A127 | `MapaDaHistoria.astro`:172 e 178-179 | "De {primeiroAno} a {ultimoAno}" [2020 a 2026]; "Em {2026}, a ANEEL passou a disponibilizar as interrupções num arquivo de formato novo" | `D/mapa.json` `anos` | 2020–2026 | `site/tests/anos_parciais.test.ts` "2026 é o primeiro ano do formato novo das interrupções" | verificada |
-| A128 | `historia/cliente/passos_do_municipio.ts`:36 | "`{parcela}` das interrupções registradas no município" | `D/municipios/`<m>.json `conjuntos[].parcela_das_interrupcoes` | desde 2026 (não citado) | nenhum | sem teste (falta "desde 2026") |
-| A129 | `passos_do_municipio.ts`:24 e 77; `historia/municipio_da_historia.ts`:77-82 | "DEC e FEC em `{ano}`"; "DEC `{dec}` h para limite de `{limite}` h"; "FEC `{fec}` para limite de `{limite}`" | `conjuntos[].indicadores_por_ano[ano_de_referencia]` | 2025 | nenhum | sem teste |
+| A128 | `historia/municipio_da_historia.ts`:77-79 | "`{parcela}` das interrupções registradas no município desde 2026" | `D/municipios/`<m>.json `conjuntos[].parcela_das_interrupcoes` | desde 2026 | SC "a parcela de cada conjunto diz desde quando é contada, na página e na história do município" | corrigida (o texto passou a dizer "desde 2026") |
+| A129 | `passos_do_municipio.ts`:24 e 77; `historia/municipio_da_historia.ts`:80-85 | "DEC e FEC em `{ano}`"; "DEC `{dec}` h para limite de `{limite}` h"; "FEC `{fec}` para limite de `{limite}`" | `conjuntos[].indicadores_por_ano[ano_de_referencia]` | 2025 | nenhum | sem teste |
 | A130 | `municipio_da_historia.ts`:58-62 | lista "Interrupções por mil unidades consumidoras" ano a ano | `indicadores_do_mapa[].interrupcoes_por_mil_unidades_consumidoras` | 2020–2026 (2026 marcado) | `site/tests/anos_parciais.test.ts` (só a marcação) | sem teste |
 | A131 | `passos_do_municipio.ts`:58-60 | "{Dias de clima severo} (`{dias}` dias)"; "Interrupções não programadas iniciadas por dia, de `{periodo}`." | `clima.resumo[].dias`, `interrupcoes_por_dia`; `clima.periodo` | 2020–2025 | nenhum | sem teste |
 | A132 | `passos_do_municipio.ts`:64 | "`{percentual}` das interrupções em dias com medição começaram em dias de tempo bom." | `calcularParcelaEmTempoBom(clima.resumo)` | 2020–2025 | `site/tests/percentual_em_tempo_bom.test.ts` (função) | sem teste (o dado da história não é conferido) |
@@ -244,11 +244,11 @@ Observações gerais:
 | A136 | `ClimaDoEstadoNaInicial.astro` (gráfico) | "Interrupções não programadas iniciadas por dia, em cada conjunto elétrico": 23,0 e 6,8 | `sensibilidade[em uso].interrupcoes_por_dia_em_clima_severo` (22,95) e `_em_tempo_bom` (6,76) | 2020–2025 | nenhum | sem teste |
 | A137 | `ClimaDoEstadoNaInicial.astro`:101-110 | "{88%} das interrupções não programadas em dias com medição começaram em dias de tempo bom" | `sensibilidade[em uso].percentual_em_tempo_bom` = 88,3659 | 2020–2025 | nenhum | sem teste |
 | A138 | `ClimaDoEstadoNaInicial.astro`:119-124 | "até {3} estações a até {100} km. Em {30.910} dias de conjunto nenhuma estação mediu" | `D/metadados.json` `escolha_de_estacoes`; `sensibilidade[em uso].dias_sem_dado` | 2020–2025 | nenhum | sem teste |
-| A139 | `pages/index.astro`:121-126 | "`{nome}`: `{n}` conjuntos desde {`primeiro_ano`}." [Copel Distribuição: 178; Cocel: 2; Energisa Sul-Sudeste: 5; CPFL Santa Cruz: 8; Pacto Energia PR: 1; desde 2020] | `D/distribuidoras.json` `distribuidoras[].quantidade_de_conjuntos`; `D/metadados.json` `primeiro_ano` | 2020–2026 | nenhum | sem teste ("desde 2020" pode ser lido como data de criação dos conjuntos) |
+| A139 | `pages/index.astro`:121-126 | "`{nome}`: `{n}` conjuntos com dados entre {`primeiro_ano`} e {último ano do mapa}." [Copel Distribuição: 178; Cocel: 2; Energisa Sul-Sudeste: 5; CPFL Santa Cruz: 8; Pacto Energia PR: 1; entre 2020 e 2026] | `D/distribuidoras.json` `distribuidoras[].quantidade_de_conjuntos`; `D/metadados.json` `primeiro_ano` | 2020–2026 | SC "a quantidade de conjuntos de cada distribuidora diz o período dos dados" | corrigida ("desde 2020" podia ser lido como data de criação dos conjuntos) |
 | A140 | `index.astro`:133-134 | "O ranking traz os {167} conjuntos com o ano de {2025} completo." | `D/ranking_de_conjuntos.json` | 2025 | SC (167 fixo no teste de A123) | verificada |
 | A141 | `index.astro`:161-163 | "Em {2025}, o último ano completo, eram {35} dos {167} conjuntos." | idem | 2025 | nenhum nesta frase | sem teste |
 | A142 | `index.astro`:175-180 | tabela "Conjuntos com limite / Acima do limite de DEC / de FEC" [2020: 165, 33, 29 ... 2026 (ano parcial): 167, 15, 11] | `D/distribuidoras.json` `conjuntos_acima_do_limite_por_ano` | 2020–2026 | SC "nenhuma figura ou tabela mostra 2026 ao lado de outros anos sem o aviso de ano parcial" (só o aviso) | sem teste |
-| A143 | `index.astro`:187-209 | compensações por ano [2020: R$ 25.325.438,72 e 3.059.505 ... 2026 (ano parcial, 10 meses): R$ 65.482.811,22 e 1.415.409] | `D/distribuidoras.json` `compensacoes_por_ano` | 2020–2026 | SC (só o aviso de 2026) | sem teste (falta junto ao gráfico o aviso, que está na metodologia, de que os tipos de compensação mudam entre os anos) |
+| A143 | `index.astro`:187-209 | compensações por ano [2020: R$ 25.325.438,72 e 3.059.505 ... 2026 (ano parcial, 10 meses): R$ 65.482.811,22 e 1.415.409] | `D/distribuidoras.json` `compensacoes_por_ano` | 2020–2026 | SC (só o aviso de 2026) | sem teste (o aviso de que os tipos de compensação mudam entre os anos está junto ao gráfico, com teste em SC) |
 | A144 | `index.astro`:214-256 | autos de infração [7 autos; ex.: COPEL-DIS `0028/2024-SFT`, multa de R$ 6.386.918,81, valor após recursos "não informado"] | `D/distribuidoras.json` `autos_de_infracao` | 2020–2026 | TDP `test_autos_de_infracao_nao_se_repetem` (só unicidade) | sem teste |
 | A145 | `index.astro`:215-217 | "contra as distribuidoras que atuam somente no Paraná" | `config/projeto.toml` (COPEL-DIS, COCEL, PACTO ENERGIA PR) | — | nenhum | sem teste |
 | A146 | `components/MapaInterativo.astro`; `mapa/descricao.ts`:41 | "`{nome}`: `{valor}`. Interrupções, por mil unidades consumidoras, em `{ano}`."; tabela "Valores de `{ano}`" | `D/mapa.json` `municipios[].indicadores_por_ano[].interrupcoes_por_mil_unidades_consumidoras` | 2020–2026 | SC "cada município tem rótulo para leitor de tela com o nome e o valor"; SC "a tabela abaixo do mapa tem uma linha por município" | verificada |
@@ -266,19 +266,19 @@ Observações gerais:
 | A153 | `[endereco].astro`:218-231 | "DEC em `{ano}` `{dec}` h, limite de `{limite}` h (`{razao}` do limite)"; "FEC em `{ano}` `{fec}`, limite de `{limite}` interrupções (`{razao}` do limite)" [Concordia: 6,45 h, 7,00 h, 92%; 4,99, 6,00, 83%. Toledo: 6,79 h, 7,00 h, 97%; 4,88, 6,00, 81%] | `conjuntos[].indicadores_por_ano[2025]`: `dec`, `limite_de_dec`, `razao_de_dec`, `fec`, `limite_de_fec`, `razao_de_fec` | 2025 | nenhum | sem teste |
 | A154 | `[endereco].astro`:234-240 | "Consumidores em `{ano}` `{consumidores}`; `{posicao}`º de {167} no ranking" [40.297, 56º; 39.733, 38º] | `indicadores_por_ano[2025].consumidores`; `D/ranking_de_conjuntos.json` `posicao` | 2025 | nenhum | sem teste |
 | A155 | `[endereco].astro`:246-282 | gráficos e tabela de DEC e FEC por ano, com meses e consumidores [2026 com 9 meses] | `conjuntos[].indicadores_por_ano` | 2020–2026 | SC (aviso de ano parcial) | sem teste (valores) |
-| A156 | `[endereco].astro`:284-311 | compensações do conjunto por ano [Concordia 2020: R$ 49.031,97 e 7.472 ...] | `conjuntos[].compensacoes_por_ano` | 2020–2026 | nenhum | sem teste |
+| A156 | `[endereco].astro`:284-311 | compensações do conjunto por ano [Concordia 2020: R$ 49.031,97 e 7.472 ...] | `conjuntos[].compensacoes_por_ano` | 2020–2026 | nenhum | sem teste (o aviso dos tipos de compensação está junto à tabela, com teste em SC) |
 | A157 | `[endereco].astro`:326-355 | interrupções por ano (total, não programadas, programadas, unidades atingidas, mediana) [2020: 5.037 ... 2026: 8.416] | `interrupcoes.por_ano` | 2020 a `30/09/2026` | SC "os gráficos de interrupções por ano marcam 2026 como formato novo da ANEEL" (só o aviso) | sem teste (valores) |
 | A158 | `[endereco].astro`:358-372 | mediana de restabelecimento por ano [2020: 1 h 56 min ... 2026: 2 h 53 min] | `interrupcoes.por_ano[].mediana_de_restabelecimento_em_minutos` | 2020–2026 | nenhum | sem teste |
 | A159 | `[endereco].astro`:360-362 | "e um único deles muda a média de um ano inteiro" | nenhum dado mostra o efeito | — | nenhum | corrigida (reescrita sem afirmação de fato) |
-| A160 | `[endereco].astro`:374-381 | "Duração das interrupções em `{ano}`" [Até 1 hora 1.112 (15%) ... Mais de 24 horas 219 (3%)] | `interrupcoes.por_faixa_de_duracao` (2025) | 2025 | nenhum | sem teste (falta o aviso de junho de 2025 da Copel Distribuição junto a este gráfico) |
-| A161 | `[endereco].astro`:383-393 | "Causa registrada das interrupções em `{ano}`" [Meio ambiente 3.944 (52%) ... Não classificada 4 (0%)] | `interrupcoes.por_causa` (2025; soma 7.520) | 2025 | nenhum | sem teste (idem aviso de junho de 2025) |
+| A160 | `[endereco].astro`:374-381 | "Duração das interrupções em `{ano}`" [Até 1 hora 1.112 (15%) ... Mais de 24 horas 219 (3%)] | `interrupcoes.por_faixa_de_duracao` (2025) | 2025 | nenhum | sem teste (o aviso de junho de 2025 está junto ao gráfico, com teste em SC) |
+| A161 | `[endereco].astro`:383-393 | "Causa registrada das interrupções em `{ano}`" [Meio ambiente 3.944 (52%) ... Não classificada 4 (0%)] | `interrupcoes.por_causa` (2025; soma 7.520) | 2025 | nenhum | sem teste (idem) |
 | A162 | `components/ClimaDoMunicipio.astro`:78-84 | "As interrupções não programadas de {`01/01/2020`} a {`31/12/2025`} ... rajada de vento de {60} `km/h` ou mais, ou chuva de {50} mm ou mais" | `clima.periodo`; `D/metadados.json` `limiares_de_clima` | 2020–2025 | SC (mesmo teste de A135) | verificada |
-| A163 | `ClimaDoMunicipio.astro`:88-99 | "Em dias de clima severo {52,0} interrupções iniciadas por dia, em {122} dias"; "Em dias de tempo bom {14,0} ... em {1.797} dias" | `clima.resumo[].interrupcoes_por_dia`, `dias` | 2020–2025 | nenhum (AR confere só razão e percentual) | sem teste |
+| A163 | `ClimaDoMunicipio.astro`:88-99 | "Em dias de clima severo {52,4} interrupções iniciadas por dia, em {121} dias"; "Em dias de tempo bom {14,2} ... em {1.767} dias" | `clima.resumo[].interrupcoes_por_dia`, `dias` | 2020–2025 | nenhum (AR confere só razão e percentual) | sem teste |
 | A164 | `ClimaDoMunicipio.astro`:102-104 | "Começaram em tempo bom {80%} das interrupções não programadas em dias com medição" | `calcularParcelaEmTempoBom(clima.resumo)` = 79,85 (= `sensibilidade[em uso].percentual_em_tempo_bom`) | 2020–2025 | AR "na página de Toledo, a razão e o percentual em tempo bom aparecem com um só arredondamento" | verificada |
-| A165 | `ClimaDoMunicipio.astro`:107-110 | "Dias sem dado meteorológico {273} fora das duas categorias, com {4.904} interrupções" | `clima.resumo[sem_dado_meteorologico]` | 2020–2025 | nenhum nesta página | sem teste |
-| A166 | `ClimaDoMunicipio.astro`:122-126 | "{estação}/{UF} ({código}), a cerca de `{km}` km: usada em {`dias_usados`} dias." [A820, 31 km, 2.189 dias; A825, 94 km, 3 dias] | `estacoes_meteorologicas[].distancia_em_quilometros`, `dias_usados` | o campo cobre `01/01/2020` a `30/09/2026` (`src/caiualuz/pipeline.py`:343 usa os dias sem recorte), mas a seção é de 2020–2025 | nenhum | corrigida (dias recortados em `31/12/2025`; teste `test_dias_usados_de_cada_estacao_somam`... e `numeros_exibidos`) |
-| A167 | `ClimaDoMunicipio.astro`:131-135 | "Só com a estação mais próxima, {276} dias ficariam sem dado. Com as demais estações, ficaram {273}." | `clima.dias_sem_dado_so_com_a_estacao_mais_proxima`; `clima.resumo[sem_dado]` | 2020–2025 | nenhum nesta página | sem teste |
-| A168 | `ClimaDoMunicipio.astro`:138-196 | gráficos: interrupções por dia (52,0; 14,0; 18,0), medianas (4 h 28 min; 2 h 13 min; 2 h 18 min), totais (6.338 em 122 dias; 25.123 em 1.797; 4.904 em 273); tabela por ano | `clima.resumo`; `clima.resumo_por_ano` | 2020–2025; a tabela por ano vai até `30/09/2026` | SC (aviso de 2026 na tabela) | sem teste (a tabela traz 2026 numa seção que diz que 2026 fica fora) |
+| A165 | `ClimaDoMunicipio.astro`:107-110 | "Dias sem dado meteorológico {274} fora das duas categorias, com {4.914} interrupções" | `clima.resumo[sem_dado_meteorologico]` | 2020–2025 | nenhum nesta página | sem teste |
+| A166 | `ClimaDoMunicipio.astro`:122-126 | "{estação}/{UF} ({código}), a cerca de `{km}` km: usada em {`dias_usados`} dias." [A820, 31 km, 1.885 dias; A825, 94 km, 3 dias] | `estacoes_meteorologicas[].distancia_em_quilometros`, `dias_usados` | o campo cobre `01/01/2020` a `30/09/2026` (`src/caiualuz/pipeline.py`:343 usa os dias sem recorte), mas a seção é de 2020–2025 | nenhum | corrigida (dias recortados em `31/12/2025`; teste `test_dias_usados_de_cada_estacao_somam`... e `numeros_exibidos`) |
+| A167 | `ClimaDoMunicipio.astro`:131-135 | "Só com a estação mais próxima, {277} dias ficariam sem dado. Com as demais estações, ficaram {274}." | `clima.dias_sem_dado_so_com_a_estacao_mais_proxima`; `clima.resumo[sem_dado]` | 2020–2025 | nenhum nesta página | sem teste |
+| A168 | `ClimaDoMunicipio.astro`:138-196 | gráficos: interrupções por dia (52,4; 14,2; 17,9), medianas (4 h 28 min; 2 h 13 min; 2 h 18 min), totais (6.338 em 121 dias; 25.113 em 1.767; 4.914 em 274); tabela por ano | `clima.resumo`; `clima.resumo_por_ano` | 2020–2025; a tabela por ano vai até `30/09/2026` | SC (aviso de 2026 na tabela) | sem teste (na tabela, 2026 aparece marcado como fora da análise de clima, com teste em SC) |
 | A169 | `ClimaDoMunicipio.astro`:198-227 | "Os dias com mais interrupções iniciadas" `[14/10/2021`: 282, clima severo, 59,6 mm, 91 `km/h`, A820 ...] | `clima.dias_com_mais_interrupcoes` | 2020–2025 | nenhum | sem teste |
 | A170 | `ClimaDoMunicipio.astro`:229-235; `components/TabelaDeSensibilidade.astro` | tabela "E com outros limiares?" [2,8 vezes, 65% ... 50 (em uso)/60: 3,7 vezes, 80% ... 4,3 vezes, 85%] | `clima.sensibilidade` | 2020–2025 | AR (só a linha em uso) | verificada (linha em uso); demais linhas sem teste |
 
@@ -292,7 +292,7 @@ Observações gerais:
 | A174 | `clima.astro`:106-108 | "Começaram em tempo bom {88%} das interrupções não programadas do período" | `percentual_em_tempo_bom` = tempo bom ÷ (clima severo + tempo bom) | 2020–2025 | nenhum | corrigida ("em dias com medição"; teste `numeros_exibidos`) |
 | A175 | `clima.astro`:111-113 | "{30.910} dias de conjunto fora das duas categorias" | `sensibilidade[em uso].dias_sem_dado` | 2020–2025 | nenhum | sem teste |
 | A176 | `clima.astro`:126-132 | totais "Dias de clima severo 285.730"; "Dias de tempo bom 2.170.231" | `interrupcoes_em_clima_severo`, `interrupcoes_em_tempo_bom` | 2020–2025 | nenhum | sem teste |
-| A177 | `clima.astro`:141-146 | "chuva de 30, 40 e 50 mm e rajada de 50, 60 e 70 `km/h.` Nas {9} combinações ... de {2,6} a {3,7} vezes ... de {77%} a {92%}" | `sensibilidade` via `resumirSensibilidade` | 2020–2025 | `dados_do_mapa`.`test.ts` (função); NP confere a mesma faixa no ADR | sem teste (nesta página) |
+| A177 | `clima.astro`:141-146 | "chuva de 30, 40 e 50 mm e rajada de 50, 60 e 70 `km/h.` Nas {9} combinações ... de {2,4} a {3,3} vezes ... de {77%} a {92%}" | `sensibilidade` via `resumirSensibilidade` | 2020–2025 | `dados_do_mapa`.`test.ts` (função); NP confere a mesma faixa no ADR | sem teste (nesta página) |
 | A178 | `clima.astro`:153-158 | "até o limite de {3} estações e de {100} km. Só com a estação mais próxima, {117.776} dias de conjunto ficariam sem dado; com as estações seguintes, ficaram {30.910}." | `D/clima_do_estado.json` `dias_sem_dado_so_com_a_estacao_mais_proxima`; `sensibilidade[em uso].dias_sem_dado` | 2020–2025 | nenhum | sem teste |
 | A179 | `clima.astro`:169-193 | tabela "Estações do INMET usadas ... Dias com medição no período" [44 estações; A707: 2.467 ... A807: 2.524] | `D/clima_do_estado.json` `estacoes[].dias_com_medicao` (todos os dias do arquivo do INMET, até cerca de `27/11/2026`) | a página diz 2020–2025 (2.192 dias), mas 13 estações passam de 2.192 | nenhum | corrigida (período da análise; teste `test_dias_com_medicao_das_estacoes_do_estado`...) |
 | A180 | `pages/ranking.astro`:34-36 | "Os {167} conjuntos elétricos que atendem o Paraná, ordenados pela relação entre o DEC apurado em {2025} e o limite" | `D/ranking_de_conjuntos.json` | 2025 | SC (167 fixo) | verificada (são só os conjuntos das 5 distribuidoras com 2025 completo) |
@@ -320,11 +320,11 @@ Observações gerais:
 | A202 | `metodologia.astro`:358-361 | "rajada de vento de {60} `km/h` ou mais, ou chuva acumulada de {50} mm ou mais no dia" | `D/metadados.json` | — | nenhum | sem teste |
 | A203 | `metodologia.astro`:376-381 | "{117.776} dias de conjunto ficariam sem dado ... ficaram {30.910}, de um total de {364.602}" | `D/clima_do_estado.json`; 12.450 + 321.242 + 30.910 = 364.602 | 2020–2025 | nenhum | sem teste |
 | A204 | `metodologia.astro`:395-401 | "chuva de 30, 40 e 50 mm e rajada de 50, 60 e 70 `km/h`, somando os {194} conjuntos elétricos do estado de {`01/01/2020`} a {`31/12/2025`}" | `sensibilidade`; `quantidade_de_conjuntos`; `periodo` | 2020–2025 | nenhum | sem teste |
-| A205 | `metodologia.astro`:403 | tabela de sensibilidade do estado `[30/50`: 35.243 dias, 16,3, 6,3, 2,6 vezes, 77% ... `50/70`: 7.190, 25,8, 6,9, 3,7 vezes, 92%] | `D/clima_do_estado.json` `sensibilidade` | 2020–2025 | NP (só a faixa, no ADR) | sem teste |
-| A206 | `metodologia.astro`:405-415 | "As duas constatações se mantêm nas {9} combinações. Um dia de clima severo teve de {2,6} a {3,7} vezes ... de {77%} a {92%}" | `resumirSensibilidade` | 2020–2025 | `dados_do_mapa`.`test.ts` (função) | sem teste |
-| A207 | `metodologia.astro`:426-427 | "Limiares mais baixos classificam mais dias como de clima severo ... e a diferença entre os grupos diminui." | `sensibilidade`: dias severos e razão crescem e caem com o limiar (razão de 2,57 em `30/50` a 3,71 em `50/70`) | 2020–2025 | nenhum | sem teste |
+| A205 | `metodologia.astro`:403 | tabela de sensibilidade do estado `[30/50`: 33.010 dias, 16,6, 6,4, 2,6 vezes, 77% ... `50/70`: 6.905, 26,0, 7,0, 3,7 vezes, 92%] | `D/clima_do_estado.json` `sensibilidade` | 2020–2025 | NP (só a faixa, no ADR) | sem teste |
+| A206 | `metodologia.astro`:405-415 | "As duas constatações se mantêm nas {9} combinações. Um dia de clima severo teve de {2,4} a {3,3} vezes ... de {77%} a {92%}" | `resumirSensibilidade` | 2020–2025 | `dados_do_mapa`.`test.ts` (função) | sem teste |
+| A207 | `metodologia.astro`:426-427 | "Limiares mais baixos classificam mais dias como de clima severo ... e a diferença entre os grupos diminui." | `sensibilidade`: dias severos e razão crescem e caem com o limiar (razão de 2,61 em `30/50` a 3,71 em `50/70`) | 2020–2025 | nenhum | sem teste |
 | A208 | `metodologia.astro`:426-429 | "inclusive dias de chuva comum"; "em municípios pequenos, com poucos dias de clima severo, os números variam mais" | nenhum dado define "chuva comum" nem mede a variação por tamanho | — | nenhum | removida (reescrita só com o que a tabela mostra) |
-| A209 | `metodologia.astro`:443-448 | "nos dados de 2020 a 2026, as compensações por trimestre e por ano só têm valores até 2021, e as de situação de emergência só aparecem em 2026" | `data/processed` só tem o total anual | 2020–2026 | nenhum | corrigida e verificada (consulta no arquivo de compensações, relatório de verificação) |
+| A209 | `dados/compensacoes.ts` (metodologia, página inicial e municípios) | "no arquivo da ANEEL de 2020 a 2026, as compensações a unidades consumidoras por trimestre e por ano só têm valores até 2021, e as de situação de emergência só aparecem em 2026" | `data/processed` só tem o total anual | 2020–2026 | nenhum | corrigida e verificada (consulta no arquivo de compensações, relatório de verificação) |
 
 ## Site: sobre, seus direitos e rodapé
 
@@ -339,3 +339,8 @@ Observações gerais:
 | A216 | `layouts/Pagina.astro`:113 | "Páginas geradas em {`14/12/2026`}. Dados: ANEEL, INMET e IBGE." | `D/metadados.json` `gerado_em` | — | nenhum | sem teste |
 | A217 | `components/FonteDosDados.astro` | "Fonte: `{nome}` (dados de {`dd/mm/aaaa`}). Cálculo próprio; veja a metodologia." | `D/metadados.json` `fontes.*.atualizado_em` | — | `site/tests/verificar_site.test.ts` (presença da fonte em cada figura) | verificada |
 | A218 | `configuracao_do_site.ts`:13-16 | "Os números são calculados a partir de dados abertos e podem conter erros; em caso de dúvida, vale a fonte original." | — | — | `site/tests/verificar_site.test.ts` (presença dos avisos) | verificada |
+| A219 | `clima.astro`, "Quantas vezes mais?"; `metodologia.astro` | "um dia de clima severo teve {3,1} vezes as interrupções não programadas de um dia de tempo bom"; tabela com seis valores [3,4; 3,1; 2,8; 3,0; 2,7; 2,5] | `D/clima_do_estado.json` `sensibilidade[em uso].razao_ajustada`; `razao_por_metodo` | 2020–2025 | `site/tests/numeros_exibidos.test.ts`; recálculo independente | verificada |
+| A220 | `metodologia.astro` | "A unidade contada é o registro do arquivo, e não o evento" | regra de `caiualuz/limpeza/interrupcoes.py` (só linhas idênticas são descartadas) | — | `tests/test_limpeza_interrupcoes.py` | verificada |
+| A221 | `metodologia.astro`, "Quanto do ano a estação precisa ter medido" | cobertura mínima de {50%}; tabela com quatro cortes [pares de município e ano: 2.394, 2.149, 2.027, 1.978; razão: 3,1 em todos]; "A conclusão do estado é a mesma em todas" | `D/clima_do_estado.json` `sensibilidade_da_cobertura`; `D/metadados.json` `limiares_de_clima` | 2020–2025 | SC "a metodologia traz a tabela das coberturas"; TDP `test_a_conclusao_do_estado_se_mantem_com_todos_os_cortes_de_cobertura`; recálculo independente | verificada |
+| A222 | `dados/cobertura.ts` (mapa e páginas) | "sem dado (a estação do INMET mediu menos de {50%} dos dias do ano)" | `clima.cobertura_por_ano` | 2020–2026 | SC "nenhum município abaixo da cobertura mínima mostra número"; TDP `test_nenhum_par_de_municipio_e_ano_abaixo_da_cobertura_minima_aparece_com_numero` | verificada |
+| A223 | `metodologia.astro` | "458.581 registros de 3 minutos ou mais, e o de 2025, 334.683: 37% a mais [...] 415.540: 24% a mais" (área de concessão da Copel Distribuição) | `docs/auditoria-dados.md`, última seção | janeiro a setembro, sem junho | nenhum | sem teste (consulta nos arquivos de `12/11/2026`) |

@@ -10,7 +10,8 @@ Período dos dados: 01/01/2020 a 30/09/2026.
 > Os números deste relatório são os da manhã de 14/12/2026. A verificação
 > feita na tarde do mesmo dia (`docs/verificacao/relatorio-verificacao.md`)
 > corrigiu oito pontos do pipeline e mudou vários deles; os valores atuais e
-> a história de cada mudança estão lá e em `.agentes/ESTADO.md`. Aqui foram
+> a história de cada mudança estão lá e em `docs/adr` (hoje, no estado, a razão
+> destacada é 3,1, comparando cada conjunto com ele mesmo). Aqui foram
 > corrigidos só os erros que este texto já tinha quando foi escrito.
 
 ## Resumo
@@ -43,7 +44,8 @@ candidata, por arquivo e entre arquivos.
 - Linhas quase idênticas (mesmo conjunto, início e fim, códigos diferentes)
   somam uns 5% por ano. Quase todas têm unidades consumidoras atingidas
   diferentes, o que indica equipamentos distintos no mesmo evento. O pipeline
-  conta as duas e a metodologia declara isso.
+  conta as duas. (Até 15/12/2026 este texto dizia que a metodologia declarava
+  isso; ela só passou a declarar nessa data.)
 - Indicadores (DEC, FEC e consumidores), limites e compensações vêm repetidos
   cerca de duas vezes, sem nenhum valor divergente entre as cópias.
 - Ligação município–conjunto e INMET (estação, data e hora) sem chave repetida.
@@ -91,10 +93,12 @@ página inicial e na de Toledo).
 **Como.** Comparação mês a mês e com os indicadores oficiais, que não mudaram
 de formato.
 
-**Resultado.** O aumento é efeito do formato novo do arquivo de interrupções,
-não uma mudança no serviço:
-- de janeiro a setembro, a contagem da Copel sobe 37%, enquanto os consumidores
-  interrompidos pelo FEC oficial caem 13% (de 19,4 para 16,9 milhões);
+**Resultado.** As quantidades dos dois formatos não são comparáveis. Na área de
+concessão da Copel Distribuição (fonte: ANEEL, arquivos de interrupções e de
+indicadores coletivos de continuidade):
+- de janeiro a setembro, sem junho, a quantidade de registros é 37% maior em
+  2026 que em 2025, e os consumidores interrompidos pelo FEC oficial (FEC vezes
+  consumidores, somado) são 12% menos (17,3 e 15,2 milhões);
 - até 2025, a soma de unidades consumidoras atingidas reproduz o oficial com
   erro de 0% a 4%; em 2026 passa dele em 9% a 27% de janeiro a julho;
 - cerca de 10% das linhas de 2026 repetem o mesmo evento em outro município,
@@ -239,3 +243,26 @@ metodologia do site e no README:
   a distância das estações nem a exigência das duas medições.
 
 O que não foi auditado: os autos de infração e os contornos dos conjuntos.
+
+## Registros de 2025 e de 2026 na área de concessão da Copel Distribuição (15/12/2026)
+
+Fonte: ANEEL, Interrupções de energia elétrica nas redes de distribuição,
+arquivos de 2025 e de 2026 gerados em 12/11/2026. Período: janeiro a setembro
+de cada ano, sem junho, que falta no arquivo de 2025. Registros de 3 minutos ou
+mais, sem as linhas idênticas.
+
+No formato novo, o código da interrupção ganha um sufixo (`_2`, `_3`) quando o
+mesmo evento é registrado de novo.
+
+| | Registros | Em relação a 2025 |
+|---|---:|---:|
+| 2025 | 334.683 | |
+| 2026, como no arquivo | 458.581 | +37% |
+| 2026, um por código sem o sufixo | 415.540 | +24% |
+
+Os registros repetidos pelo código são cerca de um terço da diferença. Os
+arquivos não permitem dizer a que se deve o resto, e a tabela não descreve o
+serviço prestado: compara quantidades de registros em dois formatos. Nas outras
+distribuidoras do recorte o sufixo tem outro uso: na Cocel, na CPFL Santa Cruz e
+na Pacto Energia PR todas as linhas têm. Retirar as repetições não tornaria 2026
+comparável aos anos anteriores, e o ano continua fora das comparações.

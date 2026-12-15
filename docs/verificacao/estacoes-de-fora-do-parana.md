@@ -12,6 +12,8 @@ Grosso do Sul que estão nos mesmos arquivos anuais
 - 121 dos 399 municípios mudaram a lista de estações; em
   36 deles a estação mais próxima passou a ser de outro estado.
 - Toledo não muda.
+- **Os números desta página são os de 14/12/2026, no dia da troca.** Eles medem o
+  efeito daquela correção; os valores atuais estão nas páginas dos municípios.
 - Razão (interrupções por dia em clima severo ÷ em tempo bom) e percentual em
   tempo bom com os limiares em uso, de 01/01/2020 (ou da criação do conjunto
   mais antigo) a 31/12/2025. "Dias sem dado" são os dias em que nenhuma

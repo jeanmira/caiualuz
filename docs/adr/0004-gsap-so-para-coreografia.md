@@ -44,9 +44,16 @@ JavaScript comprimido.
 não permite usar o GSAP em ferramentas que concorram com o Webflow, o que não
 é o caso.
 
-**Consequências.** Página inicial com 84 kB comprimidos e desempenho
+**Consequências.** Página inicial com 85 kB comprimidos e desempenho
 dentro dos mínimos do Lighthouse CI. Testes no navegador (Chromium e Firefox)
 conferem valores intermediários no meio das cenas, a volta ao rolar para
 cima, que nenhum município fica sem cor em nenhum passo nem no meio das
 transições, a escolha pelo endereço com voltar e avançar, e o movimento
 reduzido.
+
+**Revisão de 15/12/2026.** Números e gráficos deixaram de ser presos à rolagem.
+Quem parava de rolar no meio do caminho lia um valor errado como se fosse o
+dado: em 1920 x 1080, a página de Toledo mostrava DEC de 1,39 h no lugar de
+6,45 h. Agora eles tocam uma vez, por tempo, quando chegam à tela, e terminam
+sempre no valor do dado; ao imprimir, vão direto para o fim. Só as cenas do mapa
+continuam presas à rolagem.

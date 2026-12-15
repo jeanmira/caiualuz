@@ -12,3 +12,5 @@ alternativas descartadas e as consequências.
 | [0005](0005-cores-e-temas.md) | Escala Inferno, tema claro para leitura e escuro para impacto |
 | [0006](0006-tipografia-auto-hospedada.md) | Tipografia editorial servida pelo próprio site |
 | [0007](0007-clima-com-estacoes-de-reserva.md) | Clima com estações de reserva e dias sem dado à parte |
+| [0008](0008-razao-do-clima-dentro-de-cada-conjunto.md) | Razão do clima dentro de cada conjunto |
+| [0009](0009-cobertura-minima-das-estacoes.md) | Cobertura mínima das estações em cada ano |
