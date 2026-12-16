@@ -1,12 +1,12 @@
 # Análise de segurança: CodeQL (Python e JavaScript/TypeScript) e busca de
-# segredos no histórico com o gitleaks. Roda a cada push em main, em pull
+# segredos no histórico com o gitleaks. Roda a cada push em main e em develop, em pull
 # requests e toda semana, para pegar regras novas em código que não mudou.
 # O repositório é público: o CodeQL e o gitleaks em conta pessoal não têm custo.
 name: Segurança
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
   schedule:
     # Domingos às 07:41 UTC (04:41 em Brasília), fora da hora cheia.

@@ -109,8 +109,13 @@ site/tests/             testes do mapa (node --test e Playwright)
 
 ## Integração contínua e atualização dos dados
 
-- `.github/workflows/integracao-continua.yml` roda a cada push em main, a cada
-  pull request e toda madrugada (03:23 em Brasília): pytest com cobertura
+- `.github/workflows/verificacao-da-contribuicao.yml` roda em cada pull request
+  para develop e main, com todas as verificações de
+  `.github/verificacoes.toml`, e comenta o resultado. Nas PRs de forks, o
+  comentário e os rótulos ficam com `contribuicao-externa.yml`, que não executa
+  código da PR.
+- `.github/workflows/integracao-continua.yml` roda a cada push em main e em
+  develop e toda madrugada (03:23 em Brasília): pytest com cobertura
   mínima de 90%, ruff, bandit, pip-audit, npm audit, verificação de tipos,
   testes de regras do site, construção, verificação, links internos,
   ortografia, testes no navegador e regressão visual; na execução da madrugada,
@@ -118,8 +123,8 @@ site/tests/             testes do mapa (node --test e Playwright)
   As ações são fixadas pelo hash do commit; `tests/test_integracao_continua.py`
   confere isso.
 - `.github/workflows/seguranca.yml` roda o CodeQL (Python e JavaScript/TypeScript)
-  e o gitleaks sobre todo o histórico, a cada push em main, em pull requests e
-  aos domingos.
+  e o gitleaks sobre todo o histórico, a cada push em main e em develop, em pull
+  requests e aos domingos.
 - O pipeline só baixa dos domínios das quatro fontes
   (`DOMINIOS_PERMITIDOS` em `src/caiualuz/download/cliente_http.py`), conferidos
   também depois de cada redirecionamento. Uma fonte nova precisa entrar nessa lista.
@@ -129,8 +134,8 @@ site/tests/             testes do mapa (node --test e Playwright)
   `.venv/bin/pip-compile --allow-unsafe --extra=desenvolvimento --generate-hashes --output-file=requirements-dev.lock --strip-extras pyproject.toml`
   (e o mesmo sem `--extra` para `requirements.lock`).
 - `.github/workflows/atualizar-dados.yml` roda toda segunda-feira: testa, baixa
-  os arquivos novos das fontes, processa e registra `data/processed` no
-  repositório. Se uma fonte estiver fora do ar, espera 10 minutos e tenta de
+  os arquivos novos das fontes, processa e envia o resultado num branch
+  `dados/atualizacao-...`, com o link para abrir a PR para develop. Se uma fonte estiver fora do ar, espera 10 minutos e tenta de
   novo, até três vezes (`scripts/baixar_com_novas_tentativas.sh`); se ela não
   voltar, a execução termina com um aviso e os dados publicados não mudam. O
   mesmo vale quando os dados novos mudam um número citado à mão no README. Um

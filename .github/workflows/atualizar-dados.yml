@@ -13,7 +13,7 @@ on:
   # Ensaio, sem registrar nada: uma mudança no pipeline ou neste arquivo é
   # conferida com as fontes de verdade no push, e não só na segunda-feira.
   push:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - .github/workflows/atualizar-dados.yml
       - scripts/*.sh
@@ -31,6 +31,10 @@ concurrency:
   group: atualizar-dados
   cancel-in-progress: false
 
+env:
+  # A atualização parte do develop, como qualquer mudança; o ensaio testa o próprio push.
+  RAMO_DE_ORIGEM: ${{ github.event_name == 'push' && github.ref || 'develop' }}
+
 jobs:
   processar:
     runs-on: ubuntu-latest
@@ -41,6 +45,8 @@ jobs:
       textos: ${{ steps.textos.outputs.textos }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RAMO_DE_ORIGEM }}
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -174,6 +180,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RAMO_DE_ORIGEM }}
 
       - name: Trocar os dados processados pelos desta execução
         run: rm -r data/processed
@@ -194,7 +202,12 @@ jobs:
           path: docs/verificacao
 
       # A data de geração muda em toda execução: sozinha, não vira um commit.
-      - name: Registrar os dados atualizados no repositório
+      # O branch vira uma PR para develop, que passa pelas mesmas verificações. Quem
+      # abre a PR é uma pessoa: uma PR aberta por este token não dispara workflows.
+      - name: Enviar os dados atualizados num branch
+        env:
+          RAMO: dados/atualizacao-${{ github.run_id }}
+          COMPARACAO: ${{ github.server_url }}/${{ github.repository }}/compare/develop...dados/atualizacao-${{ github.run_id }}?expand=1
         run: |
           git add --all data/processed docs/verificacao site/tests/capturas-de-referencia
           if [ -z "$(git diff --cached -I'"gerado_em":' -- data/processed)" ]; then
@@ -203,6 +216,8 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$RAMO"
           git commit -m "chore: atualização semanal dos dados"
-          git pull --rebase
-          git push
+          git push origin "$RAMO"
+          echo "::notice title=Dados novos::Abra a PR em $COMPARACAO"
+          echo "Dados novos no branch \`$RAMO\`. [Abrir a PR para develop]($COMPARACAO)" >> "$GITHUB_STEP_SUMMARY"

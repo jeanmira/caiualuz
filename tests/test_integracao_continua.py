@@ -42,12 +42,11 @@ def test_toda_acao_de_terceiros_e_fixada_pelo_hash_do_commit(caminho: Path) -> N
     assert [acao for acao in acoes if not HASH_DE_COMMIT.match(acao)] == []
 
 
-def test_integracao_continua_roda_em_main_em_pull_request_e_toda_madrugada() -> None:
+def test_integracao_continua_roda_em_main_em_develop_e_toda_madrugada() -> None:
     # O YAML lê a chave "on" como o booleano True.
     gatilhos = ler_yaml(INTEGRACAO_CONTINUA)[True]
 
-    assert gatilhos["push"]["branches"] == ["main"]
-    assert "pull_request" in gatilhos
+    assert gatilhos["push"]["branches"] == ["main", "develop"]
     minuto, hora, *dia_mes_e_semana = gatilhos["schedule"][0]["cron"].split()
     assert dia_mes_e_semana == ["*", "*", "*"]
     assert minuto.isdigit() and hora.isdigit()

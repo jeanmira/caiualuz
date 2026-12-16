@@ -1,8 +1,9 @@
-# Integração contínua: a cada push em main, a cada pull request e toda
-# madrugada, testa o pipeline de dados (pytest com cobertura mínima de 90%,
+# Integração contínua: a cada push em main e em develop e toda madrugada, testa o pipeline de dados (pytest com cobertura mínima de 90%,
 # ruff, bandit e pip-audit) e o site (npm audit, tipos, testes de regras,
 # construção, verificação e testes no navegador). Não baixa dados novos nem
 # publica nada: usa os arquivos de data/processed que já estão no repositório.
+#
+# Os pull requests têm o próprio workflow, verificacao-da-contribuicao.yml.
 #
 # A execução agendada pega vulnerabilidades novas em dependências que não
 # mudaram e quebras de ferramentas externas, como o navegador do Playwright.
@@ -10,8 +11,7 @@ name: Integração contínua
 
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: [main, develop]
   schedule:
     # Todo dia às 06:23 UTC (03:23 em Brasília), fora da hora cheia.
     - cron: "23 6 * * *"
