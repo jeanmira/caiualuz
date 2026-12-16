@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from caiualuz.esquemas import ESQUEMA_DA_LIGACAO, validar
+
 
 def padronizar_ligacao_entre_conjuntos_e_municipios(tabela_bruta: pd.DataFrame) -> pd.DataFrame:
     """Devolve, para cada conjunto elétrico, os municípios que ele atende.
@@ -20,7 +22,7 @@ def padronizar_ligacao_entre_conjuntos_e_municipios(tabela_bruta: pd.DataFrame) 
             "sigla_da_unidade_federativa": tabela_bruta["SigUF"].astype("object"),
         }
     )
-    return ligacao.drop_duplicates().reset_index(drop=True)
+    return validar(ligacao.drop_duplicates().reset_index(drop=True), ESQUEMA_DA_LIGACAO)
 
 
 def ler_populacao_dos_municipios(caminho: Path) -> dict[str, int]:

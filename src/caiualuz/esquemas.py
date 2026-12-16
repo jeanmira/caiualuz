@@ -355,6 +355,18 @@ ESQUEMA_DOS_LIMITES = pa.DataFrameSchema(
     name="limites de DEC e FEC",
     strict=True,
 )
+# Ligação N:N: um conjunto atende vários municípios, e um município tem vários conjuntos.
+ESQUEMA_DA_LIGACAO = pa.DataFrameSchema(
+    {
+        "codigo_do_conjunto": pa.Column("int64", POSITIVO),
+        "codigo_ibge_do_municipio": pa.Column(checks=CODIGO_IBGE_VALIDO),
+        "nome_do_municipio": pa.Column(nullable=True),
+        "sigla_da_unidade_federativa": pa.Column(),
+    },
+    unique=["codigo_do_conjunto", "codigo_ibge_do_municipio"],
+    name="ligação entre conjuntos e municípios",
+    strict=True,
+)
 ESQUEMA_DAS_MEDICOES_HORARIAS = pa.DataFrameSchema(
     {
         "instante_em_utc": pa.Column(checks=E_DATA_E_HORA_EM_UTC),
@@ -380,6 +392,43 @@ ESQUEMA_DO_CLIMA_DIARIO = pa.DataFrameSchema(
 )
 
 # ---------- Agregado: o que vira número no site ----------
+
+
+def _parcelas_do_municipio_somam_um(tabela: pd.DataFrame) -> pd.Series:
+    somas = tabela.groupby("codigo_ibge_do_municipio")["parcela"].transform("sum")
+    return (somas - 1).abs() < TOLERANCIA_DO_RECALCULO
+
+
+ESQUEMA_DAS_PARCELAS = pa.DataFrameSchema(
+    {
+        "codigo_ibge_do_municipio": pa.Column(checks=CODIGO_IBGE_VALIDO),
+        "codigo_do_conjunto": pa.Column("int64", POSITIVO),
+        "interrupcoes": pa.Column("int64", POSITIVO),
+        "parcela": pa.Column("float64", pa.Check.in_range(0, 1)),
+    },
+    checks=[
+        pa.Check(_parcelas_do_municipio_somam_um, error="as parcelas de cada município somam 1")
+    ],
+    unique=["codigo_ibge_do_municipio", "codigo_do_conjunto"],
+    name="parcela de cada conjunto no município",
+    strict=True,
+)
+TIPOS_DE_DIA_ACEITOS = ("clima_severo", "tempo_bom", "sem_dado_meteorologico")
+ESQUEMA_DOS_DIAS_CLASSIFICADOS = pa.DataFrameSchema(
+    {
+        "data": pa.Column(unique=True),
+        "tipo_de_dia": pa.Column(
+            checks=pa.Check.isin(TIPOS_DE_DIA_ACEITOS, error="um dos três tipos de dia")
+        ),
+        "chuva_em_milimetros": pa.Column("float64", NUMERO_FINITO_NAO_NEGATIVO, nullable=True),
+        "rajada_maxima_em_quilometros_por_hora": pa.Column(
+            "float64", NUMERO_FINITO_NAO_NEGATIVO, nullable=True
+        ),
+        "codigo_da_estacao": pa.Column(nullable=True),
+    },
+    name="dias classificados",
+    strict=True,
+)
 
 
 def _ano_completo_tem_doze_meses(tabela: pd.DataFrame) -> pd.Series:

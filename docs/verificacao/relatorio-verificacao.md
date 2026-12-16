@@ -25,7 +25,7 @@ método corrigidos em 15/12/2026 passaram por ela sem nenhuma divergência.
 | Segunda implementação | Recálculo a partir dos brutos de tudo o que o site publica: série do estado, DEC, FEC e limites, ranking, conjuntos acima do limite, e o clima das 399 páginas (resumo, por ano, sensibilidade, dias sem dado, dias com mais interrupções, estações) | pasta `verificacao/`, `comparacao.md` |
 | Números oficiais | DEC, FEC e limites de cada conjunto contra os indicadores publicados pela ANEEL | `comparacao.md` |
 | Amostras | 30 interrupções e 10 dias do INMET sorteados (semente 20261214), conferidos no arquivo bruto com outro leitor | `amostras.md` |
-| Esquemas | Pandera em 12 tabelas, do bruto ao agregado, em toda execução do pipeline | `esquemas.md` |
+| Esquemas | Pandera em 15 tabelas, do bruto ao agregado, em toda execução do pipeline | `esquemas.md` |
 | Afirmações | 223 frases do site, do README e dos documentos com número, comparação ou conclusão | `afirmacoes.md` |
 
 **Critério de comparação:** inteiros iguais; números reais com diferença de

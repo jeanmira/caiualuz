@@ -10,6 +10,8 @@ from collections.abc import Collection
 
 import pandas as pd
 
+from caiualuz.esquemas import ESQUEMA_DAS_PARCELAS, validar
+
 
 def calcular_parcela_de_cada_conjunto(interrupcoes: pd.DataFrame) -> pd.DataFrame:
     """Conta as interrupções por município e conjunto e a parcela dentro do município.
@@ -29,7 +31,10 @@ def calcular_parcela_de_cada_conjunto(interrupcoes: pd.DataFrame) -> pd.DataFram
         "sum"
     )
     contagem["parcela"] = contagem["interrupcoes"] / total_do_municipio
-    return contagem.astype({"codigo_ibge_do_municipio": "object", "codigo_do_conjunto": "int64"})
+    contagem = contagem.astype(
+        {"codigo_ibge_do_municipio": "object", "codigo_do_conjunto": "int64", "parcela": "float64"}
+    )
+    return validar(contagem, ESQUEMA_DAS_PARCELAS)
 
 
 def escolher_conjuntos_principais(

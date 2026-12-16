@@ -304,10 +304,10 @@ def test_conjunto_que_so_atende_outro_estado_fica_fora(
 ) -> None:
     pasta_bruta = amostras.montar_pasta_de_dados_brutos(tmp_path / "raw")
     ligacao = amostras.ligacao_bruta_entre_conjuntos_e_municipios()
-    # O conjunto 15928 passa a atender só um município paulista.
+    # O conjunto 15928 passa a atender só municípios paulistas.
     ligacao.loc[ligacao["IdeConjUnidConsumidoras"] == "15928", ["CodMunicipio", "SigUF"]] = [
-        "3550308",
-        "SP",
+        ["3550308", "SP"],
+        ["3509502", "SP"],
     ]
     amostras.gravar_csv_no_formato_da_aneel(
         ligacao, pasta_bruta / "aneel" / "indqual-municipio.csv"

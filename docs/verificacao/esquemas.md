@@ -42,6 +42,7 @@ faixa de cada valor são conferidos depois da limpeza.
 | Interrupções do período (`leitura.py`, depois do filtro dos conjuntos do estado) | — (veja a nota) | as mesmas, com conjunto > 0 e início obrigatório entre 1º/1 do primeiro ano configurado e o dia em que a ANEEL gerou o arquivo mais recente | as mesmas |
 | Indicadores mensais (`limpeza/indicadores.py`) | conjunto, indicador, ano e mês | CNPJ e conjunto > 0; ano ≥ 1978; mês de 1 a 12; valor ≥ 0 ou ausente | — |
 | Limites (`limpeza/limites.py`) | conjunto, indicador e ano | conjunto > 0; ano ≥ 1978; limite ≥ 0 ou ausente | — |
+| Ligação entre conjuntos e municípios (`limpeza/municipios.py`) | conjunto e município | conjunto > 0; código IBGE com 7 dígitos e código de estado existente | — |
 | Medições horárias do INMET (`limpeza/clima.py`) | — | instante como data e hora em UTC; chuva e rajada ≥ 0 ou ausentes | — |
 | Clima diário de uma estação (`limpeza/clima.py`) | data | chuva e rajada ≥ 0 ou ausentes; horas medidas de 0 a 24 | — |
 
@@ -49,6 +50,8 @@ faixa de cada valor são conferidos depois da limpeza.
 
 | Tabela | Chave única | Faixas e tipos | Regras entre colunas |
 |---|---|---|---|
+| Parcela de cada conjunto no município (`juncao/conjuntos_principais.py`) | município e conjunto | interrupções > 0; parcela de 0 a 1 | as parcelas de cada município somam 1 |
+| Dias classificados (`clima_dos_municipios.py`, com os limiares em uso) | data | um dos três tipos de dia; chuva e rajada ≥ 0 ou ausentes | — |
 | Indicadores anuais (`metricas/indicadores_anuais.py`) | conjunto e ano | DEC, FEC, limites, razões e consumidores ≥ 0 ou ausentes; meses com dado de 1 a 12 | ano completo se e só se tem 12 meses; razão = apurado ÷ limite (ausente quando não há limite positivo) |
 | Ranking dos conjuntos (`pipeline.py`) | posição; conjunto | DEC ≥ 0; limite de DEC > 0; razão ≥ 0 | posições 1, 2, 3... sem falhas |
 

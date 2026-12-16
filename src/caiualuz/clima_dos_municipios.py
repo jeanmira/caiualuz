@@ -6,6 +6,7 @@ from datetime import date
 import pandas as pd
 
 from caiualuz.configuracao import LimiaresDeClima
+from caiualuz.esquemas import ESQUEMA_DOS_DIAS_CLASSIFICADOS, validar
 from caiualuz.juncao.classificacao_do_dia import classificar_dias
 from caiualuz.juncao.clima_combinado import combinar_clima_das_estacoes
 
@@ -45,11 +46,14 @@ class ClimaDosMunicipios:
     def classificar(self, codigos_das_estacoes: tuple[str, ...]) -> pd.DataFrame:
         """Dias do período analisado, classificados com os limiares em uso."""
         if codigos_das_estacoes not in self._dias_classificados:
-            self._dias_classificados[codigos_das_estacoes] = classificar_dias(
+            dias = classificar_dias(
                 self.combinar(codigos_das_estacoes),
                 self._limiares,
                 self.primeiro_dia,
                 self.ultimo_dia,
+            )
+            self._dias_classificados[codigos_das_estacoes] = validar(
+                dias, ESQUEMA_DOS_DIAS_CLASSIFICADOS
             )
         return self._dias_classificados[codigos_das_estacoes]
 
