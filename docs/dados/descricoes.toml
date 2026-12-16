@@ -1,0 +1,776 @@
+# Textos do dicionário e do diagrama. Nomes, tipos, faixas e nulos das tabelas
+# validadas vêm dos esquemas Pandera: aqui fica só o que o esquema não diz.
+# Depois de mudar este arquivo ou um esquema: python -m scripts.dicionario_de_dados
+
+[fontes]
+interrupcoes = "[ANEEL, Interrupções de energia elétrica nas redes de distribuição](https://dadosabertos.aneel.gov.br/dataset/interrupcoes-de-energia-eletrica-nas-redes-de-distribuicao)"
+indicadores = "[ANEEL, Indicadores coletivos de continuidade](https://dadosabertos.aneel.gov.br/dataset/indicadores-coletivos-de-continuidade-dec-e-fec)"
+ligacao = "[ANEEL, Indicadores de qualidade por município](https://dadosabertos.aneel.gov.br/dataset/indqual-municipio)"
+autos = "[ANEEL, Autos de infração](https://dadosabertos.aneel.gov.br/dataset/auto-de-infracao)"
+clima = "[INMET, Dados históricos das estações automáticas](https://portal.inmet.gov.br/dadoshistoricos)"
+ibge = "IBGE, [Censo 2022, tabela 4709](https://sidra.ibge.gov.br/tabela/4709), e malha municipal ([cópia no repositório](../../data/referencia/ibge/FONTE.md))"
+configuracao = "Configuração do projeto, em [config/projeto.toml](../../config/projeto.toml)"
+
+# ---------- Tabelas ----------
+
+[[tabelas]]
+id = "interrupcoes_brutas_ate_2025"
+etapa = "Bruto"
+titulo = "Interrupções brutas, formato até 2025"
+esquema = "ESQUEMA_DAS_INTERRUPCOES_BRUTAS_ATE_2025"
+descricao = "As colunas que o pipeline lê de cada arquivo anual, de 2020 a 2025."
+linha = "uma interrupção em um conjunto elétrico"
+chave = "nenhuma: a fonte repete linhas, e até o identificador se repete"
+arquivo = "`interrupcoes-energia-eletrica-<ano>.parquet`"
+fontes = ["interrupcoes"]
+
+[[tabelas]]
+id = "interrupcoes_brutas_a_partir_de_2026"
+etapa = "Bruto"
+titulo = "Interrupções brutas, formato a partir de 2026"
+esquema = "ESQUEMA_DAS_INTERRUPCOES_BRUTAS_A_PARTIR_DE_2026"
+descricao = "O formato novo, que traz o município de cada registro. A ANEEL já o publicou com as colunas em texto e em número: o pipeline lê os dois."
+linha = "uma interrupção em um conjunto e um município"
+chave = "nenhuma"
+arquivo = "`interrupcoes-energia-eletrica-<ano>.parquet`"
+fontes = ["interrupcoes"]
+
+[[tabelas]]
+id = "indicadores_brutos"
+etapa = "Bruto"
+titulo = "Indicadores mensais brutos"
+esquema = "ESQUEMA_DOS_INDICADORES_BRUTOS"
+descricao = "DEC, FEC e quantidade de consumidores, como a ANEEL publica."
+linha = "um indicador de um conjunto em um mês"
+chave = "conferida depois da limpeza"
+arquivo = "`indicadores-continuidade-coletivos-<década>.parquet`"
+fontes = ["indicadores"]
+
+[[tabelas]]
+id = "limites_brutos"
+etapa = "Bruto"
+titulo = "Limites brutos"
+esquema = "ESQUEMA_DOS_LIMITES_BRUTOS"
+descricao = "Limites anuais de DEC e FEC fixados pela ANEEL."
+linha = "um limite de um conjunto em um ano"
+chave = "conferida depois da limpeza"
+arquivo = "`indicadores-continuidade-coletivos-limite.csv`"
+fontes = ["indicadores"]
+
+[[tabelas]]
+id = "distribuidoras"
+etapa = "Referência"
+titulo = "Distribuidoras"
+classe = "caiualuz.configuracao:Distribuidora"
+descricao = "As distribuidoras analisadas, escolhidas na configuração."
+linha = "uma distribuidora"
+chave = "`cnpj`"
+fontes = ["configuracao"]
+
+[[tabelas]]
+id = "conjuntos"
+etapa = "Referência"
+titulo = "Conjuntos elétricos"
+colunas = ["codigo_do_conjunto", "cnpj_da_distribuidora", "nome_do_conjunto", "inicio_do_conjunto", "fim_do_conjunto"]
+descricao = "Entidade montada a partir dos indicadores mensais, e não um arquivo da ANEEL. A vigência vem dos meses com DEC publicado: o começo do primeiro e o fim do último. Um conjunto que para antes do último mês da sua distribuidora é tratado como extinto."
+linha = "um conjunto elétrico do estado"
+chave = "`codigo_do_conjunto`"
+arquivo = "em memória: `TabelasDasDistribuidoras`, em `src/caiualuz/leitura.py`"
+fontes = ["indicadores"]
+
+[[tabelas]]
+id = "municipios"
+etapa = "Referência"
+titulo = "Municípios"
+classe = "caiualuz.municipios_atendidos:MunicipioAtendido"
+descricao = "Os municípios do estado com interrupções registradas, com os conjuntos e as estações que valem para cada um."
+linha = "um município"
+chave = "`codigo_ibge`"
+fontes = ["ibge", "interrupcoes"]
+
+[[tabelas]]
+id = "estacoes"
+etapa = "Referência"
+titulo = "Estações meteorológicas"
+classe = "caiualuz.limpeza.estacoes:EstacaoMeteorologica"
+descricao = "Identificação lida das primeiras linhas do arquivo de cada estação."
+linha = "uma estação automática"
+chave = "`codigo_inmet`"
+fontes = ["clima"]
+
+[[tabelas]]
+id = "estacoes_do_municipio"
+etapa = "Referência"
+titulo = "Estações de cada município"
+classe = "caiualuz.geografia.municipios:EstacaoProxima"
+descricao = "Tabela de ligação entre município e estação: até 3 estações, a até 100 km do centro do município, da mais próxima para a mais distante."
+linha = "uma estação consultada por um município"
+chave = "município e estação"
+fontes = ["clima", "ibge"]
+
+[[tabelas]]
+id = "interrupcoes_padronizadas"
+etapa = "Limpo"
+titulo = "Interrupções padronizadas de um arquivo anual"
+esquema = "ESQUEMA_DAS_INTERRUPCOES_PADRONIZADAS"
+descricao = "Os dois formatos convertidos para as mesmas colunas, sem as linhas repetidas por inteiro."
+linha = "uma interrupção em um conjunto (a partir de 2026, também em um município)"
+chave = "nenhuma: ver [esquemas](../verificacao/esquemas.md)"
+fontes = ["interrupcoes"]
+
+[[tabelas]]
+id = "interrupcoes"
+etapa = "Limpo"
+titulo = "Interrupções do período"
+esquema = "montar_esquema_das_interrupcoes_do_periodo"
+descricao = "Todos os anos juntos, só com os conjuntos que atendem o estado. É a tabela de onde saem as contagens."
+linha = "uma interrupção em um conjunto (a partir de 2026, também em um município)"
+chave = "nenhuma: ver [esquemas](../verificacao/esquemas.md)"
+fontes = ["interrupcoes"]
+
+[[tabelas]]
+id = "indicadores_mensais"
+etapa = "Limpo"
+titulo = "Indicadores mensais"
+esquema = "ESQUEMA_DOS_INDICADORES_MENSAIS"
+descricao = "DEC, FEC e consumidores de cada mês, com tipos e nomes do projeto."
+linha = "um indicador de um conjunto em um mês"
+fontes = ["indicadores"]
+
+[[tabelas]]
+id = "limites"
+etapa = "Limpo"
+titulo = "Limites de DEC e FEC"
+esquema = "ESQUEMA_DOS_LIMITES"
+descricao = "O limite que a ANEEL fixa para cada conjunto em cada ano."
+linha = "um limite de um conjunto em um ano"
+fontes = ["indicadores"]
+
+[[tabelas]]
+id = "ligacao"
+etapa = "Limpo"
+titulo = "Ligação entre conjuntos e municípios"
+esquema = "ESQUEMA_DA_LIGACAO"
+descricao = "Tabela de ligação da relação N:N. O arquivo não traz datas e ainda lista conjuntos extintos: a vigência vem da entidade Conjuntos. É assim que os conjuntos que existiram até 2021 continuam ligados aos municípios deles."
+linha = "um par de conjunto e município"
+arquivo = "`indqual-municipio.csv`"
+fontes = ["ligacao"]
+
+[[tabelas]]
+id = "medicoes_horarias"
+etapa = "Limpo"
+titulo = "Medições horárias"
+esquema = "ESQUEMA_DAS_MEDICOES_HORARIAS"
+descricao = "Chuva e rajada de uma estação, hora a hora. A estação é a do arquivo, e não uma coluna."
+linha = "uma hora de uma estação"
+chave = "estação e `instante_em_utc` (horas repetidas entre arquivos saem no resumo diário)"
+arquivo = "`<ano>.zip`, com um CSV por estação"
+fontes = ["clima"]
+
+[[tabelas]]
+id = "clima_diario"
+etapa = "Limpo"
+titulo = "Clima diário de uma estação"
+esquema = "ESQUEMA_DO_CLIMA_DIARIO"
+descricao = "Resumo das horas de cada dia local. A estação é a chave do dicionário em memória, e não uma coluna."
+linha = "um dia de uma estação"
+chave = "estação e `data`"
+fontes = ["clima"]
+
+[[tabelas]]
+id = "parcelas"
+etapa = "Agregado"
+titulo = "Parcela das interrupções de cada conjunto no município"
+esquema = "ESQUEMA_DAS_PARCELAS"
+descricao = "Quanto cada conjunto pesa em cada município, pelas interrupções de 2026 em diante, que informam o município. Define os conjuntos principais: do maior para o menor, até somarem 80%."
+linha = "um par de município e conjunto com interrupções"
+fontes = ["interrupcoes"]
+
+[[tabelas]]
+id = "dias_classificados"
+etapa = "Agregado"
+titulo = "Dias classificados"
+esquema = "ESQUEMA_DOS_DIAS_CLASSIFICADOS"
+descricao = "O tipo de cada dia para uma combinação de estações. Municípios que consultam as mesmas estações na mesma ordem compartilham a tabela."
+linha = "um dia de uma combinação de estações"
+chave = "combinação de estações e `data`"
+fontes = ["clima"]
+
+[[tabelas]]
+id = "indicadores_anuais"
+etapa = "Agregado"
+titulo = "Indicadores anuais"
+esquema = "ESQUEMA_DOS_INDICADORES_ANUAIS"
+descricao = "Soma dos meses do DEC e do FEC, com o limite do mesmo ano."
+linha = "um conjunto em um ano"
+fontes = ["indicadores"]
+
+[[tabelas]]
+id = "ranking"
+etapa = "Agregado"
+titulo = "Ranking dos conjuntos"
+esquema = "ESQUEMA_DO_RANKING"
+descricao = "Conjuntos em ordem de DEC dividido pelo limite, no último ano completo. O esquema confere estas colunas; o JSON traz outras, listadas adiante."
+linha = "um conjunto no ano de referência"
+chave = "`codigo_do_conjunto`"
+fontes = ["indicadores"]
+
+# ---------- JSON do site ----------
+
+[[json]]
+caminho = "ranking_de_conjuntos"
+linha = "o arquivo inteiro"
+[[json]]
+caminho = "ranking_de_conjuntos/conjuntos"
+linha = "um conjunto, do maior para o menor DEC em relação ao limite"
+chave = "`codigo_do_conjunto`"
+[[json]]
+caminho = "mapa"
+linha = "o arquivo inteiro"
+[[json]]
+caminho = "mapa/municipios"
+linha = "um município"
+chave = "`codigo_ibge`"
+[[json]]
+caminho = "mapa/municipios/indicadores_por_ano"
+linha = "um município em um ano"
+chave = "município e `ano`"
+[[json]]
+caminho = "mapa/conjuntos"
+linha = "um conjunto"
+chave = "`codigo_do_conjunto`"
+[[json]]
+caminho = "mapa/conjuntos/indicadores_por_ano"
+linha = "um conjunto em um ano"
+chave = "conjunto e `ano`"
+[[json]]
+caminho = "mapa/interrupcoes_fora_das_paginas_por_ano"
+linha = "um ano"
+chave = "`ano`"
+[[json]]
+caminho = "distribuidoras/distribuidoras"
+linha = "uma distribuidora"
+chave = "`sigla`"
+[[json]]
+caminho = "distribuidoras/interrupcoes_por_ano"
+linha = "um ano, com cada conjunto contado uma vez"
+chave = "`ano`"
+[[json]]
+caminho = "distribuidoras/conjuntos_acima_do_limite_por_ano"
+linha = "um ano"
+chave = "`ano`"
+[[json]]
+caminho = "distribuidoras/compensacoes_por_ano"
+linha = "um ano"
+chave = "`ano`"
+[[json]]
+caminho = "distribuidoras/meses_sem_interrupcoes_no_arquivo"
+linha = "um mês que falta no arquivo de uma distribuidora"
+chave = "`sigla_da_distribuidora`, `ano` e `mes`"
+[[json]]
+caminho = "distribuidoras/autos_de_infracao"
+linha = "um auto de infração"
+chave = "`numero_do_auto`"
+[[json]]
+caminho = "clima_do_estado"
+linha = "o arquivo inteiro"
+[[json]]
+caminho = "clima_do_estado/periodo"
+linha = "o período da comparação com o clima"
+colunas = { inicio = { descricao = "Primeiro dia da comparação", tipo = "data" }, fim = { descricao = "Último dia da comparação", tipo = "data" } }
+[[json]]
+caminho = "clima_do_estado/estacoes"
+linha = "uma estação usada por algum município"
+chave = "`codigo_inmet`"
+[[json]]
+caminho = "clima_do_estado/razao_por_metodo"
+linha = "uma forma de comparar clima severo e tempo bom"
+chave = "`comparacao` e `unidade`"
+[[json]]
+caminho = "clima_do_estado/sensibilidade"
+linha = "uma combinação de limiares"
+chave = "`chuva_em_milimetros_por_dia` e `rajada_em_quilometros_por_hora`"
+[[json]]
+caminho = "clima_do_estado/sensibilidade_da_cobertura"
+linha = "uma cobertura mínima testada"
+chave = "`cobertura_minima`"
+[[json]]
+caminho = "metadados"
+linha = "o arquivo inteiro"
+[[json]]
+caminho = "metadados/distribuidoras"
+linha = "uma distribuidora"
+chave = "`cnpj`"
+[[json]]
+caminho = "metadados/limiares_de_clima"
+linha = "os limiares em uso"
+[[json]]
+caminho = "metadados/escolha_de_conjuntos"
+linha = "a regra em uso"
+[[json]]
+caminho = "metadados/escolha_de_estacoes"
+linha = "a regra em uso"
+[[json]]
+caminho = "metadados/fontes/*"
+linha = "uma fonte: `interrupcoes`, `indicadores`, `municipios_dos_conjuntos`, `autos_de_infracao` ou `clima`"
+[[json]]
+caminho = "municipios/*/municipio"
+linha = "o município da página"
+[[json]]
+caminho = "municipios/*/conjuntos"
+linha = "um conjunto principal do município"
+chave = "`codigo_do_conjunto`"
+[[json]]
+caminho = "municipios/*/conjuntos/indicadores_por_ano"
+linha = "um conjunto em um ano"
+chave = "conjunto e `ano`"
+[[json]]
+caminho = "municipios/*/conjuntos/compensacoes_por_ano"
+linha = "um conjunto em um ano"
+chave = "conjunto e `ano`"
+[[json]]
+caminho = "municipios/*/conjuntos_antecessores"
+linha = "um conjunto extinto que atendia o município antes dos atuais"
+chave = "`codigo_do_conjunto`"
+[[json]]
+caminho = "municipios/*/conjuntos_antecessores/indicadores_por_ano"
+linha = "um conjunto em um ano"
+chave = "conjunto e `ano`"
+[[json]]
+caminho = "municipios/*/conjuntos_antecessores/compensacoes_por_ano"
+linha = "um conjunto em um ano"
+chave = "conjunto e `ano`"
+[[json]]
+caminho = "municipios/*/estacoes_meteorologicas"
+linha = "uma estação usada pelo município, da mais próxima para a mais distante"
+chave = "`codigo_inmet`"
+[[json]]
+caminho = "municipios/*/indicadores_do_mapa"
+linha = "um ano"
+chave = "`ano`"
+[[json]]
+caminho = "municipios/*/interrupcoes/por_ano"
+linha = "um ano"
+chave = "`ano`"
+[[json]]
+caminho = "municipios/*/interrupcoes/por_causa"
+linha = "uma causa em um ano"
+chave = "`ano` e `causa`"
+[[json]]
+caminho = "municipios/*/interrupcoes/por_faixa_de_duracao"
+linha = "uma faixa de duração em um ano"
+chave = "`ano` e `faixa`"
+[[json]]
+caminho = "municipios/*/clima"
+linha = "o município da página"
+[[json]]
+caminho = "municipios/*/clima/periodo"
+linha = "o período da comparação com o clima"
+colunas = { inicio = { descricao = "Primeiro dia da comparação", tipo = "data" }, fim = { descricao = "Último dia da comparação", tipo = "data" } }
+[[json]]
+caminho = "municipios/*/clima/cobertura_por_ano"
+linha = "um ano"
+chave = "`ano`"
+[[json]]
+caminho = "municipios/*/clima/resumo"
+linha = "um tipo de dia"
+chave = "`tipo_de_dia`"
+[[json]]
+caminho = "municipios/*/clima/resumo_por_ano"
+linha = "um tipo de dia em um ano"
+chave = "`ano` e `tipo_de_dia`"
+[[json]]
+caminho = "municipios/*/clima/sensibilidade"
+linha = "uma combinação de limiares"
+chave = "`chuva_em_milimetros_por_dia` e `rajada_em_quilometros_por_hora`"
+[[json]]
+caminho = "municipios/*/clima/dias_com_mais_interrupcoes"
+linha = "um dos 10 dias com mais interrupções"
+chave = "`data`"
+
+# ---------- Diagrama ----------
+# colunas: as que aparecem no diagrama; PK e FK marcam as chaves. Uma coluna em
+# "fora_da_tabela" existe na relação, mas é a chave do dicionário em memória.
+
+[[partes]]
+id = "rede"
+titulo = "Rede elétrica, interrupções e indicadores"
+[[partes]]
+id = "clima"
+titulo = "Clima"
+[[partes]]
+id = "site"
+titulo = "O que cada página de município publica por ano"
+
+[[entidades]]
+nome = "DISTRIBUIDORA"
+partes = ["rede"]
+tabela = "distribuidoras"
+colunas = ["cnpj PK", "sigla", "nome"]
+principal = true
+[[entidades]]
+nome = "CONJUNTO"
+partes = ["rede"]
+tabela = "conjuntos"
+colunas = ["codigo_do_conjunto PK", "cnpj_da_distribuidora FK", "nome_do_conjunto", "inicio_do_conjunto", "fim_do_conjunto"]
+principal = true
+[[entidades]]
+nome = "MUNICIPIO"
+partes = ["rede", "clima", "site"]
+tabela = "municipios"
+colunas = ["codigo_ibge PK", "nome", "endereco_da_pagina"]
+principal = true
+[[entidades]]
+nome = "LIGACAO_CONJUNTO_MUNICIPIO"
+partes = ["rede"]
+tabela = "ligacao"
+colunas = ["codigo_do_conjunto PK,FK", "codigo_ibge_do_municipio PK,FK"]
+principal = true
+[[entidades]]
+nome = "PARCELA_DO_CONJUNTO"
+partes = ["rede"]
+tabela = "parcelas"
+colunas = ["codigo_ibge_do_municipio PK,FK", "codigo_do_conjunto PK,FK", "interrupcoes", "parcela"]
+[[entidades]]
+nome = "INTERRUPCAO"
+partes = ["rede"]
+tabela = "interrupcoes"
+colunas = ["codigo_do_conjunto FK", "cnpj_da_distribuidora FK", "codigo_ibge_do_municipio FK", "inicio", "fim", "duracao_em_minutos", "programada", "causa", "unidades_consumidoras_atingidas", "entra_na_contagem"]
+principal = true
+[[entidades]]
+nome = "INDICADOR_MENSAL"
+partes = ["rede"]
+tabela = "indicadores_mensais"
+colunas = ["codigo_do_conjunto PK,FK", "indicador PK", "ano PK", "mes PK", "valor"]
+[[entidades]]
+nome = "LIMITE"
+partes = ["rede"]
+tabela = "limites"
+colunas = ["codigo_do_conjunto PK,FK", "indicador PK", "ano PK", "limite"]
+[[entidades]]
+nome = "INDICADOR_ANUAL"
+partes = ["rede"]
+tabela = "indicadores_anuais"
+colunas = ["codigo_do_conjunto PK,FK", "ano PK", "dec", "fec", "limite_de_dec", "limite_de_fec", "razao_de_dec", "razao_de_fec", "ano_completo"]
+principal = true
+[[entidades]]
+nome = "ESTACAO"
+partes = ["clima"]
+tabela = "estacoes"
+colunas = ["codigo_inmet PK", "nome", "latitude", "longitude", "sigla_da_unidade_federativa"]
+principal = true
+[[entidades]]
+nome = "ESTACAO_DO_MUNICIPIO"
+partes = ["clima"]
+tabela = "estacoes_do_municipio"
+fora_da_tabela = ["codigo_ibge PK,FK", "codigo_inmet PK,FK"]
+colunas = ["distancia_em_quilometros"]
+principal = true
+[[entidades]]
+nome = "MEDICAO_HORARIA"
+partes = ["clima"]
+tabela = "medicoes_horarias"
+fora_da_tabela = ["codigo_inmet PK,FK"]
+colunas = ["instante_em_utc PK", "chuva_em_milimetros", "rajada_em_metros_por_segundo"]
+[[entidades]]
+nome = "CLIMA_DIARIO"
+partes = ["clima"]
+tabela = "clima_diario"
+fora_da_tabela = ["codigo_inmet PK,FK"]
+colunas = ["data PK", "chuva_em_milimetros", "rajada_maxima_em_quilometros_por_hora", "horas_medidas"]
+[[entidades]]
+nome = "DIA_CLASSIFICADO"
+partes = ["clima"]
+tabela = "dias_classificados"
+fora_da_tabela = ["estacoes_do_municipio PK"]
+colunas = ["data PK", "tipo_de_dia", "codigo_da_estacao FK"]
+principal = true
+[[entidades]]
+nome = "RANKING"
+partes = ["rede"]
+tabela = "ranking"
+colunas = ["codigo_do_conjunto PK,FK", "posicao", "dec", "limite_de_dec", "razao_de_dec"]
+[[entidades]]
+nome = "PAGINA_POR_ANO"
+partes = ["site"]
+tabela = "municipios/*/interrupcoes/por_ano"
+fora_da_tabela = ["codigo_ibge PK,FK"]
+colunas = ["ano PK", "quantidade", "quantidade_nao_programada", "mediana_de_restabelecimento_em_minutos"]
+[[entidades]]
+nome = "PAGINA_CLIMA_POR_ANO"
+partes = ["site"]
+tabela = "municipios/*/clima/resumo_por_ano"
+fora_da_tabela = ["codigo_ibge PK,FK"]
+colunas = ["ano PK", "tipo_de_dia PK", "dias", "interrupcoes"]
+[[entidades]]
+nome = "PAGINA_COBERTURA_POR_ANO"
+partes = ["site"]
+tabela = "municipios/*/clima/cobertura_por_ano"
+fora_da_tabela = ["codigo_ibge PK,FK"]
+colunas = ["ano PK", "dias_com_medicao", "dias_considerados", "cobertura", "entra_na_comparacao"]
+
+[[relacoes]]
+de = "DISTRIBUIDORA"
+cardinalidade = "||--o{"
+para = "CONJUNTO"
+texto = "opera"
+[[relacoes]]
+de = "CONJUNTO"
+cardinalidade = "||--|{"
+para = "LIGACAO_CONJUNTO_MUNICIPIO"
+texto = "atende"
+[[relacoes]]
+de = "MUNICIPIO"
+cardinalidade = "||--|{"
+para = "LIGACAO_CONJUNTO_MUNICIPIO"
+texto = "é atendido por"
+[[relacoes]]
+de = "MUNICIPIO"
+cardinalidade = "||--|{"
+para = "PARCELA_DO_CONJUNTO"
+texto = "divide as interrupções em"
+[[relacoes]]
+de = "CONJUNTO"
+cardinalidade = "||--o{"
+para = "PARCELA_DO_CONJUNTO"
+texto = "pesa em"
+[[relacoes]]
+de = "CONJUNTO"
+cardinalidade = "||--o{"
+para = "INTERRUPCAO"
+texto = "registra"
+[[relacoes]]
+de = "MUNICIPIO"
+cardinalidade = "|o--o{"
+para = "INTERRUPCAO"
+texto = "aparece em, desde 2026"
+[[relacoes]]
+de = "CONJUNTO"
+cardinalidade = "||--|{"
+para = "INDICADOR_MENSAL"
+texto = "tem apurado"
+[[relacoes]]
+de = "CONJUNTO"
+cardinalidade = "||--o{"
+para = "LIMITE"
+texto = "tem fixado"
+[[relacoes]]
+de = "CONJUNTO"
+cardinalidade = "||--|{"
+para = "INDICADOR_ANUAL"
+texto = "soma em"
+[[relacoes]]
+de = "CONJUNTO"
+cardinalidade = "||--o|"
+para = "RANKING"
+texto = "ocupa posição em"
+[[relacoes]]
+de = "MUNICIPIO"
+cardinalidade = "||--|{"
+para = "ESTACAO_DO_MUNICIPIO"
+texto = "consulta"
+[[relacoes]]
+de = "ESTACAO"
+cardinalidade = "||--o{"
+para = "ESTACAO_DO_MUNICIPIO"
+texto = "é consultada em"
+[[relacoes]]
+de = "ESTACAO"
+cardinalidade = "||--o{"
+para = "MEDICAO_HORARIA"
+texto = "mede"
+[[relacoes]]
+de = "ESTACAO"
+cardinalidade = "||--o{"
+para = "CLIMA_DIARIO"
+texto = "resume em"
+[[relacoes]]
+de = "CLIMA_DIARIO"
+cardinalidade = "|o--o{"
+para = "DIA_CLASSIFICADO"
+texto = "classifica"
+[[relacoes]]
+de = "MUNICIPIO"
+cardinalidade = "}|--|{"
+para = "DIA_CLASSIFICADO"
+texto = "usa, pelas suas estações"
+[[relacoes]]
+de = "MUNICIPIO"
+cardinalidade = "||--|{"
+para = "PAGINA_POR_ANO"
+texto = "publica"
+[[relacoes]]
+de = "MUNICIPIO"
+cardinalidade = "||--o{"
+para = "PAGINA_CLIMA_POR_ANO"
+texto = "publica"
+[[relacoes]]
+de = "MUNICIPIO"
+cardinalidade = "||--|{"
+para = "PAGINA_COBERTURA_POR_ANO"
+texto = "publica"
+
+# ---------- Colunas ----------
+# tipo, faixa e nulo só contam onde não há esquema Pandera.
+
+[colunas]
+NumCPFCNPJ = { descricao = "CNPJ da distribuidora", tipo = "número" }
+IdeConjuntoUnidadeConsumidora = { descricao = "Código do conjunto elétrico", tipo = "número" }
+NumOrdemInterrupcao = { descricao = "Identificador da interrupção na distribuidora", tipo = "texto" }
+DscConjuntoUnidadeConsumidora = { descricao = "Nome do conjunto", tipo = "texto" }
+DatInicioInterrupcao = { descricao = "Início, em horário local", tipo = "data e hora" }
+DatFimInterrupcao = { descricao = "Fim, em horário local", tipo = "data e hora" }
+DscTipoInterrupcao = { descricao = "Programada ou não programada", tipo = "texto" }
+DscFatoGeradorInterrupcao = { descricao = "Origem, tipo, causa e detalhe num texto só", tipo = "texto" }
+IdeMotivoInterrupcao = { descricao = "Código do motivo de expurgo", tipo = "número" }
+NumUnidadeConsumidora = { descricao = "Unidades consumidoras atingidas", unidade = "unidades", tipo = "número" }
+NumCNPJDistribuidora = { descricao = "CNPJ da distribuidora", tipo = "texto ou número" }
+CodConjUnidadeConsumidora = { descricao = "Código do conjunto elétrico", tipo = "texto ou número" }
+CodInterrupcao = { descricao = "Identificador da interrupção", tipo = "texto" }
+CodMunicipioIBGE = { descricao = "Código do município no IBGE", tipo = "texto ou número" }
+DscFatoGeradorTipo = { descricao = "Programada ou não programada", tipo = "texto" }
+DscFatoGeradorCausa = { descricao = "Causa informada pela distribuidora", tipo = "texto" }
+DscMotivoExpurgo = { descricao = "Motivo de expurgo, por extenso", tipo = "texto" }
+QtdConsumidoresAfetados = { descricao = "Unidades consumidoras atingidas", unidade = "unidades", tipo = "texto ou número" }
+NumCNPJ = { descricao = "CNPJ da distribuidora", tipo = "número" }
+IdeConjUndConsumidoras = { descricao = "Código do conjunto elétrico", tipo = "número" }
+DscConjUndConsumidoras = { descricao = "Nome do conjunto", tipo = "texto" }
+SigIndicador = { descricao = "Sigla do indicador", tipo = "texto" }
+AnoIndice = { descricao = "Ano do indicador", tipo = "número" }
+NumPeriodoIndice = { descricao = "Mês do indicador", tipo = "número" }
+VlrIndiceEnviado = { descricao = "Valor do indicador no mês", tipo = "número" }
+DatGeracaoConjuntoDados = { descricao = "Data em que a ANEEL gerou o arquivo", tipo = "data" }
+AnoLimiteQualidade = { descricao = "Ano do limite", tipo = "texto" }
+VlrLimite = { descricao = "Valor do limite, com vírgula decimal", tipo = "texto" }
+
+cnpj = { descricao = "CNPJ da distribuidora", tipo = "texto" }
+sigla = { descricao = "Sigla da distribuidora nos arquivos da ANEEL", tipo = "texto" }
+nome = { descricao = "Nome", tipo = "texto" }
+atua_somente_no_estado = { descricao = "Se a distribuidora só tem concessão no estado; as demais ficam fora dos autos de infração", tipo = "sim ou não" }
+cnpj_da_distribuidora = { descricao = "CNPJ da distribuidora, como número", tipo = "inteiro", faixa = "maior que 0" }
+codigo_do_conjunto = { descricao = "Código do conjunto elétrico na ANEEL", tipo = "inteiro", faixa = "maior que 0" }
+nome_do_conjunto = { descricao = "Nome do conjunto elétrico", tipo = "texto" }
+inicio_do_conjunto = { descricao = "Primeiro dia do primeiro mês com DEC publicado", tipo = "data" }
+fim_do_conjunto = { descricao = "Último dia do último mês com DEC publicado", tipo = "data" }
+identificador_da_interrupcao = { descricao = "Identificador da interrupção; sai depois de descartar linhas repetidas", tipo = "texto" }
+codigo_ibge_do_municipio = { descricao = "Código do município no IBGE; ausente nas interrupções até 2025", tipo = "texto" }
+codigo_ibge = { descricao = "Código do município no IBGE", tipo = "texto", faixa = "7 dígitos" }
+nome_do_municipio = { descricao = "Nome do município no arquivo da ANEEL", tipo = "texto" }
+inicio = { descricao = "Início, em horário local", tipo = "data e hora" }
+fim = { descricao = "Fim, em horário local", tipo = "data e hora" }
+duracao_em_minutos = { descricao = "Fim menos início", unidade = "minutos", tipo = "decimal" }
+programada = { descricao = "Se a interrupção foi programada", tipo = "sim ou não" }
+causa = { descricao = "Categoria de causa informada pela distribuidora", tipo = "texto" }
+motivo_do_expurgo = { descricao = "Motivo pelo qual a interrupção sai do DEC e do FEC", tipo = "texto" }
+unidades_consumidoras_atingidas = { descricao = "Unidades consumidoras atingidas; ausente na fonte vira 0", unidade = "unidades", tipo = "inteiro", faixa = "0 ou mais" }
+entra_na_contagem = { descricao = "Se durou 3 minutos ou mais", tipo = "sim ou não" }
+indicador = { descricao = "Sigla: `DEC`, `FEC` ou a de consumidores", tipo = "texto" }
+ano = { descricao = "Ano", tipo = "inteiro" }
+mes = { descricao = "Mês", tipo = "inteiro", faixa = "de 1 a 12" }
+valor = { descricao = "Valor do indicador no mês", unidade = "horas (DEC), interrupções (FEC) ou consumidores", tipo = "decimal" }
+data_de_geracao = { descricao = "Data em que a ANEEL gerou o arquivo", tipo = "data" }
+limite = { descricao = "Limite anual do indicador", unidade = "horas (DEC) ou interrupções (FEC)", tipo = "decimal" }
+instante_em_utc = { descricao = "Fim da hora medida, em UTC", tipo = "data e hora" }
+chuva_em_milimetros = { descricao = "Chuva no intervalo", unidade = "mm", tipo = "decimal", nulo = true }
+rajada_em_metros_por_segundo = { descricao = "Maior rajada da hora", unidade = "m/s", tipo = "decimal" }
+rajada_maxima_em_quilometros_por_hora = { descricao = "Maior rajada do dia", unidade = "km/h", tipo = "decimal", nulo = true }
+horas_medidas = { descricao = "Horas com chuva e rajada medidas", unidade = "horas", tipo = "inteiro" }
+data = { descricao = "Dia, em horário local", tipo = "data" }
+tipo_de_dia = { descricao = "`clima_severo`, `tempo_bom` ou `sem_dado_meteorologico`", tipo = "texto" }
+codigo_da_estacao = { descricao = "Estação cuja medição valeu no dia", tipo = "texto", nulo = true }
+interrupcoes = { descricao = "Quantidade de interrupções", unidade = "interrupções", tipo = "inteiro", faixa = "0 ou mais" }
+parcela = { descricao = "Parte das interrupções do município registrada no conjunto", unidade = "fração", tipo = "decimal" }
+dec = { descricao = "Duração média das interrupções por consumidor no ano", unidade = "horas", tipo = "decimal", faixa = "0 ou mais", nulo = true }
+fec = { descricao = "Quantidade média de interrupções por consumidor no ano", unidade = "interrupções", tipo = "decimal", faixa = "0 ou mais", nulo = true }
+limite_de_dec = { descricao = "Limite de DEC do ano", unidade = "horas", tipo = "decimal", faixa = "0 ou mais", nulo = true }
+limite_de_fec = { descricao = "Limite de FEC do ano", unidade = "interrupções", tipo = "decimal", faixa = "0 ou mais", nulo = true }
+razao_de_dec = { descricao = "DEC dividido pelo limite; acima de 1 passou do limite", unidade = "razão", tipo = "decimal", faixa = "0 ou mais", nulo = true }
+razao_de_fec = { descricao = "FEC dividido pelo limite; acima de 1 passou do limite", unidade = "razão", tipo = "decimal", faixa = "0 ou mais", nulo = true }
+meses_com_dado = { descricao = "Meses com valor publicado no ano", unidade = "meses", tipo = "inteiro", faixa = "de 1 a 12" }
+consumidores = { descricao = "Consumidores do conjunto", unidade = "consumidores", tipo = "inteiro", faixa = "0 ou mais", nulo = true }
+ano_completo = { descricao = "Se os 12 meses foram publicados", tipo = "sim ou não" }
+posicao = { descricao = "Posição no ranking", tipo = "inteiro", faixa = "1, 2, 3... sem falhas", nulo = true }
+
+codigo_inmet = { descricao = "Código da estação no INMET", tipo = "texto" }
+latitude = { descricao = "Latitude", unidade = "graus", tipo = "decimal" }
+longitude = { descricao = "Longitude", unidade = "graus", tipo = "decimal" }
+sigla_da_unidade_federativa = { descricao = "Sigla do estado", tipo = "texto" }
+endereco_da_pagina = { descricao = "Nome usado no endereço da página", tipo = "texto" }
+conjuntos_principais = { descricao = "Conjuntos que somam 80% das interrupções do município, com a parcela de cada um", tipo = "lista" }
+conjuntos_antecessores = { descricao = "Conjuntos extintos que atendiam o município antes de o mais antigo dos atuais começar", tipo = "lista" }
+estacoes = { descricao = "Estações consultadas, da mais próxima para a mais distante", tipo = "lista" }
+estacao = { descricao = "A estação", tipo = "Estação meteorológica" }
+distancia_em_quilometros = { descricao = "Distância do centro do município à estação", unidade = "km", tipo = "decimal", faixa = "até 100" }
+
+ano_de_referencia = { descricao = "Último ano completo, usado no ranking", tipo = "inteiro" }
+municipios_atendidos = { descricao = "Nomes dos municípios que o conjunto atende", tipo = "lista de textos" }
+sigla_da_distribuidora = { descricao = "Sigla da distribuidora nos arquivos da ANEEL", tipo = "texto" }
+anos = { descricao = "Anos analisados", tipo = "lista de inteiros" }
+anos_incompletos = { descricao = "Anos que não terminaram nos dados", tipo = "lista de inteiros" }
+municipios_sem_dados = { descricao = "Municípios da malha sem página", tipo = "lista" }
+ultimo_dia_com_interrupcoes = { descricao = "Dia da última interrupção publicada", tipo = "data" }
+conjuntos = { descricao = "Nomes dos conjuntos principais", tipo = "lista de textos" }
+distribuidoras = { descricao = "Siglas das distribuidoras que atendem o município", tipo = "lista de textos" }
+populacao = { descricao = "População no Censo 2022", unidade = "pessoas", tipo = "inteiro" }
+interrupcoes_por_mil_unidades_consumidoras = { descricao = "Interrupções do ano por mil unidades consumidoras dos conjuntos", unidade = "interrupções por mil unidades", tipo = "decimal", faixa = "0 ou mais", nulo = true }
+mediana_de_restabelecimento_em_minutos = { descricao = "Mediana da duração das não programadas", unidade = "minutos", tipo = "decimal", faixa = "3 ou mais", nulo = true }
+percentual_em_tempo_bom = { descricao = "Parte das não programadas que começaram em dia de tempo bom, entre os dias com medição", unidade = "%", tipo = "decimal", faixa = "de 0 a 100", nulo = true }
+fora_das_paginas = { descricao = "Interrupções de conjuntos que não estão em nenhuma página", unidade = "interrupções", tipo = "inteiro", faixa = "0 ou mais" }
+percentual_fora_das_paginas = { descricao = "As mesmas, em relação ao total do ano", unidade = "%", tipo = "decimal", faixa = "de 0 a 100" }
+quantidade_de_conjuntos = { descricao = "Quantidade de conjuntos", unidade = "conjuntos", tipo = "inteiro" }
+quantidade = { descricao = "Interrupções de 3 minutos ou mais", unidade = "interrupções", tipo = "inteiro", faixa = "0 ou mais" }
+quantidade_nao_programada = { descricao = "As não programadas", unidade = "interrupções", tipo = "inteiro", faixa = "0 ou mais" }
+quantidade_programada = { descricao = "As programadas", unidade = "interrupções", tipo = "inteiro", faixa = "0 ou mais" }
+acima_do_limite_de_dec = { descricao = "Conjuntos com DEC acima do limite", unidade = "conjuntos", tipo = "inteiro" }
+acima_do_limite_de_fec = { descricao = "Conjuntos com FEC acima do limite", unidade = "conjuntos", tipo = "inteiro" }
+conjuntos_com_limite = { descricao = "Conjuntos com limite publicado no ano", unidade = "conjuntos", tipo = "inteiro" }
+quantidade_de_compensacoes = { descricao = "Compensações pagas por transgressão de limite", unidade = "compensações", tipo = "inteiro" }
+valor_pago_em_reais = { descricao = "Valor pago em compensações", unidade = "R$", tipo = "decimal" }
+numero_do_auto = { descricao = "Número do auto de infração", tipo = "texto" }
+data_da_lavratura = { descricao = "Data em que o auto foi lavrado", tipo = "data" }
+enquadramento = { descricao = "Enquadramento informado no auto", tipo = "texto" }
+natureza_da_fiscalizacao = { descricao = "Natureza da fiscalização", tipo = "texto" }
+tipo_de_penalidade = { descricao = "Tipo de penalidade", tipo = "texto" }
+valor_em_reais = { descricao = "Valor da penalidade", unidade = "R$", tipo = "decimal", nulo = true }
+valor_apos_recursos_em_reais = { descricao = "Valor depois dos recursos", unidade = "R$", tipo = "decimal", nulo = true }
+dias_sem_dado_so_com_a_estacao_mais_proxima = { descricao = "Dias que ficariam sem dado sem as estações de reserva", unidade = "dias", tipo = "inteiro" }
+maior_distancia_da_estacao_mais_proxima_em_quilometros = { descricao = "Maior distância entre um município e a estação mais próxima dele", unidade = "km", tipo = "inteiro" }
+dias_com_medicao = { descricao = "Dias em que houve chuva e rajada medidas em ao menos 18 horas", unidade = "dias", tipo = "inteiro" }
+comparacao = { descricao = "`agregada`, `conjunto` ou `conjunto_e_mes`", tipo = "texto" }
+unidade = { descricao = "O que conta como uma interrupção: `registro` ou `instante` de início", tipo = "texto" }
+razao = { descricao = "Interrupções por dia em clima severo divididas pelas de tempo bom", unidade = "razão", tipo = "decimal" }
+chuva_em_milimetros_por_dia = { descricao = "Limiar de chuva do dia", unidade = "mm por dia", tipo = "decimal" }
+rajada_em_quilometros_por_hora = { descricao = "Limiar de rajada do dia", unidade = "km/h", tipo = "decimal" }
+limiares_em_uso = { descricao = "Se é a combinação que o site usa", tipo = "sim ou não" }
+dias_de_clima_severo = { descricao = "Dias de clima severo", unidade = "dias", tipo = "inteiro" }
+dias_de_tempo_bom = { descricao = "Dias de tempo bom", unidade = "dias", tipo = "inteiro" }
+dias_sem_dado = { descricao = "Dias sem dado meteorológico", unidade = "dias", tipo = "inteiro" }
+interrupcoes_em_clima_severo = { descricao = "Não programadas que começaram em clima severo", unidade = "interrupções", tipo = "inteiro" }
+interrupcoes_em_tempo_bom = { descricao = "Não programadas que começaram em tempo bom", unidade = "interrupções", tipo = "inteiro" }
+interrupcoes_por_dia_em_clima_severo = { descricao = "Média por dia de clima severo", unidade = "interrupções por dia", tipo = "decimal", nulo = true }
+interrupcoes_por_dia_em_tempo_bom = { descricao = "Média por dia de tempo bom", unidade = "interrupções por dia", tipo = "decimal", nulo = true }
+razao_entre_clima_severo_e_tempo_bom = { descricao = "Razão com todas as interrupções somadas", unidade = "razão", tipo = "decimal", nulo = true }
+razao_ajustada = { descricao = "Razão com cada conjunto comparado com ele mesmo", unidade = "razão", tipo = "decimal", nulo = true }
+cobertura_minima = { descricao = "Parte mínima dos dias medidos para um ano entrar", unidade = "fração", tipo = "decimal", faixa = "de 0 a 1" }
+pares_de_municipio_e_ano = { descricao = "Pares que cumprem a cobertura", unidade = "pares", tipo = "inteiro" }
+pares_de_conjunto_e_ano = { descricao = "Pares que cumprem a cobertura", unidade = "pares", tipo = "inteiro" }
+gerado_em = { descricao = "Dia do processamento", tipo = "data" }
+primeiro_ano = { descricao = "Primeiro ano analisado", tipo = "inteiro" }
+quantidade_de_municipios = { descricao = "Municípios com página", unidade = "municípios", tipo = "inteiro" }
+atualizado_em = { descricao = "Data do arquivo na fonte", tipo = "data" }
+cobertura_minima_por_ano = { descricao = "Parte mínima dos dias medidos em uso", unidade = "fração", tipo = "decimal", faixa = "de 0 a 1" }
+minimo_de_horas_medidas_por_dia = { descricao = "Horas medidas para um dia ter dado", unidade = "horas", tipo = "inteiro", faixa = "de 0 a 24" }
+parcela_minima_das_interrupcoes = { descricao = "Parcela que os conjuntos principais precisam somar", unidade = "fração", tipo = "decimal", faixa = "de 0 a 1" }
+distancia_maxima_em_quilometros = { descricao = "Distância máxima de uma estação", unidade = "km", tipo = "decimal" }
+quantidade_maxima_por_municipio = { descricao = "Máximo de estações consultadas", unidade = "estações", tipo = "inteiro" }
+unidades_federativas = { descricao = "Estados de onde saem as estações", tipo = "lista de textos" }
+parcela_das_interrupcoes = { descricao = "Parte das interrupções do município registrada no conjunto, desde 2026", unidade = "fração", tipo = "decimal", faixa = "de 0 a 1" }
+ultimo_dia_com_dados = { descricao = "Último dia do conjunto extinto", tipo = "data" }
+dias_usados = { descricao = "Dias em que a medição desta estação valeu", unidade = "dias", tipo = "inteiro" }
+faixa = { descricao = "Faixa de duração", tipo = "texto" }
+dias_considerados = { descricao = "Dias do ano no período e sem mês ausente", unidade = "dias", tipo = "inteiro" }
+cobertura = { descricao = "Dias com medição divididos pelos considerados", unidade = "fração", tipo = "decimal", faixa = "de 0 a 1", nulo = true }
+entra_na_comparacao = { descricao = "Se a cobertura chega ao mínimo em uso", tipo = "sim ou não" }
+dias = { descricao = "Dias desse tipo", unidade = "dias", tipo = "inteiro", faixa = "0 ou mais" }
+interrupcoes_por_dia = { descricao = "Média por dia", unidade = "interrupções por dia", tipo = "decimal", nulo = true }
+unidades_consumidoras_atingidas_por_dia = { descricao = "Média por dia", unidade = "unidades por dia", tipo = "decimal", nulo = true }

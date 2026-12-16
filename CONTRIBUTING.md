@@ -76,6 +76,10 @@ python -m caiualuz processar   # refaz data/processed
 python -m verificacao          # refaz docs/verificacao e compara
 ```
 
+Quem muda um esquema ou um JSON do site roda também
+`python -m scripts.dicionario_de_dados`, que refaz o
+[dicionário](docs/dados/dicionario.md) e os diagramas.
+
 A verificação precisa terminar com 0 divergências, e os dois resultados entram na
 mesma PR. Quem muda um arquivo de `data/referencia` atualiza o `FONTE.md` da
 pasta.
