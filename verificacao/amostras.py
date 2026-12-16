@@ -292,7 +292,9 @@ GROUP BY ALL ORDER BY ALL
 # está mesmo em UTC, a máxima cai por volta de 17h-19h UTC (14h-16h no Paraná).
 SQL_DA_HORA_DA_TEMPERATURA_MAXIMA = """
 SELECT hora_utc, count(*) AS dias FROM (
-    SELECT arg_max(hour(instante_utc), temperatura) AS hora_utc
+    -- Com duas horas empatadas na máxima, vale a primeira: o resultado não varia.
+    SELECT arg_max(hour(instante_utc), temperatura
+                   ORDER BY temperatura DESC, instante_utc) AS hora_utc
     FROM medicoes_horarias WHERE temperatura IS NOT NULL
     GROUP BY estacao, CAST(instante_utc AS DATE)
     HAVING count(temperatura) = 24
