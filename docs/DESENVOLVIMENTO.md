@@ -16,10 +16,12 @@ cd caiualuz
 python -m venv .venv
 .venv/bin/pip install --require-hashes -r requirements-dev.lock
 .venv/bin/pip install --no-deps -e .
-.venv/bin/python -m caiualuz baixar      # baixa os arquivos para data/raw (alguns GB)
+.venv/bin/python -m caiualuz baixar      # baixa ANEEL e INMET para data/raw (alguns GB)
 .venv/bin/python -m caiualuz processar   # grava os JSON em data/processed (cerca de 3 minutos)
 .venv/bin/python -m verificacao          # refaz os números com a segunda implementação (docs/verificacao)
 .venv/bin/python -m caiualuz conjuntos   # opcional: contorno dos conjuntos (baixa 2 GB; muda uma vez por ano)
+
+.venv/bin/python -m caiualuz atualizar-ibge  # opcional: renova a cópia do IBGE, que já está no repositório
 
 # 2. Testes, estilo e segurança
 # Os testes comparam data/processed com o recálculo de docs/verificacao: depois de
@@ -93,6 +95,7 @@ config/projeto.toml     distribuidoras, estado, estações e limiares de clima
 src/caiualuz/           pipeline: download, limpeza, junção, métricas, exportação
 tests/                  testes do pipeline (pytest)
 data/raw/               arquivos baixados (fora do git)
+data/referencia/ibge/   cópia da malha e da população do IBGE, com FONTE.md
 data/processed/         JSON lidos pelo site
 site/                   site estático (Astro); JavaScript só na inicial, municípios e ranking
 site/src/mapa/          regras do mapa, desenho da malha e interação (D3)

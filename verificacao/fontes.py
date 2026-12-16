@@ -15,7 +15,7 @@ from typing import Any
 
 import duckdb
 
-from verificacao.caminhos import PASTA_BRUTA, RAIZ
+from verificacao.caminhos import PASTA_BRUTA, RAIZ, localizar_pasta_do_ibge
 
 TAMANHO_DO_BLOCO_DE_LEITURA = 8 * 1024 * 1024
 CATALOGO_DA_ANEEL = "https://dadosabertos.aneel.gov.br/api/3/action/package_show?id="
@@ -112,6 +112,11 @@ def descrever_arquivo(caminho: Path) -> dict[str, Any]:
 
 
 def descrever_fontes(pasta_bruta: Path = PASTA_BRUTA) -> list[dict[str, Any]]:
-    """Todos os arquivos de ``data/raw``, em ordem de caminho."""
-    arquivos = sorted(caminho for caminho in pasta_bruta.rglob("*") if caminho.is_file())
+    """Todos os arquivos de ``data/raw`` e a cópia do IBGE, em ordem de caminho."""
+    arquivos = sorted(
+        caminho
+        for pasta in (pasta_bruta, localizar_pasta_do_ibge(pasta_bruta))
+        for caminho in pasta.rglob("*")
+        if caminho.is_file() and caminho.suffix != ".md"
+    )
     return [descrever_arquivo(caminho) for caminho in arquivos]

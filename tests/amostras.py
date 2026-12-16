@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from caiualuz.referencia import localizar_pasta_do_ibge
+
 CNPJ_DA_DISTRIBUIDORA = 4368898000106
 CNPJS_DAS_DISTRIBUIDORAS = (CNPJ_DA_DISTRIBUIDORA,)
 SIGLA_POR_CNPJ = {CNPJ_DA_DISTRIBUIDORA: "COPEL-DIS"}
@@ -405,7 +407,7 @@ def montar_pasta_de_dados_brutos(pasta: Path) -> Path:
     """
     pasta_da_aneel = pasta / "aneel"
     pasta_das_estacoes = pasta / "inmet" / "estacoes"
-    pasta_do_ibge = pasta / "ibge"
+    pasta_do_ibge = localizar_pasta_do_ibge(pasta)
     for pasta_nova in (pasta_da_aneel, pasta_das_estacoes, pasta_do_ibge):
         pasta_nova.mkdir(parents=True)
 

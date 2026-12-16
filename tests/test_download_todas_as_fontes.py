@@ -8,7 +8,7 @@ import pytest
 import responses
 
 from caiualuz.configuracao import Configuracao, carregar_configuracao
-from caiualuz.download import aneel, ibge, inmet
+from caiualuz.download import aneel, inmet
 from caiualuz.download.cliente_http import ErroDeDownload, criar_sessao
 from caiualuz.download.todas_as_fontes import baixar_todas_as_fontes
 
@@ -29,10 +29,8 @@ def conteudo_do_arquivo_anual_do_inmet(ano: int) -> bytes:
     return memoria.getvalue()
 
 
-def simular_ibge_e_aneel(anos_com_interrupcoes_publicadas: list[int]) -> None:
-    """Registra respostas para o IBGE e para o catálogo e os arquivos da ANEEL."""
-    responses.get(ibge.ENDERECO_DA_POPULACAO_DO_CENSO_2022, json=[])
-    responses.get(ibge.endereco_da_malha_dos_municipios("41"), json={})
+def simular_aneel(anos_com_interrupcoes_publicadas: list[int]) -> None:
+    """Registra respostas para o catálogo e os arquivos da ANEEL."""
     nomes_dos_recursos = [
         "indicadores-continuidade-coletivos-2020-2029.parquet",
         "indicadores-continuidade-coletivos-compensacao-2020-2029.parquet",
@@ -54,11 +52,11 @@ def simular_ibge_e_aneel(anos_com_interrupcoes_publicadas: list[int]) -> None:
 
 
 @responses.activate
-def test_baixa_as_tres_fontes_e_extrai_as_estacoes_do_estado_e_dos_vizinhos(
+def test_baixa_as_duas_fontes_e_extrai_as_estacoes_do_estado_e_dos_vizinhos(
     tmp_path: Path, configuracao: Configuracao
 ) -> None:
     """A estação mais próxima de um município de fronteira pode ficar em SC, SP ou MS."""
-    simular_ibge_e_aneel(anos_com_interrupcoes_publicadas=[2020, 2021])
+    simular_aneel(anos_com_interrupcoes_publicadas=[2020, 2021])
     for ano in (2020, 2021):
         responses.get(
             inmet.endereco_do_arquivo_anual(ano), body=conteudo_do_arquivo_anual_do_inmet(ano)
@@ -66,8 +64,6 @@ def test_baixa_as_tres_fontes_e_extrai_as_estacoes_do_estado_e_dos_vizinhos(
 
     baixar_todas_as_fontes(criar_sessao(), configuracao, tmp_path, ultimo_ano=2021)
 
-    assert (tmp_path / "ibge" / ibge.NOME_DO_ARQUIVO_DE_POPULACAO).exists()
-    assert (tmp_path / "ibge" / ibge.NOME_DA_MALHA_EM_TOPOJSON).exists()
     # A701 é de SP (vizinho); A652, do RJ, fica de fora.
     assert sorted(arquivo.name for arquivo in (tmp_path / "inmet" / "estacoes").iterdir()) == [
         "A701_2020.csv",
@@ -84,7 +80,7 @@ def test_baixa_as_tres_fontes_e_extrai_as_estacoes_do_estado_e_dos_vizinhos(
 def test_ano_em_curso_ainda_nao_publicado_nao_interrompe_o_download(
     tmp_path: Path, configuracao: Configuracao
 ) -> None:
-    simular_ibge_e_aneel(anos_com_interrupcoes_publicadas=[2020])
+    simular_aneel(anos_com_interrupcoes_publicadas=[2020])
     responses.get(
         inmet.endereco_do_arquivo_anual(2020), body=conteudo_do_arquivo_anual_do_inmet(2020)
     )
@@ -103,7 +99,7 @@ def test_ano_em_curso_ainda_nao_publicado_nao_interrompe_o_download(
 def test_ano_antigo_ausente_interrompe_o_download(
     tmp_path: Path, configuracao: Configuracao
 ) -> None:
-    simular_ibge_e_aneel(anos_com_interrupcoes_publicadas=[2020, 2021])
+    simular_aneel(anos_com_interrupcoes_publicadas=[2020, 2021])
     responses.get(inmet.endereco_do_arquivo_anual(2020), status=404)
 
     with pytest.raises(ErroDeDownload):
@@ -115,7 +111,7 @@ def test_falha_do_servidor_no_ano_em_curso_interrompe_o_download(
     tmp_path: Path, configuracao: Configuracao, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Só "ainda não publicado" é tolerado; servidor fora do ar não pode virar dado faltante."""
-    simular_ibge_e_aneel(anos_com_interrupcoes_publicadas=[2020])
+    simular_aneel(anos_com_interrupcoes_publicadas=[2020])
 
     def falhar_por_servidor_fora_do_ar(sessao: object, ano: int, pasta: Path) -> Path:
         raise ErroDeDownload("Não foi possível baixar depois de 5 tentativas.")

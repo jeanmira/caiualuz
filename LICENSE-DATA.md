@@ -52,15 +52,19 @@ portal (consultado em 13/12/2026):
 
 ## Outros dados dentro de `data/processed/`
 
-Alguns arquivos também trazem dados de outras fontes, que não declaram uma
-licença e são usados com crédito, pela regra geral de livre utilização dos
-dados do Poder Executivo federal (Decreto nº 8.777/2016, arts. 3º, IV, e 4º):
+Alguns arquivos também trazem dados de outras fontes, usados com crédito. Quando
+a fonte não declara uma licença, vale a regra geral de livre utilização dos dados
+do Poder Executivo federal (Decreto nº 8.777/2016, arts. 3º, IV, e 4º):
 
 - contorno dos conjuntos elétricos: ANEEL, Base de Dados Geográfica da
   Distribuidora (BDGD), <https://dadosabertos-aneel.opendata.arcgis.com/>;
 - clima: INMET, dados históricos das estações automáticas,
   <https://portal.inmet.gov.br/dadoshistoricos> (detalhe abaixo);
-- malha municipal e população: IBGE, <https://www.ibge.gov.br/>.
+- malha municipal e população: IBGE, <https://www.ibge.gov.br/>. A malha é
+  publicada sob licença compatível com
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A cópia dos arquivos,
+  com a origem, a data e o crédito, está em
+  [data/referencia/ibge](data/referencia/ibge/FONTE.md).
 
 Esses arquivos seguem disponibilizados junto do banco de dados sob ODbL, sem
 restrição adicional do projeto, mantidos os créditos acima.

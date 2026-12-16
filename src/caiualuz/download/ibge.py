@@ -60,6 +60,20 @@ def endereco_da_malha_dos_municipios(codigo_da_unidade_federativa: str) -> str:
     return f"{ENDERECO_DAS_MALHAS_DOS_ESTADOS}/{codigo_da_unidade_federativa}"
 
 
+def descrever_origem_de_cada_arquivo(codigo_da_unidade_federativa: str) -> dict[str, str]:
+    """Endereço completo, com os parâmetros, de cada arquivo gravado por este módulo."""
+    malha = endereco_da_malha_dos_municipios(codigo_da_unidade_federativa)
+    origens = {
+        nome: f"{malha}?formato={formato}&qualidade={QUALIDADE_DA_MALHA}&intrarregiao=municipio"
+        for nome, formato in FORMATO_DE_CADA_ARQUIVO_DA_MALHA.items()
+    }
+    origens[NOME_DO_ARQUIVO_DE_POPULACAO] = (
+        f"{ENDERECO_DA_POPULACAO_DO_CENSO_2022}"
+        f"?localidades=N6%5BN3%5B{codigo_da_unidade_federativa}%5D%5D"
+    )
+    return origens
+
+
 def baixar_malha_dos_municipios(
     sessao: requests.Session, codigo_da_unidade_federativa: str, pasta_de_destino: Path
 ) -> list[Path]:

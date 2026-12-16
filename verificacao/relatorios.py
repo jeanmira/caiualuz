@@ -84,7 +84,8 @@ def escrever_fontes(fontes: list[dict[str, Any]], caminho: Path) -> None:
     abertura = (
         "# Fontes dos dados brutos\n\n"
         "Gerado por `python -m verificacao` (módulo `verificacao/fontes.py`). Uma linha por "
-        "arquivo de `data/raw`. *Modificado em* é a data de gravação do arquivo no disco, que o "
+        "arquivo de `data/raw` e da cópia do IBGE em `data/referencia/ibge`. "
+        "*Modificado em* é a data de gravação do arquivo no disco, que o "
         "pipeline usa como data do download (`os.stat`, em UTC). *Gerado em* é a maior data da "
         "coluna `DatGeracaoConjuntoDados`, que a ANEEL grava dentro do arquivo; é ela que "
         '`data/processed/metadados.json` mostra como "atualizado em" (interrupções 2026-11-12, '

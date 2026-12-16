@@ -6,7 +6,7 @@ from pathlib import Path
 import requests
 
 from caiualuz.configuracao import Configuracao
-from caiualuz.download import aneel, ibge, inmet
+from caiualuz.download import aneel, inmet
 from caiualuz.download.cliente_http import ArquivoNaoPublicado
 
 registro = logging.getLogger(__name__)
@@ -15,7 +15,9 @@ registro = logging.getLogger(__name__)
 def baixar_todas_as_fontes(
     sessao: requests.Session, configuracao: Configuracao, pasta_bruta: Path, ultimo_ano: int
 ) -> None:
-    """Baixa os arquivos da ANEEL, do INMET e do IBGE para ``pasta_bruta``.
+    """Baixa os arquivos da ANEEL e do INMET para ``pasta_bruta``.
+
+    Os do IBGE não são baixados: vêm da cópia versionada (``caiualuz.referencia``).
 
     Args:
         sessao: sessão HTTP.
@@ -26,17 +28,8 @@ def baixar_todas_as_fontes(
             segue sem eles.
     """
     anos = list(range(configuracao.primeiro_ano, ultimo_ano + 1))
-    _baixar_dados_dos_municipios(sessao, configuracao, pasta_bruta / "ibge")
     _baixar_clima(sessao, configuracao, anos, pasta_bruta / "inmet")
     aneel.baixar_fontes_da_aneel(sessao, pasta_bruta / "aneel", anos)
-
-
-def _baixar_dados_dos_municipios(
-    sessao: requests.Session, configuracao: Configuracao, pasta_de_destino: Path
-) -> None:
-    codigo_do_estado = configuracao.abrangencia.codigo_ibge_da_unidade_federativa
-    ibge.baixar_populacao_dos_municipios(sessao, codigo_do_estado, pasta_de_destino)
-    ibge.baixar_malha_dos_municipios(sessao, codigo_do_estado, pasta_de_destino)
 
 
 def _baixar_clima(

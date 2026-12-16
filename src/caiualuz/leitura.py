@@ -30,6 +30,7 @@ from caiualuz.metricas.indicadores_anuais import (
     encontrar_fim_de_cada_conjunto,
     encontrar_inicio_de_cada_conjunto,
 )
+from caiualuz.referencia import localizar_pasta_do_ibge
 
 registro = logging.getLogger(__name__)
 
@@ -104,7 +105,7 @@ def ler_tabelas_das_distribuidoras(
     )
     limites = padronizar_limites(ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_LIMITES), cnpj)
     autos_brutos = ler_csv_da_aneel(pasta_da_aneel / ARQUIVO_DE_AUTOS_DE_INFRACAO)
-    arquivo_de_populacao = pasta_bruta / "ibge" / ARQUIVO_DE_POPULACAO
+    arquivo_de_populacao = localizar_pasta_do_ibge(pasta_bruta) / ARQUIVO_DE_POPULACAO
     return TabelasDasDistribuidoras(
         indicadores_anuais=calcular_indicadores_anuais(indicadores, limites),
         compensacoes=compensacoes,

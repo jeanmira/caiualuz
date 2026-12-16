@@ -6,7 +6,6 @@ RAIZ = Path(__file__).resolve().parent.parent
 PASTA_BRUTA = RAIZ / "data" / "raw"
 PASTA_DA_ANEEL = PASTA_BRUTA / "aneel"
 PASTA_DO_INMET = PASTA_BRUTA / "inmet"
-PASTA_DO_IBGE = PASTA_BRUTA / "ibge"
 PASTA_PROCESSADA = RAIZ / "data" / "processed"
 PASTA_DA_VERIFICACAO = RAIZ / "docs" / "verificacao"
 PASTA_DE_RESULTADOS = PASTA_DA_VERIFICACAO / "resultados"
@@ -34,9 +33,12 @@ ARQUIVOS_BRUTOS_INDISPENSAVEIS = (
     "aneel/indicadores-continuidade-coletivos-limite.csv",
     "aneel/indqual-municipio.csv",
     "aneel/interrupcoes-energia-eletrica-2025.parquet",
-    "ibge/malha_dos_municipios.geojson",
-    "ibge/populacao_censo_2022.json",
 )
+
+
+def localizar_pasta_do_ibge(pasta_bruta: Path) -> Path:
+    """Cópia dos arquivos do IBGE versionada no repositório, ao lado dos brutos."""
+    return pasta_bruta.parent / "referencia" / "ibge"
 
 
 def dados_brutos_disponiveis(pasta_bruta: Path = PASTA_BRUTA) -> bool:

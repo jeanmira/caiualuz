@@ -145,7 +145,9 @@ O projeto credita a fonte em cada gráfico; o detalhe está em
 
 O
 projeto não usa mapas de falta de energia em tempo real nem faz coleta contínua:
-só baixa os arquivos consolidados, uma vez por semana.
+só baixa os arquivos consolidados, uma vez por semana. A malha e a população do
+IBGE, que quase não mudam, ficam no repositório
+([cópia local, com origem e data](data/referencia/ibge/FONTE.md)).
 
 Os nomes dos arquivos e das colunas usados estão nos módulos de leitura e limpeza, em [src/caiualuz/limpeza](src/caiualuz/limpeza).
 

@@ -16,6 +16,7 @@ from caiualuz.limpeza.interrupcoes import PRIMEIRO_ANO_DO_FORMATO_NOVO
 from caiualuz.linha_de_comando import executar
 from caiualuz.montagem_do_clima import calcular_ultimo_dia_comparavel
 from caiualuz.pipeline import processar
+from caiualuz.referencia import localizar_pasta_do_ibge
 
 DATA_DA_EXECUCAO = date(2026, 12, 13)
 
@@ -210,7 +211,7 @@ def test_mapa_lista_os_municipios_do_estado_sem_dados_da_distribuidora(
     tmp_path: Path, configuracao: Configuracao
 ) -> None:
     pasta_bruta = amostras.montar_pasta_de_dados_brutos(tmp_path / "raw")
-    arquivo_de_populacao = pasta_bruta / "ibge" / "populacao_censo_2022.json"
+    arquivo_de_populacao = localizar_pasta_do_ibge(pasta_bruta) / "populacao_censo_2022.json"
     resposta_do_ibge = json.loads(arquivo_de_populacao.read_text(encoding="utf-8"))
     resposta_do_ibge[0]["resultados"][0]["series"].append(
         {"localidade": {"id": "4112009", "nome": "Jacarezinho - PR"}, "serie": {"2022": "40375"}}

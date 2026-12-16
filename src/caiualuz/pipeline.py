@@ -43,6 +43,7 @@ from caiualuz.montagem_do_clima import (
     selecionar_interrupcoes_dos_conjuntos,
 )
 from caiualuz.municipios_atendidos import MunicipioAtendido
+from caiualuz.referencia import localizar_pasta_do_ibge
 
 registro = logging.getLogger(__name__)
 
@@ -119,7 +120,7 @@ def processar(
     )
     arquivos_gravados.append(
         shutil.copyfile(
-            pasta_bruta / "ibge" / ARQUIVO_DA_MALHA_PARA_O_SITE,
+            localizar_pasta_do_ibge(pasta_bruta) / ARQUIVO_DA_MALHA_PARA_O_SITE,
             pasta_processada / ARQUIVO_DA_MALHA_PARA_O_SITE,
         )
     )

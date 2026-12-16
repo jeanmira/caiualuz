@@ -28,6 +28,7 @@ from caiualuz.metricas.interrupcoes import (
 )
 from caiualuz.metricas.meses_ausentes import Mes, agrupar_meses_por_distribuidora
 from caiualuz.municipios_atendidos import MunicipioAtendido, descobrir_municipios_atendidos
+from caiualuz.referencia import localizar_pasta_do_ibge
 
 registro = logging.getLogger(__name__)
 
@@ -64,7 +65,9 @@ def _descobrir_municipios(
         configuracao,
         parcelas_por_conjunto,
         tabelas.nome_por_municipio,
-        ler_centros_dos_municipios(pasta_bruta / "ibge" / ARQUIVO_DA_MALHA_DOS_MUNICIPIOS),
+        ler_centros_dos_municipios(
+            localizar_pasta_do_ibge(pasta_bruta) / ARQUIVO_DA_MALHA_DOS_MUNICIPIOS
+        ),
         tuple(clima.estacao for clima in clima_por_estacao.values()),
     )
     return _ligar_antecessores(municipios, tabelas)

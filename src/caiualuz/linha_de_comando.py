@@ -6,6 +6,7 @@ Uso::
     python -m caiualuz processar   # calcula e grava data/processed
     python -m caiualuz tudo        # as duas etapas em sequência
     python -m caiualuz conjuntos   # baixa a base geográfica e extrai o contorno dos conjuntos
+    python -m caiualuz atualizar-ibge  # renova a cópia local do IBGE (data/referencia/ibge)
 """
 
 import argparse
@@ -20,10 +21,11 @@ from caiualuz.download import aneel
 from caiualuz.download.cliente_http import ErroDeDownload, FonteIndisponivel, criar_sessao
 from caiualuz.download.todas_as_fontes import baixar_todas_as_fontes
 from caiualuz.pipeline import processar
+from caiualuz.referencia import atualizar_copia_do_ibge, localizar_pasta_do_ibge
 
 registro = logging.getLogger(__name__)
 
-COMANDOS = ("baixar", "processar", "tudo", "conjuntos")
+COMANDOS = ("baixar", "processar", "tudo", "conjuntos", "atualizar-ibge")
 ARQUIVO_DA_MALHA_DOS_CONJUNTOS = "malha_dos_conjuntos.geojson"
 CODIGO_DE_SUCESSO = 0
 CODIGO_DE_ERRO = 1
@@ -64,6 +66,11 @@ def _executar_comando(opcoes: argparse.Namespace) -> None:
         registro.info("%d arquivos gravados em %s", len(arquivos_gravados), pasta_processada)
     if opcoes.comando == "conjuntos":
         _atualizar_malha_dos_conjuntos(configuracao, pasta_bruta, pasta_processada)
+    if opcoes.comando == "atualizar-ibge":
+        with criar_sessao() as sessao:
+            atualizar_copia_do_ibge(
+                sessao, configuracao, localizar_pasta_do_ibge(pasta_bruta), hoje
+            )
 
 
 def _interpretar_argumentos(argumentos: Sequence[str] | None) -> argparse.Namespace:
