@@ -153,6 +153,107 @@ test("a linha do tempo muda o ano do mapa e o botão avança sozinho", async () 
   await pagina.context().close();
 });
 
+interface PassoDaReproducao {
+  momento: number;
+  posicao: string;
+  rotulo: string;
+}
+
+/** Liga um observador que anota cada ano mostrado e a posição da barra naquele instante. */
+async function observarAnosMostrados(pagina: Page): Promise<() => Promise<PassoDaReproducao[]>> {
+  await pagina.evaluate(() => {
+    const anotados: { momento: number; posicao: string; rotulo: string }[] = [];
+    const anoMostrado = document.querySelector("[data-ano-mostrado]");
+    if (!anoMostrado) throw new Error("ano mostrado não encontrado");
+    new MutationObserver(() => {
+      const posicao = document.querySelector<HTMLInputElement>("[data-ano]")?.value ?? "";
+      anotados.push({ momento: performance.now(), posicao, rotulo: anoMostrado.textContent ?? "" });
+    }).observe(anoMostrado, { childList: true, characterData: true, subtree: true });
+    Object.assign(window, { anosAnotados: anotados });
+  });
+  return () => pagina.evaluate(() => (window as unknown as { anosAnotados: PassoDaReproducao[] }).anosAnotados);
+}
+
+test("a reprodução começa no primeiro ano e mostra todos em sequência, com pausa em cada um", async () => {
+  const { pagina, erros } = await abrirPaginaInicial({});
+  const ultimaPosicao = Number(await pagina.locator("[data-ano]").getAttribute("max"));
+  const primeiroAno = 2020;
+  const lerAnotados = await observarAnosMostrados(pagina);
+  // O mapa abre no último ano completo: era dali que a reprodução partia.
+  assert.equal(await pagina.locator("[data-ano-mostrado]").innerText(), "2025");
+
+  await pagina.locator("[data-reproduzir]").click();
+  await pagina.waitForFunction(
+    () => document.querySelector("[data-texto-do-botao]")?.textContent === "Reproduzir",
+    undefined,
+    { timeout: PRAZO_DA_REPRODUCAO_EM_MILISSEGUNDOS },
+  );
+
+  const passos = await lerAnotados();
+  const posicoes = Array.from({ length: ultimaPosicao + 1 }, (_, posicao) => posicao);
+  assert.deepEqual(passos.map((passo) => passo.rotulo.slice(0, 4)), posicoes.map((p) => String(primeiroAno + p)));
+  assert.deepEqual(passos.map((passo) => passo.posicao), posicoes.map(String));
+  for (const [posicao, passo] of passos.slice(1).entries()) {
+    assert.ok(passo.momento - passos[posicao].momento >= PAUSA_MINIMA_EM_CADA_ANO_EM_MILISSEGUNDOS, passo.rotulo);
+  }
+  assert.deepEqual(erros, []);
+  await pagina.context().close();
+});
+
+test("entre um ano e o seguinte, a cor dos municípios passa por tons intermediários", async () => {
+  const { pagina } = await abrirPaginaInicial({});
+  await pagina.locator("[data-reproduzir]").click();
+  await pagina.waitForFunction(() => document.querySelector("[data-ano-mostrado]")?.textContent === "2021");
+
+  const coresNoMeio = await lerCoresDosMunicipios(pagina);
+  const duracao = await buscarForma(pagina, CODIGO_DE_TOLEDO)
+    .locator("path")
+    .evaluate((forma) => getComputedStyle(forma).transitionDuration);
+  assert.equal(duracao, "0.5s");
+  await esperarFimDaTrocaDeCor(pagina);
+  const coresDaEscala = new Set(await lerCoresDosMunicipios(pagina));
+
+  const intermediarias = coresNoMeio.filter((cor) => !coresDaEscala.has(cor));
+  assert.ok(intermediarias.length > 20, `só ${intermediarias.length} municípios em transição`);
+  await pagina.context().close();
+});
+
+test("pausar e reproduzir de novo continua do mesmo ano; um ano escolhido à mão também vale como começo", async () => {
+  const { pagina } = await abrirPaginaInicial({});
+  const ano = pagina.locator("[data-ano-mostrado]");
+  const botao = pagina.locator("[data-reproduzir]");
+  const esperarAno = (texto: string) =>
+    pagina.waitForFunction((esperado) => document.querySelector("[data-ano-mostrado]")?.textContent === esperado, texto);
+
+  await botao.click();
+  await esperarAno("2021");
+  await botao.click();
+  assert.equal(await ano.innerText(), "2021");
+  await botao.click();
+  assert.equal(await ano.innerText(), "2021");
+  await esperarAno("2022");
+
+  await pagina.locator("[data-ano]").fill("4");
+  assert.equal(await botao.innerText(), "Reproduzir");
+  await botao.click();
+  assert.equal(await ano.innerText(), "2024");
+  await esperarAno("2025");
+  await pagina.context().close();
+});
+
+function lerCoresDosMunicipios(pagina: Page): Promise<string[]> {
+  return pagina
+    .locator('[data-formas="municipios"] [data-chave] path')
+    .evaluateAll((formas) => formas.map((forma) => getComputedStyle(forma).fill));
+}
+
+/** Espera as transições de cor em curso acabarem, sem depender de um tempo fixo. */
+async function esperarFimDaTrocaDeCor(pagina: Page): Promise<void> {
+  await pagina.locator('[data-formas="municipios"]').evaluate(async (grupo) => {
+    await Promise.all(grupo.getAnimations({ subtree: true }).map((animacao) => animacao.finished));
+  });
+}
+
 test("em 2026 o mapa diz que as quedas em tempo bom ficam fora da análise de clima", async () => {
   const { pagina, erros } = await abrirPaginaInicial({});
   const legenda = pagina.locator("[data-titulo-da-legenda]");
@@ -308,6 +409,9 @@ test("com o mapa ampliado, o foco do teclado traz para a vista o município foca
 /** Rola até o meio de um passo da história e espera as transições. */
 // Prazo para uma animação presa à rolagem chegar ao estado esperado.
 const PRAZO_DAS_ANIMACOES_EM_MILISSEGUNDOS = 5000;
+const PRAZO_DA_REPRODUCAO_EM_MILISSEGUNDOS = 30_000;
+// A pausa é de 1,2 s depois da troca de cor; a folga cobre o arredondamento do temporizador.
+const PAUSA_MINIMA_EM_CADA_ANO_EM_MILISSEGUNDOS = 1150;
 const ATRASO_DO_NAVEGADOR_OCUPADO_EM_MILISSEGUNDOS = 1000;
 const MINIMO_DE_MUNICIPIOS_PINTADOS_PELA_ROLAGEM = 300;
 

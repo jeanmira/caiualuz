@@ -444,6 +444,11 @@ const fontes = [FONTES.interrupcoes, FONTES.indicadores, FONTES.clima, FONTES.ma
     vector-effect: non-scaling-stroke;
     transition: fill 0.3s;
   }
+  /* Na reprodução, a passagem de um ano ao outro é mais lenta, para dar para acompanhar. */
+  .mapa-interativo[data-reproduzindo] .forma path,
+  .mapa-interativo[data-reproduzindo] path.forma {
+    transition-duration: 0.5s;
+  }
   /* Sem JavaScript, o contorno do próprio município marca o foco e o ponteiro. */
   .mapa-interativo .forma:hover path,
   .mapa-interativo .forma:focus-visible path {
