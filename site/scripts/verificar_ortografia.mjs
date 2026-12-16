@@ -3,7 +3,7 @@
  *
  * Extrai o texto das páginas principais do build (sem marcação, estilos nem
  * scripts, que trazem nomes de classe e de arquivo) e confere com o cspell,
- * junto com o README e os documentos em docs/. Os nomes próprios que vêm dos
+ * junto com o README, os guias de contribuição e os documentos em docs/. Os nomes próprios que vêm dos
  * dados (municípios, conjuntos elétricos e estações, muitos escritos sem
  * acento nos arquivos da ANEEL) entram num dicionário gerado a cada execução;
  * as demais palavras aceitas ficam em ortografia/palavras-do-projeto.txt.
@@ -20,6 +20,8 @@ const PASTA_DOS_DADOS = path.resolve("..", "data", "processed");
 const PASTA_DE_TRABALHO = path.resolve("ortografia", ".texto");
 // Uma página de município basta: as outras 398 usam o mesmo modelo.
 const PAGINAS_CONFERIDAS = ["index.html", "municipio/toledo/index.html"];
+// O CLA.md fica de fora: metade dele está em inglês.
+const DOCUMENTOS_DA_RAIZ = ["README.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md"];
 const ENTIDADES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " " };
 
 function listarPaginasDeLeitura() {
@@ -67,7 +69,7 @@ function prepararTextosDasPaginas() {
 function principal() {
   gerarDicionarioDosDados();
   const documentos = [
-    path.resolve("..", "README.md"),
+    ...DOCUMENTOS_DA_RAIZ.map((arquivo) => path.resolve("..", arquivo)),
     ...readdirSync(path.resolve("..", "docs"), { recursive: true })
       .filter((arquivo) => String(arquivo).endsWith(".md"))
       .map((arquivo) => path.resolve("..", "docs", String(arquivo))),

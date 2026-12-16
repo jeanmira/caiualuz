@@ -1,0 +1,48 @@
+name: Erro nos dados
+description: Um número do site não bate com a fonte oficial.
+labels: [dados]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Todo número do site vem de um arquivo público. Para conferir, é preciso saber com qual fonte ele não bate.
+  - type: input
+    id: pagina
+    attributes:
+      label: Página e local do número
+      placeholder: Página de Toledo, DEC de 2024 do conjunto Concordia
+    validations:
+      required: true
+  - type: input
+    id: no-site
+    attributes:
+      label: Valor no site
+    validations:
+      required: true
+  - type: input
+    id: na-fonte
+    attributes:
+      label: Valor na fonte oficial
+    validations:
+      required: true
+  - type: input
+    id: fonte
+    attributes:
+      label: Fonte oficial
+      description: Endereço do arquivo ou da página da ANEEL, do INMET ou do IBGE. Notícia e rede social não servem de fonte.
+      placeholder: https://dadosabertos.aneel.gov.br/...
+    validations:
+      required: true
+  - type: input
+    id: data
+    attributes:
+      label: Data da consulta
+      description: As fontes revisam os arquivos. A data mostra qual versão você viu.
+      placeholder: 15/12/2026
+    validations:
+      required: true
+  - type: textarea
+    id: conta
+    attributes:
+      label: Como você chegou ao valor
+      description: Filtro, coluna ou conta usada, se houver.

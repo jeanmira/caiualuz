@@ -1,0 +1,33 @@
+name: Defeito no site ou no código
+description: Algo não funciona como deveria.
+labels: [bug]
+body:
+  - type: textarea
+    id: ocorrido
+    attributes:
+      label: O que aconteceu
+      description: E o que você esperava que acontecesse.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como repetir
+      placeholder: |
+        1. Abrir a página...
+        2. Clicar em...
+    validations:
+      required: true
+  - type: input
+    id: ambiente
+    attributes:
+      label: Ambiente
+      description: Navegador e aparelho, ou versão do Python e do Node.
+      placeholder: Firefox 140 no Android
+    validations:
+      required: true
+  - type: textarea
+    id: registro
+    attributes:
+      label: Mensagem de erro ou captura de tela
+      description: Confira antes se não há dado pessoal.

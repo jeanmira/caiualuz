@@ -1,0 +1,26 @@
+name: Sugestão
+description: Uma ideia para o site, os dados ou o código.
+labels: [sugestão]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Que pergunta ou dificuldade isso resolve
+    validations:
+      required: true
+  - type: textarea
+    id: ideia
+    attributes:
+      label: A ideia
+    validations:
+      required: true
+  - type: input
+    id: fonte
+    attributes:
+      label: Fonte pública dos dados, se a ideia precisar de dados novos
+  - type: checkboxes
+    id: ajuda
+    attributes:
+      label: Participação
+      options:
+        - label: Posso ajudar a fazer.

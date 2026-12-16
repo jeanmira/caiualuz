@@ -253,6 +253,10 @@ produção com um único comando, a partir de `site/`:
 npm run build && FFMPEG=/caminho/do/ffmpeg npm run demonstracao
 ```
 
+## Como contribuir
+
+Correções e ideias são bem-vindas. O [guia de contribuição](CONTRIBUTING.md) explica o fluxo, os testes e a linguagem dos textos. Achou um número errado? Abra uma [issue de erro nos dados](https://github.com/jeanmira/caiualuz/issues/new/choose), com a fonte oficial.
+
 ## Ideias para quem quiser continuar
 
 - **Relatório por município.** Gerar um relatório para imprimir de cada município fica como extensão possível para quem usar o código, sob responsabilidade de quem gerar.
