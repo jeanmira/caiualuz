@@ -4,8 +4,8 @@
  *
  * - demo-readme.gif: os melhores momentos, sem títulos; 800 px, de 8 a 12
  *   quadros por segundo, paleta otimizada, até 5 MB, para abrir logo no README;
- * - demo-completa.mp4: o site inteiro em capítulos; H.264, 1920 x 1080, 30
- *   quadros por segundo, sem áudio, até 25 MB, com 2 s de título no começo e 3 s de
+ * - demo-completa.mp4: o site inteiro em capítulos; H.264, 1280 x 720, 30
+ *   quadros por segundo, sem áudio, até 5 MB (o limite de um arquivo no repositório), com 2 s de título no começo e 3 s de
  *   encerramento com o nome do projeto e o link do repositório;
  * - demo-celular.mp4: a versão de celular, com toques.
  *
@@ -34,9 +34,9 @@ const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
 const ENDERECO_DO_REPOSITORIO = "github.com/jeanmira/caiualuz";
 const TAMANHO_MAXIMO_DO_GIF_EM_BYTES = 5 * 1000 * 1000;
 // Arquivos grandes pesam em todo clone do repositório e travam o envio.
-const TAMANHO_MAXIMO_DO_VIDEO_EM_BYTES = 25 * 1000 * 1000;
+const TAMANHO_MAXIMO_DO_VIDEO_EM_BYTES = 5 * 1000 * 1000;
 // Do mais nítido ao mais comprimido; vale o primeiro que couber no limite.
-const QUALIDADES_DO_VIDEO = ["20", "22", "24", "26"];
+const QUALIDADES_DO_VIDEO = ["24", "26", "28", "30", "32"];
 const TELAS = {
   computador: { width: 1440, height: 900, escala: 1, celular: false },
   celular: { width: 390, height: 844, escala: 2, celular: true },
@@ -156,23 +156,23 @@ function gerarGif(videoDoGif) {
 
 function gerarDemonstracaoCompleta(videoDoComputador, cartoes) {
   const destino = path.join(PASTA_DAS_CAPTURAS, "demo-completa.mp4");
-  // 1440 x 900 cabe em 1080 de altura como 1728 x 1080; as laterais ficam com o fundo do site.
+  // 1440 x 900 cabe em 720 de altura como 1152 x 720; as laterais ficam com o fundo do site.
   for (const qualidade of QUALIDADES_DO_VIDEO) {
     rodarFfmpeg([
       "-loop", "1", "-t", "2", "-framerate", "30", "-i", cartoes.titulo,
       "-i", videoDoComputador,
       "-loop", "1", "-t", "3", "-framerate", "30", "-i", cartoes.encerramento,
       "-filter_complex",
-      "[0:v]scale=1920:1080,setsar=1,format=yuv420p[titulo];" +
-        "[1:v]scale=-2:1080:flags=lanczos,pad=1920:1080:(ow-iw)/2:0:color=0x02020c,setsar=1,fps=30,format=yuv420p[gravacao];" +
-        "[2:v]scale=1920:1080,setsar=1,format=yuv420p[encerramento];" +
+      "[0:v]scale=1280:720:flags=lanczos,setsar=1,format=yuv420p[titulo];" +
+        "[1:v]scale=-2:720:flags=lanczos,pad=1280:720:(ow-iw)/2:0:color=0x02020c,setsar=1,fps=30,format=yuv420p[gravacao];" +
+        "[2:v]scale=1280:720:flags=lanczos,setsar=1,format=yuv420p[encerramento];" +
         "[titulo][gravacao][encerramento]concat=n=3:v=1:a=0[saida]",
-      "-map", "[saida]", "-an", "-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", qualidade,
+      "-map", "[saida]", "-an", "-r", "30", "-c:v", "libx264", "-preset", "veryslow", "-crf", qualidade,
       "-pix_fmt", "yuv420p", "-movflags", "+faststart", destino,
     ]);
     if (statSync(destino).size <= TAMANHO_MAXIMO_DO_VIDEO_EM_BYTES) return destino;
   }
-  throw new Error("A demonstração completa passou de 25 MB: encurte o roteiro.");
+  throw new Error("A demonstração completa passou de 5 MB: encurte o roteiro.");
 }
 
 function gerarVideoDoCelular(videoDoCelular) {

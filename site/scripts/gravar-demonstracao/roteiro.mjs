@@ -1,7 +1,7 @@
 /**
  * Roteiros da demonstração: alguém usando o site inteiro, com Toledo como
  * exemplo de escolha. Três versões: a completa (com títulos de capítulo, de 60
- * a 90 segundos), a do GIF do README (de 20 a 25 segundos, sem títulos) e a do
+ * a 100 segundos), a do GIF do README (de 20 a 25 segundos, sem títulos) e a do
  * celular (de 30 a 45 segundos, com toques).
  */
 import { clicarEm, digitar, mostrarTitulo, moverMouse, passarSobre, passo, rolarAte, tocarEm } from "./gestos.mjs";
@@ -59,8 +59,10 @@ async function explorarOMapa(pagina, { altura, comTitulo, curto = false }) {
   await pagina.waitForTimeout(500);
   await rolarAte(pagina, "[data-explore] [data-linha-do-tempo]", { deslocamento: -altura * 0.75, duracao: 900 });
   await clicarEm(pagina, "[data-explore] [data-reproduzir]", 700);
-  await pagina.waitForTimeout(3300);
-  await clicarEm(pagina, "[data-explore] [data-reproduzir]", 500);
+  // Todos os anos, em sequência: termina quando o botão volta a dizer "Reproduzir".
+  const fimDaReproducao = () => document.querySelector("[data-explore] [data-texto-do-botao]")?.textContent === "Reproduzir";
+  await pagina.waitForFunction(fimDaReproducao, undefined, { timeout: 30_000 });
+  await pagina.waitForTimeout(900);
   await rolarAte(pagina, "[data-explore] [data-palco]", { deslocamento: -altura * 0.2, duracao: 900 });
   await clicarEm(pagina, '[data-explore] [data-camada="conjuntos"]', 800);
   await pagina.waitForTimeout(1800);
