@@ -234,6 +234,21 @@ def test_nenhum_workflow_usa_pull_request_target_nem_texto_da_pr_dentro_de_um_co
                 )
 
 
+def test_scorecard_segue_as_restricoes_do_servico_que_publica_a_nota() -> None:
+    workflow = yaml.safe_load((WORKFLOWS / "scorecard.yml").read_text(encoding="utf-8"))
+    (job,) = workflow["jobs"].values()
+    aceitas = {
+        "actions/checkout",
+        "actions/upload-artifact",
+        "github/codeql-action/upload-sarif",
+        "ossf/scorecard-action",
+    }
+
+    assert workflow["permissions"] == {} and "env" not in workflow and "env" not in job
+    assert job["permissions"] == {"security-events": "write", "id-token": "write"}
+    assert {passo["uses"].split("@")[0] for passo in job["steps"]} == aceitas
+
+
 def test_dependabot_abre_pr_para_develop() -> None:
     dependabot = yaml.safe_load((RAIZ / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
 
