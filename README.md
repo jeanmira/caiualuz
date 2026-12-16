@@ -6,6 +6,7 @@
 
 [![Integração contínua](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml/badge.svg?branch=main)](https://github.com/jeanmira/caiualuz/actions/workflows/integracao-continua.yml)
 [![Segurança](https://github.com/jeanmira/caiualuz/actions/workflows/seguranca.yml/badge.svg?branch=main)](https://github.com/jeanmira/caiualuz/actions/workflows/seguranca.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jeanmira/caiualuz/badge)](https://scorecard.dev/viewer/?uri=github.com/jeanmira/caiualuz)
 ![Cobertura mínima](https://img.shields.io/badge/cobertura_m%C3%ADnima-90%25-informational)
 [![Licença do código: PolyForm Noncommercial](https://img.shields.io/badge/c%C3%B3digo-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE.md)
 [![Licença dos dados: ODbL](https://img.shields.io/badge/dados-ODbL%201.0-2ea44f)](LICENSE-DATA.md)
@@ -20,7 +21,7 @@
 
 <a href="docs/capturas/demo-completa.mp4"><img src="docs/capturas/demo-readme.gif" width="800" alt="Demonstração do site: o mapa do Paraná, colorido pelo número de interrupções por mil unidades consumidoras, acompanha a rolagem; os 35 conjuntos elétricos acima do limite de DEC aparecem hachurados e a linha do tempo pinta o estado ano a ano. A pessoa digita Toledo na busca, o mapa aproxima até a cidade e mostra o DEC e o FEC dos conjuntos comparados aos limites. No explorador, o cursor passa sobre municípios de várias regiões, abre o painel de Maringá e troca o indicador."></a>
 
-**[Ver demonstração completa (1 min 30 s)](docs/capturas/demo-completa.mp4)** · [versão de celular (38 s)](docs/capturas/demo-celular.mp4) · [como rodar na sua máquina](#como-rodar)
+**[Ver demonstração completa (1 min 37 s)](docs/capturas/demo-completa.mp4)** · [versão de celular (38 s)](docs/capturas/demo-celular.mp4) · [como rodar na sua máquina](#como-rodar)
 
 </div>
 
@@ -80,11 +81,67 @@ flowchart LR
     G -.a cada push.-> T[Testes, lint,<br/>verificação do site]
 ```
 
+### Modelo de dados
+
+As entidades principais e como elas se ligam. O modelo completo, com todas as tabelas, está em [docs/dados/modelo.md](docs/dados/modelo.md); veja também o [dicionário](docs/dados/dicionario.md) de cada coluna e o [fluxo](docs/dados/fluxo.md), com a regra de cada junção.
+
+<!-- diagrama gerado: início -->
+
+```mermaid
+erDiagram
+    DISTRIBUIDORA ||--o{ CONJUNTO : "opera"
+    CONJUNTO ||--|{ LIGACAO_CONJUNTO_MUNICIPIO : "atende"
+    MUNICIPIO ||--|{ LIGACAO_CONJUNTO_MUNICIPIO : "é atendido por"
+    CONJUNTO ||--o{ INTERRUPCAO : "registra"
+    MUNICIPIO |o--o{ INTERRUPCAO : "aparece em, desde 2026"
+    CONJUNTO ||--|{ INDICADOR_ANUAL : "soma em"
+    MUNICIPIO ||--|{ ESTACAO_DO_MUNICIPIO : "consulta"
+    ESTACAO ||--o{ ESTACAO_DO_MUNICIPIO : "é consultada em"
+    MUNICIPIO }|--|{ DIA_CLASSIFICADO : "usa, pelas suas estações"
+    DISTRIBUIDORA {
+        texto cnpj PK
+    }
+    CONJUNTO {
+        inteiro codigo_do_conjunto PK
+        inteiro cnpj_da_distribuidora FK
+    }
+    MUNICIPIO {
+        texto codigo_ibge PK
+    }
+    LIGACAO_CONJUNTO_MUNICIPIO {
+        inteiro codigo_do_conjunto PK,FK
+        texto codigo_ibge_do_municipio PK,FK
+    }
+    INTERRUPCAO {
+        inteiro codigo_do_conjunto FK
+        inteiro cnpj_da_distribuidora FK
+        texto codigo_ibge_do_municipio FK
+    }
+    INDICADOR_ANUAL {
+        inteiro codigo_do_conjunto PK,FK
+        inteiro ano PK
+    }
+    ESTACAO {
+        texto codigo_inmet PK
+    }
+    ESTACAO_DO_MUNICIPIO {
+        texto codigo_ibge PK,FK
+        texto codigo_inmet PK,FK
+    }
+    DIA_CLASSIFICADO {
+        texto estacoes_do_municipio PK
+        data data PK
+        texto codigo_da_estacao FK
+    }
+```
+
+<!-- diagrama gerado: fim -->
+
 ## Decisões técnicas e por quê
 
 Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 
-- **Astro sem JavaScript por padrão** ([ADR 0001](docs/adr/0001-site-estatico-sem-javascript-por-padrao.md)). O público abre no celular, no 4G. As páginas de texto só carregam o botão de tema (1 kB), as de município e o ranking carregam uma entrada animada que nada essencial exige, e a inicial carrega 85 kB comprimidos.
+- **Astro sem JavaScript por padrão** ([ADR 0001](docs/adr/0001-site-estatico-sem-javascript-por-padrao.md)). O público abre no celular, no 4G. As páginas de texto só carregam o botão de tema (1 kB), as de município e o ranking carregam uma entrada animada que nada essencial exige, e a inicial carrega 86 kB comprimidos.
 - **D3 para os dados, na construção** ([ADR 0002](docs/adr/0002-d3-desenha-na-construcao.md)). O mapa chega pronto no HTML, cada município é um link. Nada de Leaflet, Mapbox ou chave de API.
 - **Dados abertos sem servidor** ([ADR 0003](docs/adr/0003-dados-abertos-sem-servidor.md)). Os JSON ficam no git: o histórico mostra quando cada número mudou.
 - **GSAP só para a coreografia, presa à rolagem** ([ADR 0004](docs/adr/0004-gsap-so-para-coreografia.md)). As cenas acompanham a posição da rolagem nos dois sentidos (ScrollTrigger com scrub), com snap suave só perto do centro de cada passo. O mapa nunca perde a cor: as cenas mudam o destaque, o zoom e a cor de cada ano, interpolada sem passar pelo cinza. O mapa fica preso com `position: sticky`, sem sequestrar a rolagem. Com movimento reduzido, cada passo aparece direto no estado final, e uma nota explica por que nada se move, com um botão que liga as animações só naquela visita.
@@ -108,12 +165,12 @@ Cada decisão tem um registro curto em [docs/adr](docs/adr/).
 | Item | Resultado |
 |---|---|
 | Testes do pipeline (pytest) | cobertura mínima de 90%, que reprova a integração contínua; complexidade máxima 8 e funções de até 40 linhas |
-| Esquemas das tabelas (Pandera) | 12 tabelas, do bruto ao agregado, validadas em toda execução do pipeline: tipos, chaves únicas, faixas e regras entre colunas ([esquemas](docs/verificacao/esquemas.md)) |
+| Esquemas das tabelas (Pandera) | 15 tabelas, do bruto ao agregado, validadas em toda execução do pipeline: tipos, chaves únicas, faixas e regras entre colunas ([esquemas](docs/verificacao/esquemas.md)) |
 | Testes do site | regras (node --test), site construído, navegador e regressão visual com 10 capturas de referência (celular e computador), com Playwright contra o build de produção |
 | Estrutura do código do site (ESLint e jscpd) | complexidade máxima 8, funções de até 40 linhas e no máximo 5 parâmetros, sem exceções; nenhum trecho duplicado |
 | Navegadores | Chromium (sem interface e com janela visível) e Firefox, com e sem movimento reduzido |
 | Lighthouse CI, a cada push (celular simulado, mediana de três rodadas) | mínimos que reprovam a integração contínua: desempenho 90 e acessibilidade 100 em quatro páginas (início, município, ranking e metodologia). Os relatórios de uma execução que falha ficam guardados na integração contínua |
-| JavaScript da página inicial (comprimido) | 85 kB, com orçamento de 90 kB verificado por teste |
+| JavaScript da página inicial (comprimido) | 86 kB, com orçamento de 90 kB verificado por teste |
 | Páginas de leitura | metodologia e fontes só com o botão de tema (1 kB); município e ranking com uma entrada curta de títulos, números e gráficos (GSAP), que termina sempre no valor do dado |
 | Links e texto | links internos e âncoras das 405 páginas a cada push; links externos toda madrugada; ortografia em português com cspell; nenhuma palavra grudada em link |
 | Acessibilidade (axe-core) | nenhuma violação WCAG 2.2 A e AA em 7 páginas, nos temas claro e escuro, e com o painel do explorador aberto |

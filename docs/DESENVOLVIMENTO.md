@@ -103,6 +103,8 @@ site/src/historia/      história da página inicial: montagem e coreografia (GS
 site/src/movimento/     movimento leve das páginas de município e ranking
 site/src/cores/         contas de contraste e de daltonismo
 docs/adr/               registros de decisão de arquitetura
+docs/dados/             modelo, dicionário e fluxo dos dados; gerados em parte por
+                        python -m scripts.dicionario_de_dados
 site/tests/             testes do mapa (node --test e Playwright)
 .github/workflows/      integração contínua e atualização semanal dos dados
 ```
@@ -125,6 +127,9 @@ site/tests/             testes do mapa (node --test e Playwright)
 - `.github/workflows/seguranca.yml` roda o CodeQL (Python e JavaScript/TypeScript)
   e o gitleaks sobre todo o histórico, a cada push em main e em develop, em pull
   requests e aos domingos.
+- `.github/workflows/scorecard.yml` publica a nota do OpenSSF Scorecard a cada push
+  em main e toda semana. O item "Fuzzing" é atendido pelos testes de propriedade de
+  `site/tests/propriedades.test.ts`.
 - O pipeline só baixa dos domínios das quatro fontes
   (`DOMINIOS_PERMITIDOS` em `src/caiualuz/download/cliente_http.py`), conferidos
   também depois de cada redirecionamento. Uma fonte nova precisa entrar nessa lista.
@@ -146,7 +151,8 @@ site/tests/             testes do mapa (node --test e Playwright)
 - **Outro estado ou outra distribuidora:** troque a sigla e o código do estado
   em `[abrangencia]` e a lista `[[distribuidoras]]` em `config/projeto.toml`, e
   rode o pipeline de novo. As páginas dos municípios são criadas
-  automaticamente.
+  automaticamente. O que mais precisa mudar está em
+  [Como adaptar para outro estado](dados/fluxo.md#como-adaptar-para-outro-estado).
 - **Estações de um município:** por padrão valem as mais próximas. Para fixar à
   mão, use `[estacoes_meteorologicas.definidas_por_municipio]`.
 - **Contorno dos conjuntos:** a ANEEL publica uma base nova por ano. Atualize os
