@@ -131,7 +131,7 @@ site/tests/             testes do mapa (node --test e Playwright)
   novo, até três vezes (`scripts/baixar_com_novas_tentativas.sh`); se ela não
   voltar, a execução termina com um aviso e os dados publicados não mudam. O
   mesmo vale quando os dados novos mudam um número citado à mão no README. Um
-  push que muda o download ou o workflow roda o mesmo caminho, sem registrar.
+  push que muda o pipeline ou o workflow roda o mesmo caminho, sem registrar.
 
 ## Como mudar a abrangência
 

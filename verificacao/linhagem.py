@@ -42,8 +42,8 @@ SELECT
         AND TRY_CAST(CodConjUnidadeConsumidora AS BIGINT)
         IN (SELECT codigo_do_conjunto FROM conjuntos_do_estado))
         AS linhas_de_outras_distribuidoras_em_conjuntos_do_estado,
-    count(*) FILTER (WHERE try_strptime(DatInicioInterrupcao, '%Y-%m-%d %H:%M:%S') IS NULL
-        OR try_strptime(DatFimInterrupcao, '%Y-%m-%d %H:%M:%S') IS NULL)
+    count(*) FILTER (WHERE TRY_CAST(DatInicioInterrupcao AS TIMESTAMP) IS NULL
+        OR TRY_CAST(DatFimInterrupcao AS TIMESTAMP) IS NULL)
         AS linhas_com_data_ausente_no_pais
 FROM read_parquet($arquivo)
 """

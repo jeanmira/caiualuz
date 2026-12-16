@@ -72,7 +72,9 @@ WHERE list_contains($cnpjs, NumCPFCNPJ)
   AND IdeConjuntoUnidadeConsumidora IN (SELECT codigo_do_conjunto FROM conjuntos_do_estado)
 """
 
-# Formato a partir de 2026: tudo como texto e com o município de cada linha.
+# Formato a partir de 2026: com o município de cada linha. A ANEEL já publicou o
+# arquivo com todas as colunas em texto e, depois, com números e datas: as
+# conversões abaixo aceitam os dois.
 SQL_DO_RECORTE_NOVO = """
 CREATE OR REPLACE TABLE recorte_novo AS
 SELECT DISTINCT
@@ -104,10 +106,10 @@ WITH antigas AS (
         ano_do_arquivo,
         CAST(NumCNPJDistribuidora AS BIGINT),
         CAST(CodConjUnidadeConsumidora AS BIGINT),
-        CodMunicipioIBGE,
+        CAST(CodMunicipioIBGE AS VARCHAR),
         CodInterrupcao,
-        try_strptime(DatInicioInterrupcao, '%Y-%m-%d %H:%M:%S'),
-        try_strptime(DatFimInterrupcao, '%Y-%m-%d %H:%M:%S'),
+        date_trunc('second', TRY_CAST(DatInicioInterrupcao AS TIMESTAMP)),
+        date_trunc('second', TRY_CAST(DatFimInterrupcao AS TIMESTAMP)),
         upper(strip_accents(trim(DscFatoGeradorTipo))) = 'PROGRAMADA',
         upper(strip_accents(trim(DscMotivoExpurgo))) LIKE 'NAO HOUVE%',
         coalesce(TRY_CAST(QtdConsumidoresAfetados AS BIGINT), 0)

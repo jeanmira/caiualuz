@@ -10,14 +10,16 @@ on:
     # Segundas-feiras às 09:00 UTC (06:00 em Brasília).
     - cron: "0 9 * * 1"
   workflow_dispatch:
-  # Ensaio, sem registrar nada: uma mudança no download ou neste arquivo é
+  # Ensaio, sem registrar nada: uma mudança no pipeline ou neste arquivo é
   # conferida com as fontes de verdade no push, e não só na segunda-feira.
   push:
     branches: [main]
     paths:
       - .github/workflows/atualizar-dados.yml
       - scripts/*.sh
-      - src/caiualuz/download/**
+      - config/**
+      - src/caiualuz/**
+      - verificacao/**
 
 # Padrão sem escrita. Só o job "registrar" recebe permissão de escrita, e ele
 # não instala nem executa nenhum pacote de terceiros.

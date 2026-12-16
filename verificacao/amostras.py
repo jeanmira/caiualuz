@@ -117,7 +117,7 @@ def _conferir_uma_interrupcao(
         "linhas_iguais_no_bruto": len(candidatas),
         "municipio_confere": municipio is None
         or not isinstance(municipio, str)
-        or bool((candidatas["municipio"] == municipio).any()),
+        or bool((candidatas["municipio"].astype(str) == municipio).any()),
         "paginas_que_contam": paginas.get(int(amostra["codigo_do_conjunto"]), []),
     }
 

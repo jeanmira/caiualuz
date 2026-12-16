@@ -295,7 +295,7 @@ def _concluir_padronizacao(tabela: pd.DataFrame) -> pd.DataFrame:
         .astype("string")
         .map(padronizar_nome_proprio, na_action="ignore")
         .astype("object"),
-        codigo_ibge_do_municipio=tabela["codigo_ibge_do_municipio"].astype("object"),
+        codigo_ibge_do_municipio=_ler_codigos_de_municipio(tabela["codigo_ibge_do_municipio"]),
         inicio=_converter_para_data_e_hora(tabela["inicio"]),
         fim=_converter_para_data_e_hora(tabela["fim"]),
         identificador_da_interrupcao=tabela["identificador_da_interrupcao"]
@@ -317,6 +317,16 @@ def _concluir_padronizacao(tabela: pd.DataFrame) -> pd.DataFrame:
         .sort_values(["inicio", "codigo_do_conjunto"], kind="stable")
         .reset_index(drop=True)
     )
+
+
+def _ler_codigos_de_municipio(codigos: pd.Series) -> pd.Series:
+    """Código do IBGE sempre como texto, que é como o resto do pipeline o compara.
+
+    O arquivo de 2026 já foi publicado com o código em texto e em número.
+    """
+    if pd.api.types.is_numeric_dtype(codigos):
+        codigos = codigos.astype("Int64").astype("string")
+    return codigos.astype("object")
 
 
 def _ler_unidades_atingidas(valores: pd.Series) -> pd.Series:

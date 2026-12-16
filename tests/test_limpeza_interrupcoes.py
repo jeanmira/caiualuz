@@ -258,6 +258,35 @@ def test_arquivo_no_formato_conhecido_passa_pelo_limite_de_valores_nao_reconheci
     assert padronizar_interrupcoes(_arquivo_de_2026())["entra_na_contagem"].all()
 
 
+def test_arquivo_de_2026_com_colunas_tipadas_da_o_mesmo_resultado_que_em_texto() -> None:
+    """Em 14/12/2026 a ANEEL republicou o arquivo com números e datas no lugar de textos."""
+    em_texto = _arquivo_de_2026()
+    tipado = em_texto.astype(
+        {
+            "NumCNPJDistribuidora": "int64",
+            "CodConjUnidadeConsumidora": "int64",
+            "CodMunicipioIBGE": "int64",
+            "DatInicioInterrupcao": "datetime64[ms]",
+            "DatFimInterrupcao": "datetime64[ms]",
+            "QtdConsumidoresAfetados": "int64",
+        }
+    )
+
+    padronizado = padronizar_interrupcoes(tipado)
+
+    pd.testing.assert_frame_equal(padronizado, padronizar_interrupcoes(em_texto))
+    assert set(padronizado["codigo_ibge_do_municipio"]) == {"4127700"}
+
+
+def test_codigo_de_municipio_numerico_com_falhas_continua_sem_casas_decimais() -> None:
+    """Uma coluna de números com ausentes vira decimal: "4127700.0" não é um código."""
+    codigos = [4127700.0] * 199 + [None]
+
+    padronizado = padronizar_interrupcoes(_arquivo_de_2026(CodMunicipioIBGE=codigos))
+
+    assert set(padronizado["codigo_ibge_do_municipio"].dropna()) == {"4127700"}
+
+
 @pytest.mark.parametrize(
     ("mudanca", "coluna_citada"),
     [
