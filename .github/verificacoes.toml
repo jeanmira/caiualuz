@@ -1,0 +1,173 @@
+# Catálogo das verificações de uma contribuição. Cada uma roda mesmo quando
+# outra falha, para a pessoa ver tudo o que precisa corrigir de uma vez. O texto
+# do comentário na PR sai daqui; um pull request de fora nunca escreve nele.
+
+# ---------- Regras: leem a diferença entre a PR e o branch de destino ----------
+
+[[verificacoes]]
+id = "destino"
+grupo = "regras"
+nome = "Branch de destino"
+comando = "python3 -m scripts.contribuicao.regras destino"
+como_corrigir = "Abra a PR para `develop`. O `main` só recebe PRs do branch `develop` deste repositório."
+
+[[verificacoes]]
+id = "tamanho"
+grupo = "regras"
+nome = "Arquivos de até 5 MB"
+comando = "python3 -m scripts.contribuicao.regras tamanho"
+como_corrigir = "Reduza o arquivo ou deixe-o fora do repositório. Um arquivo grande pesa em todo clone, mesmo depois de apagado."
+
+[[verificacoes]]
+id = "fonte"
+grupo = "regras"
+nome = "Fonte dos dados alterados"
+comando = "python3 -m scripts.contribuicao.regras fonte"
+como_corrigir = "Quem muda `data/processed` roda `python -m verificacao`, que atualiza `docs/verificacao`. Quem muda `data/referencia` atualiza o `FONTE.md` da mesma pasta."
+
+[[verificacoes]]
+id = "linguagem"
+grupo = "regras"
+nome = "Linguagem neutra nos textos"
+comando = "python3 -m scripts.contribuicao.regras linguagem"
+como_corrigir = "Descreva o que os dados registram, com fonte e período, sem adjetivo sobre empresas, sem culpa e sem política. O arquivo, a linha e o motivo estão nas anotações da execução."
+
+# ---------- Pipeline e dados ----------
+
+[[verificacoes]]
+id = "estilo-python"
+grupo = "pipeline"
+nome = "Estilo do Python (ruff)"
+comando = "ruff check . && ruff format --check ."
+como_corrigir = "Rode `ruff check --fix .` e `ruff format .`."
+
+[[verificacoes]]
+id = "esquemas"
+grupo = "pipeline"
+nome = "Esquemas das tabelas (Pandera)"
+comando = "pytest -q tests/test_esquemas.py tests/test_pipeline.py"
+como_corrigir = "Uma tabela saiu do esquema de `src/caiualuz/esquemas.py`. A mensagem lista as regras violadas."
+
+[[verificacoes]]
+id = "recalculo"
+grupo = "pipeline"
+nome = "Recálculo independente (DuckDB)"
+comando = "pytest -q tests/test_verificacao_independente.py tests/test_dados_processados.py"
+como_corrigir = "As duas implementações precisam dar o mesmo número. Se a regra mudou de propósito, mude também o pacote `verificacao`, rode `python -m caiualuz processar` e `python -m verificacao` e envie os dois resultados."
+
+[[verificacoes]]
+id = "testes-python"
+grupo = "pipeline"
+nome = "Testes do pipeline, com 90% de cobertura"
+comando = "pytest -q --cov=src --cov-fail-under=90"
+como_corrigir = "Rode `pytest --cov=src` e corrija o teste que falhou. Código novo precisa de teste."
+
+[[verificacoes]]
+id = "seguranca-python"
+grupo = "pipeline"
+nome = "Segurança do código (bandit)"
+comando = "bandit -q -r src"
+como_corrigir = "Rode `bandit -r src` e siga a indicação de cada aviso."
+
+[[verificacoes]]
+id = "dependencias-python"
+grupo = "pipeline"
+nome = "Dependências do Python sem vulnerabilidade conhecida"
+comando = "pip-audit --strict --require-hashes --disable-pip -r requirements.lock -r requirements-dev.lock"
+como_corrigir = "Atualize a dependência e regenere os locks, como em `docs/DESENVOLVIMENTO.md`."
+
+# ---------- Site ----------
+
+[[verificacoes]]
+id = "dependencias-site"
+grupo = "site"
+nome = "Dependências do site sem vulnerabilidade conhecida"
+pasta = "site"
+comando = "npm audit --audit-level=high"
+como_corrigir = "Rode `npm audit` em `site/` e atualize o pacote indicado."
+
+[[verificacoes]]
+id = "tipos"
+grupo = "site"
+nome = "Tipos do TypeScript"
+pasta = "site"
+comando = "npm run tipos"
+como_corrigir = "Rode `npm run tipos` em `site/`."
+
+[[verificacoes]]
+id = "estrutura"
+grupo = "site"
+nome = "Estrutura do código do site"
+pasta = "site"
+comando = "npm run estrutura"
+como_corrigir = "Divida a função longa ou o trecho repetido que a mensagem aponta."
+
+[[verificacoes]]
+id = "testes-site"
+grupo = "site"
+nome = "Testes das regras do site"
+pasta = "site"
+comando = "npm test"
+como_corrigir = "Rode `npm test` em `site/`."
+
+[[verificacoes]]
+id = "build"
+grupo = "site"
+nome = "Construção do site"
+pasta = "site"
+comando = "npm run build"
+como_corrigir = "Rode `npm run build` em `site/`."
+
+[[verificacoes]]
+id = "paginas"
+grupo = "site"
+nome = "Páginas construídas e palavras grudadas"
+pasta = "site"
+comando = "npm run verificar"
+depende_de = "build"
+como_corrigir = "Rode `npm run verificar`. Palavra grudada em link pede `{\" \"}` antes do link."
+
+[[verificacoes]]
+id = "links"
+grupo = "site"
+nome = "Links internos"
+pasta = "site"
+comando = "npm run links"
+depende_de = "build"
+como_corrigir = "Corrija o endereço ou a âncora que a mensagem aponta."
+
+[[verificacoes]]
+id = "ortografia"
+grupo = "site"
+nome = "Ortografia em português (cspell)"
+pasta = "site"
+comando = "npm run ortografia"
+depende_de = "build"
+como_corrigir = "Corrija a palavra. Se ela estiver certa, acrescente-a a `site/ortografia/palavras-do-projeto.txt`."
+
+[[verificacoes]]
+id = "navegador"
+grupo = "site"
+nome = "Site no navegador e acessibilidade"
+pasta = "site"
+comando = "npm run test:site"
+depende_de = "build"
+como_corrigir = "Rode `npm run build && npm run test:site` em `site/`."
+
+[[verificacoes]]
+id = "visual"
+grupo = "site"
+nome = "Capturas de referência"
+pasta = "site"
+comando = "npm run test:visual"
+depende_de = "build"
+como_corrigir = "Se a mudança visual é proposital, rode `ATUALIZAR_CAPTURAS=1 npm run test:visual` e envie as capturas novas."
+
+[[verificacoes]]
+id = "lighthouse"
+grupo = "site"
+nome = "Desempenho e acessibilidade (Lighthouse)"
+pasta = "site"
+comando = "npm run lighthouse"
+depende_de = "build"
+como_corrigir = "A página ficou abaixo do mínimo de `site/lighthouserc.json`: desempenho 90 e acessibilidade 100."

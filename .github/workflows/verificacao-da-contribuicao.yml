@@ -1,0 +1,169 @@
+# Verificação de cada pull request para develop e main: regras da contribuição,
+# pipeline, recálculo independente e site. Todas as verificações rodam, mesmo
+# depois de uma falha, e o resumo vira um comentário na PR.
+#
+# A lista do que roda, com o que fazer em cada falha, está em
+# .github/verificacoes.toml. Numa PR vinda de um fork o token só lê: o comentário
+# e os rótulos ficam com contribuicao-externa.yml, que não executa código da PR.
+name: Verificação da contribuição
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contribuicao-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # Só branches deste repositório, e fora do Dependabot, têm token com escrita.
+  TEM_ESCRITA: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+
+jobs:
+  regras:
+    name: Regras da contribuição
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # As regras comparam com o branch de destino.
+          fetch-depth: 0
+
+      # Nomes de branch vêm de fora: entram por variável, nunca dentro do comando.
+      - name: Conferir destino, tamanho, fonte e linguagem
+        env:
+          BASE: origin/${{ github.base_ref }}
+          DESTINO: ${{ github.base_ref }}
+          ORIGEM: ${{ github.head_ref }}
+          MESMO_REPOSITORIO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: python3 -m scripts.contribuicao.verificacoes rodar regras resultados/regras.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: resultado-regras
+          path: resultados/regras.json
+          retention-days: 7
+
+  pipeline:
+    name: Pipeline e recálculo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependências travadas
+        run: |
+          pip install --require-hashes -r requirements-dev.lock
+          pip install --no-deps -e .
+
+      - name: Estilo, esquemas, recálculo, testes e segurança
+        run: python3 -m scripts.contribuicao.verificacoes rodar pipeline resultados/pipeline.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: resultado-pipeline
+          path: resultados/pipeline.json
+          retention-days: 7
+
+  site:
+    name: Site da contribuição
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Instalar dependências e navegador
+        working-directory: site
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Tipos, testes, construção, textos e navegador
+        run: python3 -m scripts.contribuicao.verificacoes rodar site resultados/site.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: resultado-site
+          path: resultados/site.json
+          retention-days: 7
+
+      - name: Guardar as diferenças das capturas
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diferencas-das-capturas
+          path: site/tests/capturas-de-referencia/diferencas
+          retention-days: 7
+          if-no-files-found: ignore
+
+  resultado:
+    name: Resultado da contribuição
+    needs: [regras, pipeline, site]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: resultado-*
+          path: resultados
+
+      - name: Montar o resumo
+        id: resumo
+        env:
+          EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          situacao=verde
+          python3 -m scripts.contribuicao.verificacoes resumir resultados "$EXECUCAO" > resumo.md || situacao=vermelha
+          cat resumo.md >> "$GITHUB_STEP_SUMMARY"
+          echo "situacao=$situacao" >> "$GITHUB_OUTPUT"
+
+      - name: Comentar na PR
+        if: env.TEM_ESCRITA == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMERO: ${{ github.event.pull_request.number }}
+        run: python3 -m scripts.contribuicao.comentar publicar "$NUMERO" resumo.md
+
+      - name: Reprovar se alguma verificação falhou
+        if: steps.resumo.outputs.situacao != 'verde'
+        run: exit 1
+
+  rotulos:
+    name: Rótulos por área
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      # Cria o rótulo na primeira vez em que ele é usado.
+      issues: write
+    steps:
+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        with:
+          configuration-path: .github/labeler.yml
+          sync-labels: true

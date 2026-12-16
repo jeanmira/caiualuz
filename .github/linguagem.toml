@@ -1,0 +1,39 @@
+# Termos que os textos do site e do README não usam, por motivo. Cada padrão é
+# uma expressão regular, sem diferença entre maiúsculas e minúsculas, e vale para
+# a palavra inteira.
+
+arquivos = ["README.md", "site/src/**/*.astro", "site/src/**/*.ts"]
+
+[[grupos]]
+nome = "adjetivo sobre empresa"
+motivo = "O site descreve registros e não avalia empresas. Mostre o número, a fonte e o período."
+padroes = [
+  'p[ée]ssim[oa]s?', 'incompetentes?', 'incompet[êe]ncia', 'inefici[êe]ncia', 'ineficientes?',
+  'vergonhos[oa]s?', 'vergonha', 'descaso', 'desleix\w*', 'absurd[oa]s?', 'ca[óo]tic[oa]s?',
+  'lament[áa]ve(?:l|is)', 'prec[áa]ri[oa]s?', 'abusiv[oa]s?', 'escandalos[oa]s?', 'inaceit[áa]ve(?:l|is)',
+]
+
+[[grupos]]
+nome = "atribuição de culpa"
+motivo = "Os arquivos não dizem de quem é a responsabilidade por uma interrupção. Descreva o registro, sem causa nem culpa."
+padroes = [
+  'culpad[oa]s?', 'por culpa d\w+', 'culpa d[aeo]s? \w+', 'neglig[êe]ncia', 'negligentes?',
+  'irrespons[áa]ve(?:l|is)', 'irresponsabilidade',
+  '(?:causad|provocad)[oa]s? pel[ao]s? (?:copel|cocel|energisa|cpfl|pacto|distribuidoras?|empresas?|concession[áa]rias?)',
+  '(?:copel|cocel|energisa|cpfl|pacto|distribuidoras?|empresas?|concession[áa]rias?) (?:\w+ )?(?:é|são|foi|foram) respons[áa]ve(?:l|is)',
+]
+
+[[grupos]]
+nome = "termo político"
+motivo = "O projeto não trata de governos, partidos nem eleições."
+padroes = [
+  'privatiza\w+', 'estatiza\w+', 'governador(?:a|es|as)?', 'prefeit[oa]s?', 'deputad[oa]s?',
+  'vereador(?:a|es|as)?', 'senador(?:a|es|as)?', 'partidos? pol[íi]ticos?', 'elei(?:ção|ções|toral|torais)',
+  'de (?:esquerda|direita) pol[íi]tica', 'politicagem',
+]
+
+# Uso legítimo de um termo: informe o arquivo, o trecho exato da linha e o motivo.
+# [[excecoes]]
+# arquivo = "README.md"
+# trecho = "..."
+# motivo = "..."

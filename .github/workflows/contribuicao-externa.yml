@@ -1,0 +1,68 @@
+# Comentário e rótulos das PRs vindas de forks e do Dependabot, que rodam sem
+# permissão de escrita.
+#
+# Este workflow tem escrita e por isso nunca executa nem baixa código da PR: usa
+# os scripts do branch main e lê, do resultado, só o id e a situação de cada
+# verificação. O texto do comentário sai do catálogo do main.
+name: Contribuição externa
+
+on:
+  workflow_run:
+    workflows: [Verificação da contribuição]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  comentar:
+    name: Comentário e rótulos
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      (github.event.workflow_run.head_repository.full_name != github.repository ||
+       github.event.workflow_run.actor.login == 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: resultado-*
+          path: ${{ runner.temp }}/resultados
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Achar a PR
+        id: pr
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DONO: ${{ github.event.workflow_run.head_repository.owner.login }}
+          RAMO: ${{ github.event.workflow_run.head_branch }}
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: echo "numero=$(python3 -m scripts.contribuicao.comentar achar-pr)" >> "$GITHUB_OUTPUT"
+
+      - name: Comentar na PR
+        if: steps.pr.outputs.numero != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMERO: ${{ steps.pr.outputs.numero }}
+          RESULTADOS: ${{ runner.temp }}/resultados
+          EXECUCAO: ${{ github.event.workflow_run.html_url }}
+        run: |
+          python3 -m scripts.contribuicao.verificacoes resumir "$RESULTADOS" "$EXECUCAO" > resumo.md || true
+          python3 -m scripts.contribuicao.comentar publicar "$NUMERO" resumo.md
+
+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        if: steps.pr.outputs.numero != ''
+        with:
+          configuration-path: .github/labeler.yml
+          pr-number: ${{ steps.pr.outputs.numero }}
+          sync-labels: true
